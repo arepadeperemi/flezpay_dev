@@ -39,6 +39,7 @@ urlpatterns = [
     path('api/users/<str:user_id>/transactions', admin_views.admin_user_transactions, name='admin_api_user_transactions'),
     path('api/users/<str:user_id>/verification', admin_views.admin_user_verification, name='admin_api_user_verification'),
     path('api/transactions', admin_views.admin_transactions, name='admin_api_transactions'),
+    path('api/transactions/<str:trx_id>/refund', csrf_exempt(admin_views.admin_mark_refund), name='admin_api_mark_refund'),
     path('api/verifications', admin_views.admin_verifications, name='admin_api_verifications'),
     path('api/verifications/<int:verification_id>', admin_views.admin_verification_detail, name='admin_api_verification_detail'),
     path('api/verifications/<int:verification_id>/update', csrf_exempt(admin_views.admin_verification_update), name='admin_api_verification_update'),

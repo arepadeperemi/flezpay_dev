@@ -235,6 +235,7 @@ class UserTransactions(models.Model):
         ('withdrawal', 'Withdrawal'),
         ('transfer', 'Transfer'),
         ('payment', 'Payment'),
+        ('debit', 'Debit'),
     ]
     STATUS_CHOICES = [
         ('pending', 'Pending'),

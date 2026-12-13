@@ -541,11 +541,14 @@ def invoice_analytics_summary(user, limit=100, reference_date=None):
 
 def calculate_total_balance(user_id):
     transactions = models.UserTransactions.objects.filter(user=user_id, trx_status__in=['completed', 'pending'])
-    total_deposit = transactions.filter(trx_type='credit', trx_status='completed').aggregate(
+    total_deposit = transactions.filter(trx_type='credit', trx_status='completed').exclude(trx_source='admin_refund').aggregate(
         total=Sum('trx_amount')
     )['total'] or 0.0
 
-    total_outgoing = transactions.filter(trx_type__in=['withdrawal', 'transfer', 'payment', 'domain_purchase']).aggregate(
+    total_outgoing = transactions.filter(
+        Q(trx_type__in=['withdrawal', 'transfer', 'payment', 'debit', 'domain_purchase']) |
+        Q(trx_source='admin_refund')
+    ).aggregate(
         total=Sum('trx_amount')
     )['total'] or 0.0
 

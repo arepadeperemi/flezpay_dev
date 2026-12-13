@@ -1065,10 +1065,26 @@ def admin_transactions(request):
     paginator = Paginator(transactions_query, per_page)
     page_obj = paginator.get_page(page)
     
+    page_trx_ids = [str(trx.trx_id) for trx in page_obj]
+    refunded_ids = set(
+        UserTransactions.objects.filter(
+            trx_source='admin_refund',
+            destination_id__in=page_trx_ids
+        ).values_list('destination_id', flat=True)
+    )
+    
     transactions_data = []
     for trx in page_obj:
+        trx_id_str = str(trx.trx_id)
+        is_refund = (
+            trx.trx_source == 'admin_refund'
+            or (trx.description or '').startswith('Refund for transaction')
+            or (trx.description or '').startswith('Admin refund for transaction')
+        )
+        has_been_refunded = trx_id_str in refunded_ids
+
         transactions_data.append({
-            'id': str(trx.trx_id),
+            'id': trx_id_str,
             'user_id': trx.user.user_id,
             'user_email': trx.user.user_email or '',
             'amount': trx.trx_amount,
@@ -1076,6 +1092,8 @@ def admin_transactions(request):
             'type': trx.trx_type,
             'status': trx.trx_status,
             'description': trx.description or '',
+            'is_refund': is_refund,
+            'has_been_refunded': has_been_refunded,
             'timestamp': trx.timestamp.isoformat() if trx.timestamp else None,
         })
     
@@ -1092,7 +1110,70 @@ def admin_transactions(request):
         }
     })
 
+@api_view(['POST'])
+@require_admin_auth
+def admin_mark_refund(request, trx_id):
+    """
+    Create a new refund transaction for an existing transaction.
+    The original transaction is left completely intact.
+    A new UserTransactions record is created with:
+      - type  = 'payment' (outgoing debit)
+      - trx_source = 'admin_refund'
+      - description referencing the original trx_id and an optional admin note
+    """
+    try:
+        original = UserTransactions.objects.get(trx_id=trx_id)
+    except UserTransactions.DoesNotExist:
+        return Response({'status': False, 'message': 'Transaction not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+    # Don't allow refunding an existing refund transaction
+    if original.trx_source == 'admin_refund' or (original.description or '').startswith('Refund for transaction') or (original.description or '').startswith('Admin refund for transaction'):
+        return Response({'status': False, 'message': 'Cannot refund a refund transaction.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    data = request.data
+    note = (data.get('note') or '').strip()
+    refund_amount = data.get('amount')
+
+    try:
+        refund_amount = float(refund_amount) if refund_amount not in (None, '') else original.trx_amount
+        if refund_amount <= 0:
+            raise ValueError('Amount must be positive.')
+    except (TypeError, ValueError) as e:
+        return Response({'status': False, 'message': f'Invalid amount: {e}'}, status=status.HTTP_400_BAD_REQUEST)
+
+    description = f'Refund for transaction {original.trx_id}'
+    if note:
+        description += f'. Note: {note}'
+
+    with transaction.atomic():
+        refund_trx = UserTransactions.objects.create(
+            user=original.user,
+            trx_amount=refund_amount,
+            trx_currency=original.trx_currency,
+            trx_type='payment',
+            trx_status='completed',
+            trx_source='admin_refund',
+            description=description,
+            user_collection_id=str(original.trx_id),
+            destination_id=str(original.trx_id),
+        )
+
+    return Response({
+        'status': True,
+        'message': 'Refund transaction created successfully.',
+        'refund': {
+            'id': str(refund_trx.trx_id),
+            'amount': refund_trx.trx_amount,
+            'currency': refund_trx.trx_currency,
+            'type': refund_trx.trx_type,
+            'status': refund_trx.trx_status,
+            'description': refund_trx.description,
+            'timestamp': refund_trx.timestamp.isoformat(),
+        }
+    }, status=status.HTTP_201_CREATED)
+
 @api_view(['GET'])
+
 @require_admin_auth
 def admin_verifications(request):
     """Get paginated list of verifications"""
