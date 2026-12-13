@@ -15,21 +15,37 @@ class POSBuyKit(APIView):
         try:
             user_id = misc.get_id(request)
             
-            # Extract and validate units
-            try:
-                units = int(request.data.get('units', 1))
-                if units < 1:
+            # A complete kit is four components; the builder may also submit custom quantities.
+            allowed_components = {'tablet', 'stand', 'scanner', 'printer'}
+            raw_components = request.data.get('components')
+            if isinstance(raw_components, dict):
+                components = {}
+                for component_id in allowed_components:
+                    try:
+                        quantity = int(raw_components.get(component_id, 0))
+                    except (ValueError, TypeError):
+                        quantity = 0
+                    if quantity < 0 or quantity > 20:
+                        return Response({'status': False, 'message': 'Component quantities must be between 0 and 20.'}, status=400)
+                    components[component_id] = quantity
+                if not any(components.values()):
+                    return Response({'status': False, 'message': 'Select at least one POS component.'}, status=400)
+                units = max(components.values())
+                usd_price = decimal.Decimal(sum(components.values())) * decimal.Decimal('25.00')
+            else:
+                try:
+                    units = max(1, min(20, int(request.data.get('units', 1))))
+                except (ValueError, TypeError):
                     units = 1
-            except (ValueError, TypeError):
-                units = 1
+                components = {component_id: units for component_id in allowed_components}
+                usd_price = decimal.Decimal('100.00') * decimal.Decimal(units)
+            component_summary = ', '.join(f'{component_id}: {quantity}' for component_id, quantity in components.items() if quantity)
             
             with transaction.atomic():
                 instance = models.UserSecure.objects.get(user_id=user_id)
                 details = models.UserDetails.objects.get(user=instance)
                 balance = calculate_total_balance(instance)
                 
-                # Base price in USD * units
-                usd_price = decimal.Decimal('100.00') * decimal.Decimal(units)
                 target_currency = details.currency.upper() if details.currency else 'USD'
                 
                 # Fetch live exchange rate
@@ -61,7 +77,7 @@ class POSBuyKit(APIView):
                     trx_type='payment', # payment type counts as an outgoing transaction
                     trx_source='POS Kit Purchase',
                     trx_currency=target_currency,
-                    description=f'Purchased {units}x FlezPay POS Kit for {target_currency} {final_amount:,.2f}',
+                    description=f'Purchased POS components ({component_summary}) for {target_currency} {final_amount:,.2f}',
                     user_collection_id='POS-KIT',
                     destination_id='FlezPay Store'
                 )
@@ -70,7 +86,7 @@ class POSBuyKit(APIView):
                 models.Notifications.objects.create(
                     user=instance,
                     title='POS Kit Purchased',
-                    description=f'{units}x FlezPay POS Kit purchased. {target_currency} {final_amount:,.2f} deducted.',
+                    description=f'POS components purchased: {component_summary}. {target_currency} {final_amount:,.2f} deducted.',
                     notification_type='tranc_success'
                 )
 
@@ -78,6 +94,7 @@ class POSBuyKit(APIView):
                 order = models.POSKitOrder.objects.create(
                     user=instance,
                     units=units,
+                    components=components,
                     email=request.data.get('email', instance.user_email),
                     phone=request.data.get('phone', instance.user_phone),
                     country=request.data.get('country', ''),
@@ -91,7 +108,7 @@ class POSBuyKit(APIView):
                 from api.tasks import send_pos_order_status_email
                 send_pos_order_status_email.delay(order.id, target_currency, final_amount, dashboard_url)
 
-                return Response({'status': True, 'message': 'POS Kit purchased successfully.'})
+                return Response({'status': True, 'message': 'POS Kit purchased successfully.', 'amount': str(final_amount), 'currency': target_currency, 'balance': str(balance - final_amount)})
                 
         except models.UserSecure.DoesNotExist:
             return Response({'status': False, 'message': 'User not found'}, status=401)

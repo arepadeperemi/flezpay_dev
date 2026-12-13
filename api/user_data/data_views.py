@@ -26,7 +26,7 @@ from calendar import monthrange
 from api.functions import misc
 from django.shortcuts import get_object_or_404, redirect, render
 from .serializer import UserSecureSerializer, FundingInstrumentsSerializer, SupportSerializer, \
-    FaqSerializer, CryptoAssetsSerializer, UserTransactionsSerializer, \
+    FaqSerializer, UserTransactionsSerializer, \
     UserItemsSerializer, UserInvoicesSerializer, UserBusinessDetailsSerializer, UserManagersSerializer, \
     SubscriptionSerializer, UserPayrollSerializer, StaffSecureSerializer, DepartmentsSerializer, \
     BankDepositDetailsSerializer
@@ -620,14 +620,12 @@ def user_data_db(user_id, token='', request=None):
     instrument_queryset = models.FundingInstruments.objects.all()
     support_queryset = models.UserSupport.objects.filter(uniq_id=1).first()
     faq_queryset = models.AskedQuestions.objects.all()
-    crypto_assets_queryset = models.CryptoAssets.objects.all()
     trx_queryset = models.UserTransactions.objects.filter(user=queryset).order_by('-id')
     # Serializing data
     details_serializer = UserSecureSerializer(queryset, context={'request': request})
     instruments = FundingInstrumentsSerializer(instrument_queryset)
     support_serializer = SupportSerializer(support_queryset)
     faq_serializer = FaqSerializer(faq_queryset, many=True)
-    crypto_assets_serializer = CryptoAssetsSerializer(crypto_assets_queryset, many=True, context={'request': request})
     trx_serializer = UserTransactionsSerializer(trx_queryset, many=True)
     subscriptions = models.SubscriptionPlans.objects.all()
     subscriptions_serializer = SubscriptionSerializer(subscriptions, many=True)
@@ -641,6 +639,8 @@ def user_data_db(user_id, token='', request=None):
     general_info = {}
 
     data = details_serializer.data
+    account_details = models.UserDetails.objects.filter(user=queryset).only('currency', 'user_country').first()
+    data.update({'currency': account_details.currency.upper() if account_details and account_details.currency else 'NGN', 'user_country': account_details.user_country if account_details else 'NG'})
 
     # Ensure serialized verification statuses match the user flags
     if not queryset.kyc_verified and 'verification' in data:
@@ -711,10 +711,21 @@ def user_data_db(user_id, token='', request=None):
 
     if can_manage_finances:
         data.update({'balance': calculate_total_balance(queryset)})
-        data.update({'crypto_assets': crypto_assets_serializer.data})
+        pending_stablecoin_credits = models.UserTransactions.objects.filter(
+            user=queryset,
+            trx_source='stablecoin_checkout',
+            trx_type='credit',
+            trx_status='pending',
+        ).values('trx_currency').annotate(total=Sum('trx_amount'))
+        data.update({
+            'pending_stablecoin_credits': [
+                {'currency': row['trx_currency'], 'amount': float(row['total'] or 0)}
+                for row in pending_stablecoin_credits
+            ]
+        })
     else:
         data.update({'balance': 0.0})
-        data.update({'crypto_assets': []})
+        data.update({'pending_stablecoin_credits': []})
 
     data.update({'transactions': trx_serializer.data})
     data.update({'app_version': os.getenv("APP_VERSION")})

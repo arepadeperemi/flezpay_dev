@@ -1355,6 +1355,7 @@ class POSKitOrder(models.Model):
     ]
     user = models.ForeignKey(UserSecure, on_delete=models.CASCADE, related_name='pos_orders')
     units = models.IntegerField(default=1)
+    components = models.JSONField(default=dict, blank=True)
     email = models.CharField(max_length=100)
     phone = models.CharField(max_length=100)
     country = models.CharField(max_length=100)

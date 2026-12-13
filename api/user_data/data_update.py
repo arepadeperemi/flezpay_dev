@@ -1411,8 +1411,8 @@ class ProcessStoreCheckoutView(APIView):
             elif payment_method == 'pod':
                 if not business.store_delivery_pay_on_delivery:
                     return Response({'status': False, 'message': 'Pay on Delivery is not enabled for this store.'}, status=status.HTTP_400_BAD_REQUEST)
-            elif payment_method == 'arc_usdc':
-                pass  # Arc USDC — invoice created here, payment session created by arc_payments app
+            elif payment_method in {'crypto', 'stablecoin'}:
+                pass  # Crypto checkout invoice; the crypto_payments app creates its payment session.
             else:
                 return Response({'status': False, 'message': 'Invalid payment method.'}, status=status.HTTP_400_BAD_REQUEST)
                 

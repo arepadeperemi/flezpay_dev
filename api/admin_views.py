@@ -2626,15 +2626,12 @@ def admin_crypto_wallet_check_balance(request, wallet_id):
     """Check balance for a single crypto wallet"""
     try:
         from api.crypto.circle_usdc import CircleUSDC
-        from api.crypto.stellar import StellarWallet
-        from api.external.encryption import Encryption
         from decimal import Decimal
         
         wallet = CryptoLedger.objects.get(uniq_id=wallet_id)
-        cipher = Encryption()
         
         # Decrypt public key to get wallet address
-        wallet_address = StellarWallet._decrypt_key(wallet.public_key)
+        wallet_address = CircleUSDC._decrypt_key(wallet.public_key)
         
         current_balance = Decimal('0')
         
@@ -2642,9 +2639,6 @@ def admin_crypto_wallet_check_balance(request, wallet_id):
         if wallet.asset == 'USDC':
             circle_usdc = CircleUSDC()
             current_balance = Decimal(str(circle_usdc.get_balance(wallet_address, asset_code='USDC')))
-        elif wallet.asset == 'XLM':
-            stellar_wallet = StellarWallet()
-            current_balance = Decimal(str(stellar_wallet.get_balance(wallet_address)))
         else:
             return Response({
                 'status': False,
@@ -2690,8 +2684,6 @@ def admin_crypto_wallets_check_all_balances(request):
     """Check balances for multiple wallets"""
     try:
         from api.crypto.circle_usdc import CircleUSDC
-        from api.crypto.stellar import StellarWallet
-        from api.external.encryption import Encryption
         from decimal import Decimal
         
         wallet_ids = request.data.get('wallet_ids', [])
@@ -2701,9 +2693,7 @@ def admin_crypto_wallets_check_all_balances(request):
         else:
             wallets = CryptoLedger.objects.filter(uniq_id__in=wallet_ids)
         
-        cipher = Encryption()
         circle_usdc = CircleUSDC()
-        stellar_wallet = StellarWallet()
         
         checked = 0
         errors = 0
@@ -2711,14 +2701,12 @@ def admin_crypto_wallets_check_all_balances(request):
         for wallet in wallets:
             try:
                 # Decrypt public key
-                wallet_address = StellarWallet._decrypt_key(wallet.public_key)
+                wallet_address = CircleUSDC._decrypt_key(wallet.public_key)
                 
                 current_balance = Decimal('0')
                 
                 if wallet.asset == 'USDC':
                     current_balance = Decimal(str(circle_usdc.get_balance(wallet_address, asset_code='USDC')))
-                elif wallet.asset == 'XLM':
-                    current_balance = Decimal(str(stellar_wallet.get_balance(wallet_address)))
                 else:
                     errors += 1
                     continue
@@ -2755,7 +2743,7 @@ def admin_crypto_wallet_sweep(request, wallet_id):
     """Sweep a single crypto wallet to target wallet"""
     try:
         from api.crypto.circle_usdc import CircleUSDC
-        from api.crypto.stellar import StellarWallet
+        from api.crypto.wallet_generation import _decrypt_field
         from api.external.encryption import Encryption
         from decimal import Decimal
         
@@ -2781,16 +2769,7 @@ def admin_crypto_wallet_sweep(request, wallet_id):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         cipher = Encryption()
-        
-        # Decrypt keys
-        try:
-            source_private_key = cipher.decrypt(wallet.private_key.encode('utf-8') if isinstance(wallet.private_key, str) else wallet.private_key)
-            source_public_key = cipher.decrypt(wallet.public_key.encode('utf-8') if isinstance(wallet.public_key, str) else wallet.public_key)
-            target_public_key = cipher.decrypt(sweep_wallet.public_key.encode('utf-8') if isinstance(sweep_wallet.public_key, str) else sweep_wallet.public_key)
-        except:
-            source_private_key = cipher.decrypt(wallet.private_key)
-            source_public_key = cipher.decrypt(wallet.public_key)
-            target_public_key = cipher.decrypt(sweep_wallet.public_key)
+        target_public_key = _decrypt_field(cipher, sweep_wallet.public_key)
         
         amount_to_sweep = wallet.balance
         
@@ -2798,14 +2777,6 @@ def admin_crypto_wallet_sweep(request, wallet_id):
         if wallet.asset == 'USDC':
             circle_usdc = CircleUSDC()
             result = circle_usdc.sweep_funds(
-                user_id=wallet.user.user_id,
-                asset=wallet.asset,
-                chain=wallet.asset_chain,
-                destination_wallet=target_public_key
-            )
-        elif wallet.asset == 'XLM':
-            stellar_wallet = StellarWallet()
-            result = stellar_wallet.sweep_funds(
                 user_id=wallet.user.user_id,
                 asset=wallet.asset,
                 chain=wallet.asset_chain,
@@ -2855,7 +2826,7 @@ def admin_crypto_wallets_sweep_all(request):
     """Sweep multiple crypto wallets"""
     try:
         from api.crypto.circle_usdc import CircleUSDC
-        from api.crypto.stellar import StellarWallet
+        from api.crypto.wallet_generation import _decrypt_field
         from api.external.encryption import Encryption
         from decimal import Decimal
         
@@ -2868,7 +2839,6 @@ def admin_crypto_wallets_sweep_all(request):
         
         cipher = Encryption()
         circle_usdc = CircleUSDC()
-        stellar_wallet = StellarWallet()
         
         swept = 0
         errors = 0
@@ -2890,26 +2860,13 @@ def admin_crypto_wallets_sweep_all(request):
                 if wallet.balance <= 0:
                     continue
                 
-                # Decrypt source wallet keys and target sweep wallet public key
-                try:
-                    source_private_key = cipher.decrypt(wallet.private_key.encode('utf-8') if isinstance(wallet.private_key, str) else wallet.private_key)
-                    target_public_key = cipher.decrypt(sweep_wallet.public_key.encode('utf-8') if isinstance(sweep_wallet.public_key, str) else sweep_wallet.public_key)
-                except:
-                    source_private_key = cipher.decrypt(wallet.private_key)
-                    target_public_key = cipher.decrypt(sweep_wallet.public_key)
+                target_public_key = _decrypt_field(cipher, sweep_wallet.public_key)
                 
                 amount_to_sweep = wallet.balance
                 
                 # Perform sweep using sweep_funds method
                 if wallet.asset == 'USDC':
                     result = circle_usdc.sweep_funds(
-                        user_id=wallet.user.user_id,
-                        asset=wallet.asset,
-                        chain=wallet.asset_chain,
-                        destination_wallet=target_public_key
-                    )
-                elif wallet.asset == 'XLM':
-                    result = stellar_wallet.sweep_funds(
                         user_id=wallet.user.user_id,
                         asset=wallet.asset,
                         chain=wallet.asset_chain,

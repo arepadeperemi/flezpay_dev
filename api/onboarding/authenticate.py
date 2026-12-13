@@ -11,7 +11,7 @@ from django.http import JsonResponse
 from django.utils.translation import trim_whitespace
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.authtoken.models import Token
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -50,6 +50,16 @@ def sanitize_for_json(obj):
     elif isinstance(obj, uuid.UUID):
         return str(obj)
     return obj
+
+class SignupCountries(APIView):
+    """Return the active countries offered during public account registration."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        countries = models.AllowedCountries.objects.filter(is_active=True).order_by('name').values('name', 'code', 'currency')
+        return Response({'status': True, 'countries': list(countries)})
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class UserRegister(APIView):

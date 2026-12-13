@@ -13,8 +13,6 @@ import logging
 from .functions.fcm_service import send_fcm_to_user
 from .models import CryptoLedger, UserTransactions, UserSecure, UserPayroll
 from .crypto.circle_usdc import CircleUSDC
-from .crypto.stellar import StellarWallet
-from .crypto.bitcoin import BitcoinWallet, get_btc_to_ngn_rate, get_crypto_sweep_fee_btc
 import uuid
 from api.external.paystack_api import PaystackAPI
 from api.user_data.data_views import calculate_total_balance
@@ -520,377 +518,8 @@ def get_btc_to_usd():
 
 @shared_task
 def monitor_wallet_balances():
-    """
-    Periodic task to monitor Circle USDC, Stellar XLM, and Bitcoin BTC wallet balances.
-    Fetches external balances concurrently using asyncio to massively improve performance.
-    When current balance > saved balance, creates a deposit transaction in Naira.
-    """
-    import asyncio
-    try:
-        # Get admin-configured sweep fee once for the entire task run
-        sweep_fee_usd = get_crypto_sweep_fee_usd()
-        sweep_fee_btc = get_crypto_sweep_fee_btc()
-        
-        circle_usdc = CircleUSDC()
-        stellar_wallet = StellarWallet()
-        bitcoin_wallet = BitcoinWallet()
-        fiat_rates = fetch_fiat_rates()
-        xlm_to_usd = get_xlm_to_usd()
-        btc_to_usd = get_btc_to_usd()
-        
-        total_processed = 0
-        total_deposits = 0
-        total_errors = 0
-        
-        usdc_wallets = list(CryptoLedger.objects.filter(asset='USDC'))
-        xlm_wallets = list(CryptoLedger.objects.filter(asset='XLM'))
-        btc_wallets = list(CryptoLedger.objects.filter(asset='BTC'))
-        
-        # --- PHASE 1: Fetch balances concurrently from blockchains ---
-        async def fetch_all_balances():
-            tasks = []
-            
-            # Map wallets to their async fetch operations
-            for wallet in usdc_wallets:
-                try:
-                    wallet_id = CircleUSDC._decrypt_key(wallet.public_key)
-                    tasks.append(asyncio.to_thread(circle_usdc.get_balance, wallet_id, 'USDC'))
-                except Exception:
-                    tasks.append(asyncio.to_thread(lambda: Exception("Decryption Error")))
-                    
-            for wallet in xlm_wallets:
-                try:
-                    public_key = StellarWallet._decrypt_key(wallet.public_key)
-                    tasks.append(asyncio.to_thread(stellar_wallet.get_balance, public_key, 'XLM'))
-                except Exception:
-                    tasks.append(asyncio.to_thread(lambda: Exception("Decryption Error")))
-                    
-            for wallet in btc_wallets:
-                try:
-                    address = BitcoinWallet._decrypt_key(wallet.public_key)
-                    tasks.append(asyncio.to_thread(bitcoin_wallet.get_balance, address, 'BTC'))
-                except Exception:
-                    tasks.append(asyncio.to_thread(lambda: Exception("Decryption Error")))
-
-            return await asyncio.gather(*tasks, return_exceptions=True)
-            
-        # Run async event loop to fetch everything at once
-        results = asyncio.run(fetch_all_balances())
-        
-        # Unpack results
-        usdc_results = results[0:len(usdc_wallets)]
-        xlm_results = results[len(usdc_wallets):len(usdc_wallets)+len(xlm_wallets)]
-        btc_results = results[len(usdc_wallets)+len(xlm_wallets):]
-        
-        # --- PHASE 2: Process USDC ---
-        for i, wallet in enumerate(usdc_wallets):
-            current_balance = usdc_results[i]
-            if isinstance(current_balance, Exception):
-                total_errors += 1
-                continue
-                
-            try:
-                # Optimistic check before locking
-                if Decimal(str(current_balance)) <= Decimal(str(wallet.balance)):
-                    total_processed += 1
-                    continue
-                    
-                with transaction.atomic():
-                    locked_wallet = CryptoLedger.objects.select_for_update().get(pk=wallet.pk)
-                    saved_balance = Decimal(str(locked_wallet.balance))
-                    balance_delta = Decimal(str(current_balance)) - saved_balance
-                    threshold = Decimal('0.0000001')
-                    
-                    if balance_delta <= threshold:
-                        total_processed += 1
-                        continue
-                        
-                    deposit_amount_usdc = balance_delta
-                    sweep_fee_usdc = sweep_fee_usd
-                    
-                    if deposit_amount_usdc <= sweep_fee_usdc:
-                        locked_wallet.balance = current_balance
-                        locked_wallet.last_checked = timezone.now()
-                        locked_wallet.save(update_fields=['balance', 'last_checked'])
-                        total_processed += 1
-                        continue
-                        
-                    net_deposit_usdc = deposit_amount_usdc - sweep_fee_usdc
-                    user = locked_wallet.user
-                    details = user.details.first() if hasattr(user, 'details') else None
-                    user_currency = details.currency if details and hasattr(details, 'currency') else 'NGN'
-                    usd_to_fiat = Decimal(str(fiat_rates.get(user_currency, 1500)))
-                    deposit_amount_fiat = net_deposit_usdc * usd_to_fiat
-                    
-                    wallet_identifier = f"{locked_wallet.asset_chain}-{locked_wallet.uniq_id}"
-                    description_pattern = f'USDC {locked_wallet.asset_chain} wallet deposit: {net_deposit_usdc:.7f}'
-                    
-                    recent_duplicate = UserTransactions.objects.filter(
-                        user=user,
-                        trx_source='crypto_wallet_monitor',
-                        trx_type='credit',
-                        trx_status='completed',
-                        timestamp__gte=timezone.now() - timedelta(minutes=10),
-                        description__contains=description_pattern
-                    ).exists()
-                    
-                    if recent_duplicate:
-                        locked_wallet.balance = current_balance
-                        locked_wallet.last_checked = timezone.now()
-                        locked_wallet.save(update_fields=['balance', 'last_checked'])
-                        total_processed += 1
-                        continue
-                        
-                    deposit_transaction = UserTransactions.objects.create(
-                        user=user,
-                        trx_amount=float(deposit_amount_fiat),
-                        trx_currency=user_currency,
-                        trx_type='credit',
-                        trx_status='completed',
-                        description=f'USDC {locked_wallet.asset_chain} wallet deposit: {net_deposit_usdc:.7f} USDC (fee: {sweep_fee_usdc:.7f} USDC) @ {usd_to_fiat} {user_currency}/USD',
-                        trx_source='crypto_wallet_monitor',
-                        user_collection_id='0',
-                        destination_id=str(user.uniq_id)
-                    )
-                    
-                    locked_wallet.balance = current_balance
-                    locked_wallet.last_checked = timezone.now()
-                    locked_wallet.save(update_fields=['balance', 'last_checked'])
-                    
-                    if user.user_email:
-                        try:
-                            send_mail.mailSender(
-                                'crypto_deposit.html',
-                                'Crypto Deposit Received',
-                                [user.user_email],
-                                {
-                                    'user_name': user.user_email.split('@')[0],
-                                    'asset': 'USDC',
-                                    'amount_crypto': f"{net_deposit_usdc:.7f}",
-                                    'amount_ngn': f"{deposit_amount_fiat:,.2f} {user_currency}",
-                                    'fee': f"{sweep_fee_usdc:.7f} USDC",
-                                    'transaction_id': str(deposit_transaction.trx_id),
-                                    'date': datetime.now().strftime('%B %d, %Y at %I:%M %p'),
-                                    'current_year': datetime.now().year
-                                }
-                            )
-                        except Exception:
-                            pass
-
-                    try:
-                        send_fcm_to_user(
-                            user_id=str(user.user_id),
-                            title="Crypto Deposit Received",
-                            body=f"{net_deposit_usdc:.7f} USDC ({user_currency} {deposit_amount_fiat:,.2f}) credited to your wallet",
-                            data={
-                                "type": "crypto_deposit", "asset": "USDC",
-                                "amount_crypto": str(net_deposit_usdc),
-                                "amount_fiat": str(deposit_amount_fiat),
-                                "currency": user_currency,
-                                "fee": str(sweep_fee_usdc),
-                                "transaction_id": str(deposit_transaction.trx_id)
-                            }
-                        )
-                    except Exception:
-                        pass
-                    
-                    total_deposits += 1
-                    total_processed += 1
-                    
-            except Exception as e:
-                total_errors += 1
-                continue
-                
-        # --- PHASE 3: Process XLM ---
-        for i, wallet in enumerate(xlm_wallets):
-            current_balance = xlm_results[i]
-            if isinstance(current_balance, Exception):
-                total_errors += 1
-                continue
-                
-            try:
-                if Decimal(str(current_balance)) <= Decimal(str(wallet.balance)):
-                    total_processed += 1
-                    continue
-                    
-                with transaction.atomic():
-                    locked_wallet = CryptoLedger.objects.select_for_update().get(pk=wallet.pk)
-                    saved_balance = Decimal(str(locked_wallet.balance))
-                    balance_delta = Decimal(str(current_balance)) - saved_balance
-                    threshold = Decimal('0.0000001')
-                    
-                    if balance_delta <= threshold:
-                        total_processed += 1
-                        continue
-                        
-                    deposit_amount_xlm = balance_delta
-                    sweep_fee_xlm = sweep_fee_usd / xlm_to_usd if xlm_to_usd > 0 else Decimal('0')
-                    
-                    if deposit_amount_xlm <= sweep_fee_xlm:
-                        locked_wallet.balance = current_balance
-                        locked_wallet.last_checked = timezone.now()
-                        locked_wallet.save(update_fields=['balance', 'last_checked'])
-                        total_processed += 1
-                        continue
-                        
-                    net_deposit_xlm = deposit_amount_xlm - sweep_fee_xlm
-                    user = locked_wallet.user
-                    details = user.details.first() if hasattr(user, 'details') else None
-                    user_currency = details.currency if details and hasattr(details, 'currency') else 'NGN'
-                    usd_to_fiat = Decimal(str(fiat_rates.get(user_currency, 1500)))
-                    deposit_amount_fiat = net_deposit_xlm * xlm_to_usd * usd_to_fiat
-                    
-                    description_pattern = f'XLM {locked_wallet.asset_chain} wallet deposit: {net_deposit_xlm:.7f}'
-                    recent_duplicate = UserTransactions.objects.filter(
-                        user=user, trx_source='crypto_wallet_monitor', trx_type='credit',
-                        trx_status='completed', timestamp__gte=timezone.now() - timedelta(minutes=10),
-                        description__contains=description_pattern
-                    ).exists()
-                    
-                    if recent_duplicate:
-                        locked_wallet.balance = current_balance
-                        locked_wallet.last_checked = timezone.now()
-                        locked_wallet.save(update_fields=['balance', 'last_checked'])
-                        total_processed += 1
-                        continue
-                        
-                    deposit_transaction = UserTransactions.objects.create(
-                        user=user, trx_amount=float(deposit_amount_fiat), trx_currency=user_currency,
-                        trx_type='credit', trx_status='completed',
-                        description=f'XLM {locked_wallet.asset_chain} wallet deposit: {net_deposit_xlm:.7f} XLM (fee: {sweep_fee_xlm:.7f} XLM) @ {usd_to_fiat} {user_currency}/USD',
-                        trx_source='crypto_wallet_monitor', user_collection_id='0', destination_id=str(user.uniq_id)
-                    )
-                    
-                    locked_wallet.balance = current_balance
-                    locked_wallet.last_checked = timezone.now()
-                    locked_wallet.save(update_fields=['balance', 'last_checked'])
-                    
-                    if user.user_email:
-                        try:
-                            send_mail.mailSender(
-                                'crypto_deposit.html', 'Crypto Deposit Received', [user.user_email],
-                                {'user_name': user.user_email.split('@')[0], 'asset': 'XLM',
-                                 'amount_crypto': f"{net_deposit_xlm:.7f}", 'amount_ngn': f"{deposit_amount_fiat:,.2f} {user_currency}",
-                                 'fee': f"{sweep_fee_xlm:.7f} XLM", 'transaction_id': str(deposit_transaction.trx_id),
-                                 'date': datetime.now().strftime('%B %d, %Y at %I:%M %p'), 'current_year': datetime.now().year}
-                            )
-                        except Exception: pass
-
-                    try:
-                        send_fcm_to_user(
-                            user_id=str(user.user_id), title="Crypto Deposit Received",
-                            body=f"{net_deposit_xlm:.7f} XLM ({user_currency} {deposit_amount_fiat:,.2f}) credited to your wallet",
-                            data={"type": "crypto_deposit", "asset": "XLM", "amount_crypto": str(net_deposit_xlm),
-                                  "amount_fiat": str(deposit_amount_fiat), "currency": user_currency, "fee": str(sweep_fee_xlm), "transaction_id": str(deposit_transaction.trx_id)}
-                        )
-                    except Exception: pass
-                    
-                    total_deposits += 1
-                    total_processed += 1
-                    
-            except Exception as e:
-                total_errors += 1
-                continue
-                
-        # --- PHASE 4: Process BTC ---
-        for i, wallet in enumerate(btc_wallets):
-            current_balance = btc_results[i]
-            if isinstance(current_balance, Exception):
-                total_errors += 1
-                continue
-                
-            try:
-                if Decimal(str(current_balance)) <= Decimal(str(wallet.balance)):
-                    total_processed += 1
-                    continue
-                    
-                with transaction.atomic():
-                    locked_wallet = CryptoLedger.objects.select_for_update().get(pk=wallet.pk)
-                    saved_balance = Decimal(str(locked_wallet.balance))
-                    balance_delta = Decimal(str(current_balance)) - saved_balance
-                    threshold = Decimal('0.00000001')
-                    
-                    if balance_delta <= threshold:
-                        total_processed += 1
-                        continue
-                        
-                    deposit_amount_btc = balance_delta
-                    sweep_fee_current_btc = sweep_fee_btc
-                    
-                    if deposit_amount_btc <= sweep_fee_current_btc:
-                        locked_wallet.balance = current_balance
-                        locked_wallet.last_checked = timezone.now()
-                        locked_wallet.save(update_fields=['balance', 'last_checked'])
-                        total_processed += 1
-                        continue
-                        
-                    net_deposit_btc = deposit_amount_btc - sweep_fee_current_btc
-                    user = locked_wallet.user
-                    details = user.details.first() if hasattr(user, 'details') else None
-                    user_currency = details.currency if details and hasattr(details, 'currency') else 'NGN'
-                    usd_to_fiat = Decimal(str(fiat_rates.get(user_currency, 1500)))
-                    deposit_amount_fiat = net_deposit_btc * btc_to_usd * usd_to_fiat
-                    
-                    description_pattern = f'BTC {locked_wallet.asset_chain} wallet deposit: {net_deposit_btc:.8f}'
-                    recent_duplicate = UserTransactions.objects.filter(
-                        user=user, trx_source='crypto_wallet_monitor', trx_type='credit',
-                        trx_status='completed', timestamp__gte=timezone.now() - timedelta(minutes=10),
-                        description__contains=description_pattern
-                    ).exists()
-                    
-                    if recent_duplicate:
-                        locked_wallet.balance = current_balance
-                        locked_wallet.last_checked = timezone.now()
-                        locked_wallet.save(update_fields=['balance', 'last_checked'])
-                        total_processed += 1
-                        continue
-                        
-                    deposit_transaction = UserTransactions.objects.create(
-                        user=user, trx_amount=float(deposit_amount_fiat), trx_currency=user_currency,
-                        trx_type='credit', trx_status='completed',
-                        description=f'BTC {locked_wallet.asset_chain} wallet deposit: {net_deposit_btc:.8f} BTC (fee: {sweep_fee_current_btc:.8f} BTC) @ {usd_to_fiat} {user_currency}/USD',
-                        trx_source='crypto_wallet_monitor', user_collection_id='0', destination_id=str(user.uniq_id)
-                    )
-                    
-                    locked_wallet.balance = current_balance
-                    locked_wallet.last_checked = timezone.now()
-                    locked_wallet.save(update_fields=['balance', 'last_checked'])
-                    
-                    if user.user_email:
-                        try:
-                            send_mail.mailSender(
-                                'crypto_deposit.html', 'Crypto Deposit Received', [user.user_email],
-                                {'user_name': user.user_email.split('@')[0], 'asset': 'BTC',
-                                 'amount_crypto': f"{net_deposit_btc:.8f}", 'amount_fiat': f"{deposit_amount_fiat:,.2f} {user_currency}",
-                                 'fee': f"{sweep_fee_current_btc:.8f} BTC", 'transaction_id': str(deposit_transaction.trx_id),
-                                 'date': datetime.now().strftime('%B %d, %Y at %I:%M %p'), 'current_year': datetime.now().year}
-                            )
-                        except Exception: pass
-
-                    try:
-                        send_fcm_to_user(
-                            user_id=str(user.user_id), title="Crypto Deposit Received",
-                            body=f"{net_deposit_btc:.8f} BTC ({user_currency} {deposit_amount_fiat:,.2f}) credited to your wallet",
-                            data={"type": "crypto_deposit", "asset": "BTC", "amount_crypto": str(net_deposit_btc),
-                                  "amount_fiat": str(deposit_amount_fiat), "currency": user_currency, "fee": str(sweep_fee_current_btc), "transaction_id": str(deposit_transaction.trx_id)}
-                        )
-                    except Exception: pass
-                    
-                    total_deposits += 1
-                    total_processed += 1
-                    
-            except Exception as e:
-                total_errors += 1
-                continue
-                
-        return {
-            'processed': total_processed,
-            'deposits': total_deposits,
-            'errors': total_errors
-        }
-    except Exception as e:
-        return {'processed': 0, 'deposits': 0, 'errors': 1, 'message': str(e)}
-
+    """Disabled: crypto deposits are no longer supported outside store checkout."""
+    return
 
 @shared_task
 def process_automatic_payroll():
@@ -1752,19 +1381,42 @@ def notify_subscription_expiry():
 @shared_task
 def send_low_stock_alerts():
     from api.models import BusinessDetails, UserItems
+    from django.core.cache import cache
     try:
-        businesses = BusinessDetails.objects.all()
+        # Prioritize configured stores so store_name is accurate
+        businesses = BusinessDetails.objects.select_related('user').order_by('-store_setup', '-id')
+        processed_users = set()
         
         for business in businesses:
             user_secure = business.user
             if not user_secure or not user_secure.user_email:
                 continue
                 
+            # Prevent duplicate emails if a user has multiple BusinessDetails records
+            if user_secure.pk in processed_users:
+                continue
+            processed_users.add(user_secure.pk)
+                
             privacy_settings = user_secure.privacy_settings or {}
             if not privacy_settings.get('notifications_stock', False):
                 continue
+
+            # Prevent sending duplicate alert emails to the same user within 24 hours
+            # (e.g. if Celery Beat triggers multiple times or duplicate worker processes run)
+            today_str = timezone.now().date().isoformat()
+            cache_key = f"low_stock_alert_sent_{user_secure.pk}_{today_str}"
+            try:
+                if cache.get(cache_key):
+                    continue
+            except Exception:
+                pass
                 
-            low_stock_qs = UserItems.objects.filter(user=user_secure, item_quantity__lte=2).order_by('item_quantity')
+            low_stock_qs = UserItems.objects.filter(
+                user=user_secure,
+                item_quantity__lte=2,
+                item_quantity__isnull=False
+            ).exclude(is_digital=True).order_by('item_quantity')
+            
             if not low_stock_qs.exists():
                 continue
                 
@@ -1802,6 +1454,10 @@ def send_low_stock_alerts():
                     html_message=email_body,
                     fail_silently=True
                 )
+                try:
+                    cache.set(cache_key, True, timeout=86400)
+                except Exception:
+                    pass
                 logger.info(f"Sent low stock alert to {user_secure.user_email}")
             except Exception as inner_e:
                 logger.error(f"Failed to send low stock alert to {user_secure.user_email}: {inner_e}")

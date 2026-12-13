@@ -10,6 +10,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 from api.models import CryptoLedger, UserSecure, CryptoLedgerSweepWallet
 from api.external.encryption import Encryption
+from api.crypto.chain_config import ASSET_CHAINS
 
 # Always import crypto libraries for ciphertext generation
 from Crypto.PublicKey import RSA
@@ -28,26 +29,10 @@ HEX_ENCODED_ENTITY_SECRET = os.getenv('HEX_ENCODED_ENTITY_SECRET_KEY', '')
 
 # Supported networks mapping
 SUPPORTED_NETWORKS = {
-    'ETH': 'ETH',
-    'MATIC': 'MATIC',
-    'SOL': 'SOL',  # For testnet, use SOL-DEVNET
-    'SOL-DEVNET': 'SOL-DEVNET',
-    'MATIC-AMOY': 'MATIC-AMOY',
-    'ARB': 'ARB',
-    'AVAX': 'AVAX',
-    'BASE': 'BASE',
+    chain: config["circle_network"]
+    for chain, config in ASSET_CHAINS["USDC"].items()
+    if config["circle_network"]
 }
-
-# Network to asset mapping
-NETWORK_TO_ASSET = {
-    'ETH': 'USDC',
-    'MATIC': 'USDC',
-    'SOL': 'USDC',
-    'ARB': 'USDC',
-    'AVAX': 'USDC',
-    'BASE': 'USDC',
-}
-
 
 def uuid7str():
     """Generate UUID7 string - using uuid4 as fallback if uuid7 not available"""
@@ -260,7 +245,8 @@ class CircleUSDC:
         # Check if user already has any Circle USDC wallet (any chain)
         existing_wallet = CryptoLedger.objects.filter(
             user=user,
-            asset='USDC'
+            asset='USDC',
+            asset_chain__in=SUPPORTED_NETWORKS,
         ).first()
         
         if existing_wallet:
@@ -436,7 +422,8 @@ class CircleUSDC:
             # Get any USDC wallet for this user to retrieve wallet_set_id
             wallet = CryptoLedger.objects.filter(
                 user=user,
-                asset='USDC'
+                asset='USDC',
+                asset_chain__in=SUPPORTED_NETWORKS,
             ).first()
             
             if not wallet:
@@ -471,6 +458,47 @@ class CircleUSDC:
                 raise Exception(f"Failed to get wallet: {response.text}")
         except (Exception, requests.RequestException) as e:
             raise Exception(str(e))
+
+    def list_transactions(self, wallet_id, page_size=50):
+        """List Circle wallet transactions, filtered to one wallet."""
+        response = requests.get(
+            f'{self.BASE_URL}/w3s/transactions',
+            params={'walletId': wallet_id, 'pageSize': min(max(int(page_size), 1), 100), 'includeAll': 'true'},
+            headers={**self.headers, 'X-Request-Id': uuid7str()}, timeout=30,
+        )
+        response.raise_for_status()
+        payload = response.json().get('data', {})
+        items = payload.get('transactions', [])
+        return items if isinstance(items, list) else []
+
+    def get_transaction(self, transaction_id):
+        """Fetch the latest status for a Circle transaction."""
+        response = requests.get(
+            f'{self.BASE_URL}/w3s/transactions/{transaction_id}',
+            headers={**self.headers, 'X-Request-Id': uuid7str()}, timeout=30,
+        )
+        response.raise_for_status()
+        return response.json().get('data', {}).get('transaction', {})
+
+    def execute_contract(self, wallet_id, contract_address, call_data, idempotency_key, fee_level='MEDIUM'):
+        """Request a raw EVM contract call from a Circle developer-controlled wallet."""
+        if not str(call_data).startswith('0x') or len(call_data) < 10:
+            raise ValueError('Contract call data must be a 0x-prefixed EVM calldata string.')
+        payload = {
+            'idempotencyKey': str(idempotency_key),
+            'entitySecretCiphertext': self._generate_ciphertext_entity(),
+            'walletId': wallet_id,
+            'contractAddress': contract_address,
+            'callData': call_data,
+            'feeLevel': fee_level,
+        }
+        response = requests.post(
+            f'{self.BASE_URL}/w3s/developer/transactions/contractExecution',
+            json=payload,
+            headers={**self.headers, 'X-Request-Id': uuid7str()}, timeout=30,
+        )
+        response.raise_for_status()
+        return response.json().get('data', {})
     
     def get_wallet_balance(self, wallet_id):
         """

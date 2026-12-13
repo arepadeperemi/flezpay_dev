@@ -71,7 +71,7 @@ function initAiChat() {
             const response = await apiFetch(`${window.FLEZ_API_BASE || ''}/api/user/chat?session_id=${currentSessionId}`);
             if (response.ok) {
                 const result = await response.json();
-                if (result.status && result.data) {
+                if (result.status && result.data && result.data.length > 0) {
                     chatMessages.empty();
                     chatHistory = result.data.map(chat => ({
                         role: chat.role === 'assistant' ? 'assistant' : 'user',
@@ -204,6 +204,35 @@ function initAiChat() {
     });
 
     
+    $('#assistant-expand-btn').off('click').on('click', function() {
+        const overviewCol = $('#ai-overview-column');
+        const chatCol = $('#ai-chat-column');
+        const isExpanded = overviewCol.hasClass('lg:hidden');
+        if (isExpanded) {
+            overviewCol.removeClass('lg:hidden');
+            chatCol.removeClass('lg:w-full').addClass('lg:w-[43%] xl:w-[40%]');
+            $(this).find('i').attr('data-lucide', 'maximize-2');
+        } else {
+            overviewCol.addClass('lg:hidden');
+            chatCol.removeClass('lg:w-[43%] xl:w-[40%]').addClass('lg:w-full');
+            $(this).find('i').attr('data-lucide', 'minimize-2');
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons({ root: this });
+    });
+
+    window.askAssistant = function(text) {
+        if (!text) return;
+        chatInput.val(text);
+        updateButtonState();
+        // Only switch to the assistant tab on mobile (<lg); desktop always shows both columns
+        if (window.innerWidth < 1024 && typeof window.switchAiViewTab === 'function') {
+            window.switchAiViewTab('assistant');
+        }
+        setTimeout(() => {
+            handleRealSend();
+        }, 50);
+    };
+
     chatInput.off('keypress').on('keypress', (e) => {
         if (e.which === 13) {
             const container = $('#chat-input-container');
@@ -233,13 +262,23 @@ function initAiChat() {
     function updateButtonState() {
         const text = chatInput.val().trim();
         const container = $('#chat-input-container');
+        let state;
         if (text) {
-            container.attr('data-state', 'send');
+            state = 'send';
         } else if (isHandsFree) {
-            container.attr('data-state', 'cancel');
+            state = 'cancel';
         } else {
-            container.attr('data-state', 'hands-free');
+            state = 'hands-free';
         }
+        container.attr('data-state', state);
+
+        // Explicitly toggle send-button icon spans (works with or without Tailwind JIT group-data)
+        const iconSend = document.getElementById('send-icon-send');
+        const iconIdle = document.getElementById('send-icon-idle');
+        const iconStop = document.getElementById('send-icon-stop');
+        if (iconSend) iconSend.style.opacity = state === 'send' ? '1' : '0';
+        if (iconIdle) iconIdle.style.opacity = state === 'hands-free' ? '1' : '0';
+        if (iconStop) iconStop.style.opacity = state === 'cancel' ? '1' : '0';
     }
 
     function handleActionButtonClick() {
@@ -962,7 +1001,7 @@ function initAiChat() {
                 <div class="${cardClass} ai-card-${themeColor} p-4 sm:p-5" ${cardStyle}>
                     <div class="flex items-center justify-between gap-3 mb-2">
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-${themeColor}-500/15 text-${themeColor}-600 dark:text-${themeColor}-400 border border-${themeColor}-500/25">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold tracking-wide uppercase bg-${themeColor}-500/15 text-${themeColor}-600 dark:text-${themeColor}-400 border border-${themeColor}-500/25">
                                 <i data-lucide="${typeIcon}" class="w-3.5 h-3.5"></i>
                                 ${chartTitle}
                             </span>
@@ -995,7 +1034,7 @@ function initAiChat() {
                 <div class="${cardClass} ai-card-emerald p-4 sm:p-5" ${cardStyle}>
                     <div class="flex items-center justify-between gap-3 mb-3">
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold tracking-wide uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
                                 <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
                                 Key Metrics Overview
                             </span>
@@ -1053,7 +1092,7 @@ function initAiChat() {
                     <div class="${cardClass} ai-card-${themeColor} p-4 sm:p-5" ${cardStyle}>
                         <div class="flex items-center justify-between gap-3 mb-2.5">
                             <div class="flex items-center gap-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-${themeColor}-500/15 text-${themeColor}-600 dark:text-${themeColor}-400 border border-${themeColor}-500/25">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold tracking-wide uppercase bg-${themeColor}-500/15 text-${themeColor}-600 dark:text-${themeColor}-400 border border-${themeColor}-500/25">
                                     <i data-lucide="${badgeIcon}" class="w-3.5 h-3.5"></i>
                                     ${badgeText}
                                 </span>
@@ -1073,7 +1112,7 @@ function initAiChat() {
                 <div class="ai-card-animated ai-card-cyan p-4 sm:p-5" style="--card-index: ${cardIndex++};">
                     <div class="flex items-center justify-between gap-3 mb-2.5">
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold tracking-wide uppercase bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25">
                                 <i data-lucide="zap" class="w-3.5 h-3.5"></i>
                                 Actionable Next Steps
                             </span>
@@ -1250,17 +1289,17 @@ function initAiChat() {
     function addChatMessage(text, role = 'user', isSystem = false) {
         const messageId = `msg-${Date.now()}-${Math.floor(Math.random()*1000)}`;
         const messageHtml = role === 'user' ? `
-            <div id="${messageId}" class="flex items-start gap-2 justify-end user-message animate-in fade-in slide-in-from-right-5 duration-500 group">
-                <button onclick="copyToClipboard(this.nextElementSibling.innerText)" class="mt-4 opacity-0 group-hover:opacity-100 transition-opacity p-2 text-slate-400 hover:text-primary rounded-lg shrink-0" title="Copy to clipboard">
-                    <i data-lucide="copy" class="w-4 h-4"></i>
+            <div id="${messageId}" class="flex items-start gap-2 justify-end user-message animate-in fade-in slide-in-from-right-3 duration-300 group">
+                <button onclick="copyToClipboard(this.nextElementSibling.innerText)" class="mt-3 opacity-0 group-hover:opacity-100 transition-opacity p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg shrink-0" title="Copy">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 </button>
-                <div class="message-bubble bg-primary text-black font-medium p-4 sm:p-5 rounded-[2rem] rounded-tr-none shadow-xl shadow-primary/10 border border-primary/20">
-                    <p class="text-[15px] font-semibold leading-relaxed">${text}</p>
+                <div class="message-bubble bg-slate-100 dark:bg-[#1e293b] text-slate-900 dark:text-white font-medium p-3.5 sm:p-4 rounded-2xl rounded-tr-md shadow-sm border border-slate-200 dark:border-white/10 max-w-[88%] sm:max-w-[80%]">
+                    <p class="text-xs sm:text-[13.5px] font-medium leading-relaxed text-slate-900 dark:text-white">${text}</p>
                 </div>
             </div>
         ` : `
-            <div id="${messageId}" class="flex items-start gap-3 sm:gap-4 ai-message animate-in fade-in slide-in-from-left-5 duration-500 w-full">
-                ${isSystem ? `<div class="shrink-0 animate-pulse"><img src="assets/image/voice-chat.png" class="w-10 h-10 object-contain voice-chat-icon"></div>` : ''}
+            <div id="${messageId}" class="flex items-start gap-3 sm:gap-4 ai-message animate-in fade-in slide-in-from-left-3 duration-300 w-full">
+                ${isSystem ? `<div class="shrink-0 animate-pulse"><img src="assets/image/voice-chat.png" class="w-8 h-8 object-contain voice-chat-icon"></div>` : ''}
                 <div class="flex flex-col gap-3 flex-1 min-w-0 w-full">
                     <div class="ai-cards-container flex flex-col gap-3.5 w-full min-w-0 ai-text-target">
                         ${text}
@@ -1368,13 +1407,11 @@ function initAiChat() {
         if ($('#typing-indicator').length) return;
         const indicatorId = 'typing-indicator';
         const indicatorHtml = `
-            <div id="${indicatorId}" class="flex items-start gap-5 animate-in fade-in duration-300">
-                <div class="message-bubble glass-card px-4 py-3 rounded-[2rem] rounded-tl-none border-primary/10 flex gap-3 items-center bg-white/5">
-                    <div class="flex gap-1.5 items-center">
-                        <div class="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style="animation-delay: 0s"></div>
-                        <div class="w-1.5 h-1.5 rounded-full bg-primary/80 animate-bounce" style="animation-delay: 0.15s"></div>
-                        <div class="w-1.5 h-1.5 rounded-full bg-primary/60 animate-bounce" style="animation-delay: 0.3s"></div>
-                    </div>
+            <div id="${indicatorId}" class="flex items-start gap-2 animate-in fade-in duration-200">
+                <div class="px-3.5 py-2.5 rounded-2xl rounded-tl-sm border border-slate-200/80 dark:border-white/10 flex gap-1.5 items-center bg-slate-100 dark:bg-white/5">
+                    <div class="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-300 animate-bounce" style="animation-delay: 0s"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-300 animate-bounce" style="animation-delay: 0.15s"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-300 animate-bounce" style="animation-delay: 0.3s"></div>
                 </div>
             </div>
         `;

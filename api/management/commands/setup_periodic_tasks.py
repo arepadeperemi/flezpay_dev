@@ -69,5 +69,18 @@ class Command(BaseCommand):
             names = list(duplicate_tasks.values_list('name', flat=True))
             duplicate_tasks.delete()
             self.stdout.write(self.style.SUCCESS(f'✓ Cleaned up {count} duplicate periodic tasks from database: {names}'))
+
+        # Remove retired schedules explicitly. Dropping an entry from
+        # CELERY_BEAT_SCHEDULE alone does not delete its persisted DB row.
+        retired_tasks = PeriodicTask.objects.filter(name__in={
+            'scan-arc-usdc-blocks',
+            'scan-arc-finalized-stablecoin-transfers',
+        })
+        retired_names = list(retired_tasks.values_list('name', flat=True))
+        retired_count = retired_tasks.delete()[0]
+        if retired_count:
+            self.stdout.write(self.style.SUCCESS(
+                f'✓ Removed {retired_count} retired periodic task(s): {retired_names}'
+            ))
             
         self.stdout.write(self.style.SUCCESS('Celery Beat schedule synced successfully!'))

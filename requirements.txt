@@ -15,6 +15,7 @@ billiard==4.2.4
 bitcoin==1.1.39
 blockcypher==1.0.93
 eth-account==0.13.5
+eth-keys==0.7.0
 boto3==1.43.53
 botocore==1.43.53
 brotli==1.2.0

@@ -13,18 +13,20 @@ from api.user_data.two_factor_auth import (
 from api.user_data.fcm_token import RegisterFCMToken, UnregisterFCMToken
 from api.scan_data import scan
 from api.external import external_api
-from api.transactions import wallets, transfer, withdraw, details, verify, pos_purchase
+from api.transactions import transfer, withdraw, details, verify, pos_purchase
+from api.crypto.views import CryptoWallet
 from api.user_data.data_delete import DeleteAccount
 from api.webhook import views
 from api import ai_views, growth_views, ai_insights_views
 from api.views import LivechatAttachmentUpload
 from api.external.myaza_webhook import myaza_webhook_view
-from arc_payments import urls as arc_urls
+from crypto_payments import urls as crypto_payment_urls
 
 urlpatterns = [
     path('api/webhooks/myaza', myaza_webhook_view, name='myaza_webhook'),
     path('api/report/demo', reports.DemoRequestView.as_view()),
 
+    path('api/onboard/countries', authenticate.SignupCountries.as_view()),
     path('api/onboard/register', authenticate.UserRegister.as_view()),
     path('api/onboard/password/reset-request', authenticate.PasswordResetRequest.as_view()),
     path('api/onboard/password/reset-confirm', authenticate.PasswordResetConfirm.as_view()),
@@ -69,7 +71,7 @@ urlpatterns = [
     path('api/delivery/track/<str:order_no>', external_api.KxpressTrackAPI.as_view()),
     path('api/crypto/addAsset', data_insert.AddCryptoAsset.as_view()),
     path('api/crypto/addAssetChain', data_insert.AddCryptoAssetChain.as_view()),
-    path('api/crypto/wallet', wallets.CryptoWallet.as_view()),
+    path('api/crypto/wallet', CryptoWallet.as_view()),
     path('api/pos/buy-kit/', pos_purchase.POSBuyKit.as_view()),
     path('api/user/verification', data_insert.UserVerificationView.as_view()),
     path('api/user/verification/session', data_insert.UserVerificationSessionView.as_view()),
@@ -217,6 +219,6 @@ urlpatterns = [
 ]
 
 # Arc USDC payment endpoints
-urlpatterns += arc_urls.urlpatterns
+urlpatterns += crypto_payment_urls.urlpatterns
 
 handler404 = 'api.views.custom_page_not_found'

@@ -1,0 +1,11 @@
+{
+  "name": "flezpay-frontend",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev:website": "npm run dev --workspace @flezpay/website",
+    "dev:merchant": "npm run dev --workspace @flezpay/merchant",
+    "dev:vendor": "npm run dev --workspace @flezpay/vendor",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

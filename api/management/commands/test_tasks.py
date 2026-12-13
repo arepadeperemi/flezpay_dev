@@ -4,7 +4,6 @@ from datetime import timedelta
 from unittest.mock import patch
 from api.models import LiveChat, LiveChatMessage, StoreVisitor, BusinessDetails, UserDetails, UserPayroll, UserTransactions
 from api.tasks import (
-    monitor_wallet_balances,
     send_pending_livechat_notifications,
     send_pending_visitor_livechat_notifications,
     send_business_reports,
@@ -97,7 +96,6 @@ class Command(BaseCommand):
 
         # 2. Run the tasks list
         tasks_to_test = [
-            ('monitor_wallet_balances', monitor_wallet_balances),
             ('send_pending_livechat_notifications', send_pending_livechat_notifications),
             ('send_pending_visitor_livechat_notifications', send_pending_visitor_livechat_notifications),
             ('send_business_reports', send_business_reports),
