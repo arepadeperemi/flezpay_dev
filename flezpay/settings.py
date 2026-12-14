@@ -83,6 +83,9 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'Africa/Lagos'
+# v1 workers are defined outside the conventional ``tasks.py`` module, so
+# explicitly import them for Celery workers and beat task registration.
+CELERY_IMPORTS = ('crypto_payments.v1_tasks',)
 
 # Cloudflare R2 Storage Settings
 AWS_ACCESS_KEY_ID = os.environ.get('R2_ACCESS_KEY', '')
@@ -116,6 +119,14 @@ CACHES = {
 
 # Celery Beat Schedule (for periodic tasks)
 CELERY_BEAT_SCHEDULE = {
+    'scan-v1-crypto-payment-transfers': {
+        'task': 'crypto_payments.v1_tasks.scan_v1_crypto_payments',
+        'schedule': timedelta(minutes=1),
+    },
+    'expire-v1-crypto-payment-sessions': {
+        'task': 'crypto_payments.v1_tasks.expire_v1_crypto_payment_sessions',
+        'schedule': timedelta(minutes=1),
+    },
     'scan-finalized-evm-crypto-transfers': {
         'task': 'crypto_payments.tasks.scan_finalized_evm_transfers',
         'schedule': timedelta(minutes=1),

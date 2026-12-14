@@ -1,0 +1,1247 @@
+{% load static %} {% load store_url %}
+<!-- ═══════════════════════════════════════════════════════════════
+     REALISTIC FINTECH CRYPTO PAYMENT MODAL (Reference-Matched Flow)
+     ═══════════════════════════════════════════════════════════════ -->
+<div
+  id="crypto-payment-modal"
+  class="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="crypto-modal-title"
+>
+  <!-- Backdrop -->
+  <div
+    class="absolute inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+    onclick="closeCryptoModal()"
+  ></div>
+
+  <!-- Modal Container -->
+  <div
+    class="relative w-full max-w-[450px] bg-white dark:bg-black text-slate-900 dark:text-white rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-2xl z-10 overflow-hidden flex flex-col"
+    style="max-height: 94vh;"
+  >
+    <!-- Modal Header -->
+    <div class="px-6 pt-6 pb-1 flex items-start justify-between shrink-0">
+      <div>
+        <h3 id="crypto-modal-title" class="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">Pay with Crypto</h3>
+        <p id="crypto-modal-subtitle" class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Complete your payment using the details below.</p>
+      </div>
+      <button
+        type="button"
+        onclick="closeCryptoModal()"
+        class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer -mr-1"
+        aria-label="Close modal"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Stepper Navigation (1 Asset ── 2 Network ── 3 Payment) -->
+    <div id="crypto-stepper-bar" class="flex items-center justify-between px-6 py-3 text-xs shrink-0">
+      <!-- Step 1: Asset -->
+      <button type="button" onclick="changeCryptoRoute(1, this)" class="flex items-center gap-2 focus:outline-none cursor-pointer">
+        <div id="step-circle-1" class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold transition-all">1</div>
+        <span id="step-label-1" class="font-bold text-slate-900 dark:text-white text-xs">Asset</span>
+      </button>
+
+      <div id="step-line-1" class="flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors"></div>
+
+      <!-- Step 2: Network -->
+      <button type="button" onclick="openCryptoNetworkSelection()" class="flex items-center gap-2 focus:outline-none cursor-pointer">
+        <div id="step-circle-2" class="w-5 h-5 rounded-full border border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 flex items-center justify-center text-[10px] font-semibold transition-all">2</div>
+        <span id="step-label-2" class="text-slate-500 dark:text-zinc-400 font-medium text-xs">Network</span>
+      </button>
+
+      <div id="step-line-2" class="flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors"></div>
+
+      <!-- Step 3: Payment -->
+      <button type="button" onclick="goToCryptoStep(3)" class="flex items-center gap-2 focus:outline-none cursor-pointer">
+        <div id="step-circle-3" class="w-5 h-5 rounded-full border border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 flex items-center justify-center text-[10px] font-semibold transition-all">3</div>
+        <span id="step-label-3" class="text-slate-500 dark:text-zinc-400 font-medium text-xs">Payment</span>
+      </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         PANEL 1: ASSET SELECTION
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="crypto-panel-asset" class="flex-1 p-6 flex flex-col justify-between overflow-y-auto">
+      <div class="space-y-4">
+        <!-- Search Input -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            type="text"
+            id="crypto-asset-search"
+            oninput="filterCryptoAssets()"
+            placeholder="Search assets..."
+            class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+          />
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">Popular</p>
+          <div class="space-y-2" id="crypto-asset-list" aria-live="polite">
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Loading supported assets…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-5 shrink-0">
+        <button
+          type="button"
+          onclick="goToCryptoStep(2)"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-sm cursor-pointer"
+        >
+          Continue
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         PANEL 2: NETWORK SELECTION
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="crypto-panel-network" class="flex-1 p-6 flex flex-col justify-between overflow-y-auto hidden">
+      <div class="space-y-4">
+        <!-- Selected Asset Banner with 'Change' link -->
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-center gap-3">
+            <img id="net-panel-asset-img" src="{% static 'assets/image/USDT0.svg' %}" alt="Token" class="w-7 h-7 rounded-full object-contain shrink-0" />
+            <div>
+              <div id="net-panel-asset-sym" class="text-sm font-bold text-slate-900 dark:text-white leading-tight">USDT</div>
+              <div id="net-panel-asset-name" class="text-xs text-slate-500 dark:text-zinc-400">Tether USD</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="changeCryptoRoute(1, this)"
+            class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+          >
+            Change
+          </button>
+        </div>
+
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">Select Network</p>
+          <div id="crypto-network-list" class="space-y-2" aria-live="polite">
+            <p class="text-xs text-slate-500 dark:text-zinc-400">Loading configured networks…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-5 shrink-0">
+        <button
+          type="button"
+          onclick="createCryptoPaymentForCheckout()"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-sm cursor-pointer"
+        >
+          Continue
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         PANEL 3: PAYMENT DETAILS (Reference Screen 3 Matched)
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="crypto-panel-payment" class="flex-1 px-6 pb-6 pt-1 flex flex-col justify-between overflow-y-auto hidden">
+      <div class="space-y-3.5">
+        <!-- Unified Asset & Network Summary Card -->
+        <div class="p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-black flex items-center justify-between shadow-sm">
+          <!-- Asset info (left) -->
+          <button
+            type="button"
+            onclick="changeCryptoRoute(1, this)"
+            class="flex items-center gap-3 text-left group cursor-pointer focus:outline-none"
+            title="Click to change asset"
+          >
+            <img id="pay-capsule-asset-img" src="{% static 'assets/image/USDT0.svg' %}" alt="Asset" class="w-10 h-10 rounded-full object-contain shrink-0" />
+            <div>
+              <div id="pay-capsule-asset-sym" class="text-sm font-bold text-slate-900 dark:text-white leading-tight">USDT</div>
+              <div id="pay-capsule-asset-name" class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">Tether</div>
+            </div>
+          </button>
+
+          <!-- Network selector (right) -->
+          <button
+            type="button"
+            id="pay-capsule-network-button"
+            onclick="togglePaymentNetworkDropdown()"
+            aria-expanded="false"
+            class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-zinc-900 border border-transparent hover:border-slate-200 dark:hover:border-zinc-800 transition-colors cursor-pointer group focus:outline-none"
+            title="Click to change network"
+          >
+            <div id="pay-capsule-net-icon-wrap" class="w-6 h-6 rounded-full flex items-center justify-center shrink-0">
+              <img id="pay-capsule-net-img" src="{% static 'assets/image/stellar.svg' %}" alt="Network" class="w-5 h-5 stellar-icon object-contain" />
+            </div>
+            <span id="pay-capsule-net-title" class="text-xs font-semibold text-slate-700 dark:text-zinc-300">Network</span>
+            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-zinc-300 transition-colors shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+
+        <div id="payment-network-dropdown" class="hidden rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-2 space-y-1 shadow-lg" aria-label="Available payment networks"></div>
+
+        <div>
+          <!-- Section Heading -->
+          <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-2">Payment Details</h4>
+
+          <!-- Unified Payment Details Card -->
+          <div class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-black shadow-sm overflow-hidden">
+            <!-- Top Amount Section (Soft Mint Tint) -->
+            <div class="bg-[#f0fbf6] dark:bg-emerald-950/25 px-5 py-3.5 flex items-start justify-between border-b border-slate-200/80 dark:border-zinc-800">
+              <div>
+                <span class="text-xs text-slate-500 dark:text-zinc-400 font-medium block">Send exactly</span>
+                <div class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight leading-tight mt-0.5" id="pay-display-fiat">$50.00</div>
+                <div class="text-xs font-mono text-slate-500 dark:text-zinc-400 mt-0.5" id="pay-display-crypto">(49.98 USDT)</div>
+              </div>
+              <button
+                type="button"
+                onclick="copyCryptoAmount()"
+                class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+                title="Copy amount"
+                aria-label="Copy amount"
+              >
+                <svg id="copy-amount-svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              </button>
+            </div>
+
+            <!-- Middle QR Code & Address Section -->
+            <div class="p-4 flex items-start gap-4 border-b border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-black">
+              <!-- QR Code -->
+              <div class="shrink-0">
+                <img id="pay-qr-img" src="" alt="Deposit QR Code" class="w-[88px] h-[88px] block object-contain rounded-md" />
+              </div>
+
+              <!-- Address Column -->
+              <div class="flex-1 min-w-0">
+                <label class="text-xs text-slate-500 dark:text-zinc-400 font-medium block mb-1.5" id="pay-addr-label">USDT Wallet Address</label>
+                <div
+                  onclick="copyCryptoAddress()"
+                  class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/70 dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-600 transition-colors cursor-pointer"
+                  title="Click to copy address"
+                >
+                  <code id="pay-address-display" class="text-xs font-mono text-slate-800 dark:text-zinc-200 truncate select-all font-medium">TX8jK3...9f2A</code>
+                  <svg id="copy-addr-svg" class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                </div>
+                <p class="text-[10px] text-slate-400 dark:text-zinc-500 mt-1.5 leading-relaxed" id="pay-warning-text">
+                  Send only the selected token on the selected network to this address.
+                </p>
+              </div>
+            </div>
+
+            <!-- Bottom Network & Arrival Section (2 Columns with vertical divider) -->
+            <div class="px-5 py-3 grid grid-cols-2 bg-white dark:bg-black text-xs">
+              <div class="pr-3">
+                <span class="text-slate-400 dark:text-zinc-500 block text-[11px]">Network</span>
+                <span class="font-bold text-slate-800 dark:text-zinc-200 mt-0.5 block text-xs" id="pay-row-network">Network</span>
+              </div>
+              <div class="border-l border-slate-200 dark:border-zinc-800 pl-4">
+                <span class="text-slate-400 dark:text-zinc-500 block text-[11px]">Estimated arrival</span>
+                <span class="font-bold text-slate-800 dark:text-zinc-200 mt-0.5 block text-xs" id="pay-row-arrival">~ 1–2 minutes</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expiration Card (Soft Mint Tint) -->
+        <div class="bg-[#f0fbf6] dark:bg-emerald-950/20 border border-emerald-100/70 dark:border-emerald-900/30 rounded-2xl px-4 py-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="text-xs text-slate-600 dark:text-zinc-400">This payment session will expire in <strong id="crypto-countdown" class="font-mono text-slate-900 dark:text-white font-bold">14:52</strong></span>
+          </div>
+          <button
+            type="button"
+            onclick="refreshOrVerifyPayment()"
+            id="crypto-refresh-btn"
+            class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer"
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         PANEL 4: PAYMENT CONFIRMED (Success State — Reference Screen 5)
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="crypto-panel-success" class="flex-1 p-6 flex flex-col justify-between overflow-y-auto hidden text-center">
+      <div class="py-2 space-y-3">
+        <!-- Big Green Check Circle -->
+        <div class="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/20">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+
+        <div>
+          <h4 class="text-base font-bold text-slate-900 dark:text-white">Payment Confirmed</h4>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-[280px] mx-auto">
+            Your payment has been received. We're processing your order now.
+          </p>
+        </div>
+
+        <!-- Receipt Box -->
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/60 text-left space-y-3">
+          <div class="text-center pb-2 border-b border-slate-200/80 dark:border-zinc-800">
+            <span class="text-[10px] text-slate-400 dark:text-zinc-500 uppercase tracking-wider font-semibold">Amount Paid</span>
+            <div class="text-xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight" id="success-amount-fiat">$50.00</div>
+            <div class="text-xs font-mono text-slate-500 dark:text-zinc-400" id="success-amount-crypto">(49.98 USDT)</div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 dark:text-zinc-500">Asset</span>
+              <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-zinc-200">
+                <img id="success-asset-img" src="{% static 'assets/image/USDT0.svg' %}" alt="Asset" class="w-4 h-4 rounded-full object-contain" />
+                <span id="success-asset-title">USDT</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 dark:text-zinc-500">Network</span>
+              <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-zinc-200">
+                <img id="success-net-img" src="{% static 'assets/image/stellar.svg' %}" alt="Network" class="w-4 h-4 stellar-icon object-contain" />
+                <span id="success-net-title">Network</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400 dark:text-zinc-500">Transaction ID</span>
+              <div class="flex items-center gap-1 font-mono text-[11px] text-slate-800 dark:text-zinc-200">
+                <span id="success-tx-hash">Awaiting confirmation</span>
+                <button type="button" onclick="copyTxHash()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-0.5" title="Copy transaction hash">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 shrink-0">
+        <button
+          type="button"
+          onclick="finalizeCryptoOrderSuccess()"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-sm cursor-pointer"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         PANEL 5: PAYMENT NOT RECEIVED (Error State — Reference Screen 6)
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="crypto-panel-error" class="flex-1 p-6 flex flex-col justify-between overflow-y-auto hidden text-center">
+      <div class="py-2 space-y-3">
+        <!-- Big Pink/Red Alert Circle -->
+        <div class="w-14 h-14 rounded-full bg-red-100 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-500 flex items-center justify-center mx-auto shadow-sm">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+
+        <div>
+          <h4 class="text-base font-bold text-slate-900 dark:text-white">Payment Not Received</h4>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-[280px] mx-auto">
+            We didn't receive your payment yet. Please check the details and try again.
+          </p>
+        </div>
+
+        <!-- Error Details Box -->
+        <div class="p-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/50 dark:bg-red-950/20 text-left space-y-2.5">
+          <div>
+            <span class="text-[10px] text-red-500/80 uppercase tracking-wider font-semibold">Amount</span>
+            <div class="text-lg font-bold text-slate-900 dark:text-white font-mono" id="error-amount-fiat">$50.00</div>
+            <div class="text-xs font-mono text-slate-500 dark:text-zinc-400" id="error-amount-crypto">(49.98 USDT)</div>
+          </div>
+          <div class="pt-2 border-t border-red-100 dark:border-red-900/40 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500 dark:text-zinc-400">Asset</span>
+              <span class="font-bold text-slate-800 dark:text-zinc-200" id="error-asset-title">USDT</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500 dark:text-zinc-400">Network</span>
+              <span class="font-bold text-slate-800 dark:text-zinc-200" id="error-net-title">Network</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 shrink-0 space-y-2">
+        <button
+          type="button"
+          onclick="retryCryptoPayment()"
+          id="crypto-retry-payment-button"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-all shadow-sm cursor-pointer"
+        >
+          Try Again
+        </button>
+        <button
+          type="button"
+          onclick="closeCryptoModal()"
+          class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white text-xs font-semibold hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  html.light #crypto-payment-modal .bg-white { background-color: #ffffff !important; }
+  html.dark #crypto-payment-modal .dark\:bg-black,
+  html:not(.light) #crypto-payment-modal .dark\:bg-black { background-color: #000000 !important; }
+  html.dark .stellar-icon,
+  html:not(.light) .stellar-icon { filter: invert(1); }
+</style>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  CONTROLLER: REALISTIC CRYPTO CHECKOUT FLOW (Match Reference Image)
+// ════════════════════════════════════════════════════════════════════
+const _CRYPTO = {
+  currentStep: 1,      // 1: Asset, 2: Network, 3: Payment, 4: Success, 5: Error
+  asset: '',
+  network: null,
+  selectedRoute: null,
+  availableRoutes: [],
+  allRoutes: [],
+  invoiceId: null,
+  cryptoPaymentId: null,
+  depositAddress: '',
+  qrCode: '',
+  orderCurrency: '',
+  fiatAmount: 50.00,
+  cryptoAmount: '0',
+  countdownInterval: null,
+  countdownSeconds: 892,
+  isCreatingPayment: false,
+  storeSlug: '{{ business.store_slug|escapejs }}',
+  csrfToken: '{{ csrf_token }}',
+  cartKey: `flezpay_cart_{{ business.store_slug|escapejs }}`,
+  _origBtnContent: null,
+
+  assets: {},
+
+};
+
+/* ── Stepper Navigation (1 -> 2 -> 3) ───────────────────────────────── */
+function goToCryptoStep(stepNumber) {
+  if (stepNumber === 2 && !_CRYPTO.asset) return;
+  if (stepNumber === 3 && (!_CRYPTO.cryptoPaymentId || !_CRYPTO.depositAddress)) return;
+  if (_CRYPTO.cryptoPaymentId && stepNumber < 3) return;
+  _CRYPTO.currentStep = stepNumber;
+  if (stepNumber === 2) _cryptoLoadRoutes();
+
+  const panelAsset = document.getElementById('crypto-panel-asset');
+  const panelNetwork = document.getElementById('crypto-panel-network');
+  const panelPayment = document.getElementById('crypto-panel-payment');
+  const panelSuccess = document.getElementById('crypto-panel-success');
+  const panelError = document.getElementById('crypto-panel-error');
+  const stepperBar = document.getElementById('crypto-stepper-bar');
+
+  const title = document.getElementById('crypto-modal-title');
+  const subtitle = document.getElementById('crypto-modal-subtitle');
+
+  // Hide all panels first
+  [panelAsset, panelNetwork, panelPayment, panelSuccess, panelError].forEach(p => {
+    if (p) p.classList.add('hidden');
+  });
+
+  // Update Stepper circles and lines
+  const c1 = document.getElementById('step-circle-1');
+  const c2 = document.getElementById('step-circle-2');
+  const c3 = document.getElementById('step-circle-3');
+  const l1 = document.getElementById('step-line-1');
+  const l2 = document.getElementById('step-line-2');
+  const t1 = document.getElementById('step-label-1');
+  const t2 = document.getElementById('step-label-2');
+  const t3 = document.getElementById('step-label-3');
+
+  if (stepperBar) {
+    if (stepNumber >= 4) {
+      stepperBar.classList.add('hidden'); // hide stepper on success or error screen
+    } else {
+      stepperBar.classList.remove('hidden');
+    }
+  }
+
+  if (stepNumber === 1) {
+    if (panelAsset) panelAsset.classList.remove('hidden');
+    if (title) title.textContent = 'Pay with Crypto';
+    if (subtitle) subtitle.textContent = 'Select the asset you want to use for payment.';
+
+    // Circle 1 active
+    if (c1) { c1.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold'; c1.textContent = '1'; }
+    if (c2) { c2.className = 'w-5 h-5 rounded-full border border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 flex items-center justify-center text-[10px] font-semibold'; c2.textContent = '2'; }
+    if (c3) { c3.className = 'w-5 h-5 rounded-full border border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 flex items-center justify-center text-[10px] font-semibold'; c3.textContent = '3'; }
+    if (l1) l1.className = 'flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors';
+    if (l2) l2.className = 'flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors';
+    if (t1) { t1.className = 'font-bold text-slate-900 dark:text-white text-xs'; }
+    if (t2) { t2.className = 'text-slate-500 dark:text-zinc-400 font-medium text-xs'; }
+    if (t3) { t3.className = 'text-slate-500 dark:text-zinc-400 font-medium text-xs'; }
+
+  } else if (stepNumber === 2) {
+    if (panelNetwork) panelNetwork.classList.remove('hidden');
+    if (title) title.textContent = 'Pay with Crypto';
+    if (subtitle) subtitle.textContent = `Select the network for ${_CRYPTO.asset}.`;
+
+    // Circle 1 done (check), Circle 2 active
+    if (c1) { c1.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold'; c1.innerHTML = '✓'; }
+    if (c2) { c2.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold'; c2.textContent = '2'; }
+    if (c3) { c3.className = 'w-5 h-5 rounded-full border border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400 flex items-center justify-center text-[10px] font-semibold'; c3.textContent = '3'; }
+    if (l1) l1.className = 'flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors';
+    if (l2) l2.className = 'flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors';
+    if (t1) { t1.className = 'font-bold text-slate-800 dark:text-zinc-200 text-xs'; }
+    if (t2) { t2.className = 'font-bold text-slate-900 dark:text-white text-xs'; }
+    if (t3) { t3.className = 'text-slate-500 dark:text-zinc-400 font-medium text-xs'; }
+
+    _cryptoUpdateNetworkPanelHeader();
+
+  } else if (stepNumber === 3) {
+    if (panelPayment) panelPayment.classList.remove('hidden');
+    if (title) title.textContent = 'Pay with Crypto';
+    if (subtitle) subtitle.textContent = 'Complete your payment using the details below.';
+
+    // Circle 1 done, Circle 2 done, Circle 3 active (All 3 circles green, grey connector lines)
+    if (c1) { c1.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold'; c1.innerHTML = '✓'; }
+    if (c2) { c2.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold'; c2.innerHTML = '✓'; }
+    if (c3) { c3.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold'; c3.textContent = '3'; }
+    if (l1) l1.className = 'flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors';
+    if (l2) l2.className = 'flex-1 h-[1.5px] mx-3 bg-slate-200 dark:bg-zinc-800 transition-colors';
+    if (t1) { t1.className = 'font-bold text-slate-800 dark:text-zinc-200 text-xs'; }
+    if (t2) { t2.className = 'font-bold text-slate-800 dark:text-zinc-200 text-xs'; }
+    if (t3) { t3.className = 'font-bold text-slate-900 dark:text-white text-xs'; }
+
+    _cryptoRefreshPaymentPanel();
+    _cryptoStartCountdown();
+
+  } else if (stepNumber === 4) {
+    // Screen 5: Success
+    if (panelSuccess) panelSuccess.classList.remove('hidden');
+    if (title) title.textContent = '';
+    if (subtitle) subtitle.textContent = '';
+
+  } else if (stepNumber === 5) {
+    // Screen 6: Error / Expired
+    if (panelError) panelError.classList.remove('hidden');
+    if (title) title.textContent = '';
+    if (subtitle) subtitle.textContent = '';
+  }
+}
+
+function openCryptoNetworkSelection() {
+  if (_CRYPTO.cryptoPaymentId) {
+    togglePaymentNetworkDropdown();
+    return;
+  }
+  goToCryptoStep(2);
+}
+
+function togglePaymentNetworkDropdown() {
+  const dropdown = document.getElementById('payment-network-dropdown');
+  const button = document.getElementById('pay-capsule-network-button');
+  if (!dropdown) return;
+  if (!dropdown.classList.contains('hidden')) {
+    dropdown.classList.add('hidden');
+    button?.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  dropdown.replaceChildren();
+  const alternatives = _CRYPTO.allRoutes.filter(route =>
+    route.asset === _CRYPTO.asset && route.network !== _CRYPTO.network
+  );
+  if (!alternatives.length) {
+    const message = document.createElement('p');
+    message.className = 'px-3 py-2 text-xs text-slate-500 dark:text-zinc-400';
+    message.textContent = `No other ${_CRYPTO.asset} networks are available.`;
+    dropdown.appendChild(message);
+  } else {
+    for (const route of alternatives) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'w-full flex items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors';
+      option.addEventListener('click', () => switchPaymentNetwork(route));
+      const detailRow = document.createElement('span');
+      detailRow.className = 'flex items-center gap-3 min-w-0';
+      const fallbackIcon = () => {
+        const fallback = document.createElement('span');
+        fallback.className = 'w-7 h-7 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-[9px] flex items-center justify-center shrink-0';
+        fallback.textContent = String(route.network || '').slice(0, 4);
+        return fallback;
+      };
+      if (route.network_icon) {
+        const icon = document.createElement('img');
+        icon.src = route.network_icon;
+        icon.alt = '';
+        icon.className = 'w-7 h-7 rounded-full object-contain shrink-0';
+        icon.addEventListener('error', () => icon.replaceWith(fallbackIcon()), { once: true });
+        detailRow.appendChild(icon);
+      } else {
+        detailRow.appendChild(fallbackIcon());
+      }
+      const labels = document.createElement('span');
+      labels.className = 'flex flex-col min-w-0';
+      const name = document.createElement('span');
+      name.className = 'text-sm font-semibold text-slate-900 dark:text-white';
+      name.textContent = route.name || route.network;
+      const detail = document.createElement('span');
+      detail.className = 'text-xs text-slate-500 dark:text-zinc-400';
+      detail.textContent = route.description || `${route.asset} · ${route.network}`;
+      labels.append(name, detail);
+      detailRow.appendChild(labels);
+      option.appendChild(detailRow);
+      dropdown.appendChild(option);
+    }
+  }
+  dropdown.classList.remove('hidden');
+  button?.setAttribute('aria-expanded', 'true');
+}
+
+async function switchPaymentNetwork(route) {
+  if (!route || route.network === _CRYPTO.network || _CRYPTO.isCreatingPayment) return;
+  const dropdown = document.getElementById('payment-network-dropdown');
+  const selector = document.getElementById('pay-capsule-network-button');
+  if (dropdown) dropdown.classList.add('hidden');
+  selector?.setAttribute('aria-expanded', 'false');
+  if (selector) selector.disabled = true;
+
+  try {
+    if (_CRYPTO.cryptoPaymentId) {
+      const response = await fetch(`/api/v1/store/checkout/crypto/${encodeURIComponent(_CRYPTO.cryptoPaymentId)}/cancel/`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-CSRFToken': _CRYPTO.csrfToken },
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Could not close the current payment session.');
+      }
+      if (_CRYPTO.countdownInterval) clearInterval(_CRYPTO.countdownInterval);
+      _CRYPTO.countdownInterval = null;
+      _CRYPTO.cryptoPaymentId = null;
+      _CRYPTO.depositAddress = '';
+      _CRYPTO.qrCode = '';
+      _CRYPTO.expiresAt = '';
+    }
+
+    _CRYPTO.network = route.network;
+    _CRYPTO.selectedRoute = route;
+    goToCryptoStep(2);
+    await createCryptoPaymentForCheckout();
+  } catch (error) {
+    console.error('Could not switch crypto payment network:', error);
+    _showCryptoCheckoutToast(error.message || 'Could not change the payment network.');
+  } finally {
+    if (selector) selector.disabled = false;
+  }
+}
+
+async function changeCryptoRoute(stepNumber, button = null) {
+  if (_CRYPTO.isCreatingPayment) {
+    _showCryptoCheckoutToast('Wait for the payment session to finish setting up before changing the route.');
+    return;
+  }
+  if (!_CRYPTO.cryptoPaymentId) {
+    goToCryptoStep(stepNumber);
+    return;
+  }
+  if (stepNumber === 2) {
+    togglePaymentNetworkDropdown();
+    return;
+  }
+
+  const previousDisabled = button?.disabled || false;
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch(`/api/v1/store/checkout/crypto/${encodeURIComponent(_CRYPTO.cryptoPaymentId)}/cancel/`, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json', 'X-CSRFToken': _CRYPTO.csrfToken },
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Could not close the current payment session.');
+    if (_CRYPTO.countdownInterval) clearInterval(_CRYPTO.countdownInterval);
+    _CRYPTO.countdownInterval = null;
+    _CRYPTO.cryptoPaymentId = null;
+    _CRYPTO.depositAddress = '';
+    _CRYPTO.qrCode = '';
+    _CRYPTO.expiresAt = '';
+    goToCryptoStep(stepNumber);
+  } catch (error) {
+    console.error('Could not change crypto payment asset:', error);
+    _showCryptoCheckoutToast(error.message || 'Could not change the payment asset.');
+  } finally {
+    if (button) button.disabled = previousDisabled;
+  }
+}
+
+/* ── Select Asset in Step 1 ─────────────────────────────────────────── */
+function selectCryptoAsset(asset) {
+  _CRYPTO.asset = asset;
+  _CRYPTO.selectedRoute = null;
+  _CRYPTO.network = null;
+  _cryptoRenderAssets();
+  _cryptoLoadRoutes();
+}
+
+/* ── Select Network in Step 2 ───────────────────────────────────────── */
+function selectCryptoNetwork(network) {
+  const route = _CRYPTO.availableRoutes.find(item => item.network === network);
+  if (!route) return;
+  _CRYPTO.network = network;
+  _CRYPTO.selectedRoute = route;
+  _cryptoRenderRoutes();
+}
+
+async function _cryptoLoadRoutes() {
+  const container = document.getElementById('crypto-network-list');
+  if (!container) return;
+  container.textContent = 'Loading configured networks…';
+  try {
+    const response = await fetch('/api/v1/crypto-payments/routes/', {
+      headers: { 'Accept': 'application/json' }, cache: 'no-store'
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Could not load payment networks.');
+    _CRYPTO.allRoutes = data.routes || [];
+    _CRYPTO.assets = {};
+    for (const route of _CRYPTO.allRoutes) {
+      if (!_CRYPTO.assets[route.asset]) {
+        _CRYPTO.assets[route.asset] = {
+          name: route.asset_name || route.asset,
+          shortName: route.asset_name || route.asset,
+          logo: route.asset_icon || '',
+        };
+      }
+    }
+    _cryptoRenderAssets();
+    _CRYPTO.availableRoutes = _CRYPTO.allRoutes.filter(route => route.asset === _CRYPTO.asset);
+    if (!_CRYPTO.availableRoutes.some(route => route.network === _CRYPTO.network)) {
+      _CRYPTO.network = _CRYPTO.availableRoutes[0]?.network || null;
+      _CRYPTO.selectedRoute = _CRYPTO.availableRoutes[0] || null;
+    }
+    _cryptoRenderRoutes();
+  } catch (error) {
+    console.error('Crypto route lookup failed:', error);
+    container.textContent = 'Unable to load configured payment networks.';
+    _CRYPTO.allRoutes = [];
+    _CRYPTO.availableRoutes = [];
+    _CRYPTO.assets = {};
+    _CRYPTO.selectedRoute = null;
+    _cryptoRenderAssets();
+  }
+}
+
+function _cryptoRenderRoutes() {
+  const container = document.getElementById('crypto-network-list');
+  if (!container) return;
+  container.replaceChildren();
+  if (!_CRYPTO.availableRoutes.length) {
+    const message = document.createElement('p');
+    message.className = 'text-xs text-slate-500 dark:text-zinc-400';
+    message.textContent = `No ${_CRYPTO.asset} networks are enabled for checkout yet.`;
+    container.appendChild(message);
+    return;
+  }
+  for (const route of _CRYPTO.availableRoutes) {
+    const selected = route.network === _CRYPTO.network;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer group ${selected ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-black hover:border-slate-300 dark:hover:border-zinc-700'}`;
+    button.addEventListener('click', () => selectCryptoNetwork(route.network));
+    const detail = document.createElement('div');
+    detail.className = 'flex items-center gap-3';
+    let icon;
+    if (route.network_icon) {
+      icon = document.createElement('img');
+      icon.src = route.network_icon;
+      icon.alt = '';
+      icon.className = 'w-7 h-7 rounded-full object-contain shrink-0';
+    } else {
+      icon = document.createElement('div');
+      icon.className = 'w-7 h-7 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold text-[9px] flex items-center justify-center shrink-0';
+      icon.textContent = route.network.slice(0, 4);
+    }
+    const labels = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'text-sm font-bold text-slate-900 dark:text-white leading-tight';
+    title.textContent = route.name;
+    const subtitle = document.createElement('div');
+    subtitle.className = 'text-xs text-slate-500 dark:text-zinc-400 mt-0.5';
+    subtitle.textContent = route.description || `${route.asset} · ${route.protocol}`;
+    labels.append(title, subtitle);
+    detail.append(icon, labels);
+    const check = document.createElement('span');
+    check.className = 'w-5 h-5 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold text-sm';
+    check.textContent = selected ? '✓' : '';
+    button.append(detail, check);
+    container.appendChild(button);
+  }
+}
+
+/* ── Filter Assets by Search Input ─────────────────────────────────── */
+function filterCryptoAssets() {
+  const q = document.getElementById('crypto-asset-search')?.value.toLowerCase().trim() || '';
+  document.querySelectorAll('#crypto-asset-list [data-asset]').forEach(card => {
+    card.style.display = card.dataset.search.toLowerCase().includes(q) ? 'flex' : 'none';
+  });
+}
+
+function _cryptoRenderAssets() {
+  const container = document.getElementById('crypto-asset-list');
+  if (!container) return;
+  container.replaceChildren();
+  const assets = Object.keys(_CRYPTO.assets).sort();
+  if (!assets.length) {
+    const message = document.createElement('p');
+    message.className = 'text-xs text-slate-500 dark:text-zinc-400';
+    message.textContent = 'No crypto assets are enabled for checkout yet.';
+    container.appendChild(message);
+    return;
+  }
+  if (!_CRYPTO.asset || !assets.includes(_CRYPTO.asset)) _CRYPTO.asset = assets[0];
+  for (const asset of assets) {
+    const meta = _CRYPTO.assets[asset] || {name: asset};
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.asset = asset;
+    button.dataset.search = `${asset} ${meta.name || ''}`;
+    button.className = `w-full flex items-center justify-between p-3 rounded-xl border ${asset === _CRYPTO.asset ? 'border-emerald-500 bg-emerald-500/5' : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-black'} text-left transition-all cursor-pointer group`;
+    button.addEventListener('click', () => selectCryptoAsset(asset));
+    const detail = document.createElement('span');
+    detail.className = 'flex items-center gap-3';
+    if (meta.logo) {
+      const logo = document.createElement('img');
+      logo.src = meta.logo;
+      logo.alt = '';
+      logo.className = 'w-8 h-8 rounded-full object-contain shrink-0';
+      detail.appendChild(logo);
+    } else {
+      const symbol = document.createElement('span');
+      symbol.className = 'w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-[10px] font-bold shrink-0';
+      symbol.textContent = asset.slice(0, 4);
+      detail.appendChild(symbol);
+    }
+    const title = document.createElement('span');
+    title.className = 'flex flex-col text-left';
+    const ticker = document.createElement('span');
+    ticker.className = 'text-sm font-bold text-slate-900 dark:text-white';
+    ticker.textContent = asset;
+    const name = document.createElement('span');
+    name.className = 'text-xs text-slate-500 dark:text-zinc-400';
+    name.textContent = meta.name || asset;
+    title.append(ticker, name);
+    detail.appendChild(title);
+    const check = document.createElement('span');
+    check.className = `w-5 h-5 rounded-full flex items-center justify-center ${asset === _CRYPTO.asset ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-300 dark:text-zinc-600'} font-bold text-sm`;
+    check.textContent = asset === _CRYPTO.asset ? '✓' : '';
+    button.append(detail, check);
+    container.appendChild(button);
+  }
+  filterCryptoAssets();
+}
+
+/* ── Step 2 Header Updates ─────────────────────────────────────────── */
+function _cryptoUpdateNetworkPanelHeader() {
+  const asset = _CRYPTO.assets[_CRYPTO.asset] || _CRYPTO.assets.USDT;
+  const img = document.getElementById('net-panel-asset-img');
+  const sym = document.getElementById('net-panel-asset-sym');
+  const name = document.getElementById('net-panel-asset-name');
+
+  if (img) {
+    img.hidden = !asset.logo;
+    if (asset.logo) img.src = asset.logo;
+  }
+  if (sym) sym.textContent = _CRYPTO.asset;
+  if (name) name.textContent = asset.name;
+}
+
+/* ── Step 3 Payment Details Refresh ─────────────────────────────────── */
+function _cryptoRefreshPaymentPanel() {
+  const assetMeta = _CRYPTO.assets[_CRYPTO.asset] || _CRYPTO.assets.USDT;
+  const netMeta = _CRYPTO.selectedRoute || { name: 'Configured network', shortName: 'Network' };
+
+  // 1. Dual Top Capsules
+  const capAssetImg = document.getElementById('pay-capsule-asset-img');
+  const capAssetSym = document.getElementById('pay-capsule-asset-sym');
+  const capAssetName = document.getElementById('pay-capsule-asset-name');
+  if (capAssetImg) {
+    capAssetImg.hidden = !assetMeta.logo;
+    if (assetMeta.logo) capAssetImg.src = assetMeta.logo;
+  }
+  if (capAssetSym) capAssetSym.textContent = _CRYPTO.asset;
+  if (capAssetName) capAssetName.textContent = assetMeta.shortName;
+
+  const capNetImg = document.getElementById('pay-capsule-net-img');
+  const capNetTitle = document.getElementById('pay-capsule-net-title');
+  if (capNetTitle) capNetTitle.textContent = netMeta.name;
+  if (capNetImg) {
+    capNetImg.hidden = !netMeta.network_icon;
+    if (netMeta.network_icon) capNetImg.src = netMeta.network_icon;
+    capNetImg.classList.remove('stellar-icon');
+  }
+
+  // 2. Amounts Display
+  const fiatEl = document.getElementById('pay-display-fiat');
+  const cryptoEl = document.getElementById('pay-display-crypto');
+  if (fiatEl) fiatEl.textContent = `${Number(_CRYPTO.fiatAmount).toFixed(2)} ${_CRYPTO.orderCurrency}`;
+  if (cryptoEl) cryptoEl.textContent = `(${_CRYPTO.cryptoAmount} ${_CRYPTO.asset})`;
+
+  // 3. Wallet Address & Label
+  const address = _CRYPTO.depositAddress || '';
+  const addrLabel = document.getElementById('pay-addr-label');
+  const addrDisplay = document.getElementById('pay-address-display');
+  if (addrLabel) addrLabel.textContent = `${_CRYPTO.asset} Wallet Address`;
+  if (addrDisplay) {
+    // Show truncated representation with full in title
+    if (address.length > 20) {
+      addrDisplay.textContent = address.slice(0, 8) + '...' + address.slice(-6);
+    } else {
+      addrDisplay.textContent = address;
+    }
+    addrDisplay.title = address;
+  }
+
+  // 4. Warning notice text
+  const warningText = document.getElementById('pay-warning-text');
+  if (warningText) {
+    warningText.textContent = `Send only ${_CRYPTO.asset} on ${netMeta.name} to this address. Sending another asset or using another network may result in loss of funds.`;
+  }
+
+  // 5. Metadata Row
+  const rowNet = document.getElementById('pay-row-network');
+  const rowArrival = document.getElementById('pay-row-arrival');
+  if (rowNet) rowNet.textContent = netMeta.name;
+  if (rowArrival) rowArrival.textContent = 'Wait for payment verification';
+
+  // 6. QR Code Image
+  const qrImg = document.getElementById('pay-qr-img');
+  if (qrImg) {
+    qrImg.src = _CRYPTO.qrCode || '';
+  }
+
+  // Populate Success / Error screen values for later
+  const sFiat = document.getElementById('success-amount-fiat');
+  const sCrypto = document.getElementById('success-amount-crypto');
+  const sAssetImg = document.getElementById('success-asset-img');
+  const sAssetTitle = document.getElementById('success-asset-title');
+  const sNetTitle = document.getElementById('success-net-title');
+  if (sFiat) sFiat.textContent = `${Number(_CRYPTO.fiatAmount).toFixed(2)} ${_CRYPTO.orderCurrency}`;
+  if (sCrypto) sCrypto.textContent = `(${_CRYPTO.cryptoAmount} ${_CRYPTO.asset})`;
+  if (sAssetImg) {
+    sAssetImg.hidden = !assetMeta.logo;
+    if (assetMeta.logo) sAssetImg.src = assetMeta.logo;
+  }
+  if (sAssetTitle) sAssetTitle.textContent = _CRYPTO.asset;
+  if (sNetTitle) sNetTitle.textContent = netMeta.name;
+
+  const eFiat = document.getElementById('error-amount-fiat');
+  const eCrypto = document.getElementById('error-amount-crypto');
+  const eAssetTitle = document.getElementById('error-asset-title');
+  const eNetTitle = document.getElementById('error-net-title');
+  if (eFiat) eFiat.textContent = `${Number(_CRYPTO.fiatAmount).toFixed(2)} ${_CRYPTO.orderCurrency}`;
+  if (eCrypto) eCrypto.textContent = `(${_CRYPTO.cryptoAmount} ${_CRYPTO.asset})`;
+  if (eAssetTitle) eAssetTitle.textContent = _CRYPTO.asset;
+  if (eNetTitle) eNetTitle.textContent = netMeta.name;
+}
+
+/* ── Open & Close Modal ─────────────────────────────────────────────── */
+function openCryptoModal() {
+  goToCryptoStep(1); // Always start on Step 1: Asset selection
+  _cryptoLoadRoutes();
+  const modal = document.getElementById('crypto-payment-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+function closeCryptoModal() {
+  const modal = document.getElementById('crypto-payment-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = '';
+  }
+  if (_CRYPTO.countdownInterval) {
+    clearInterval(_CRYPTO.countdownInterval);
+    _CRYPTO.countdownInterval = null;
+  }
+  const btn = document.querySelector('button[onclick="processCheckout()"]');
+  if (btn && _CRYPTO._origBtnContent) {
+    btn.innerHTML = _CRYPTO._origBtnContent;
+    btn.disabled = false;
+  }
+}
+
+/* ── 15-Minute Countdown ─────────────────────────────────────────────── */
+function _cryptoStartCountdown() {
+  if (_CRYPTO.countdownInterval) clearInterval(_CRYPTO.countdownInterval);
+  _CRYPTO.countdownSeconds = Math.max(0, Math.floor((Date.parse(_CRYPTO.expiresAt || '') - Date.now()) / 1000));
+  const el = document.getElementById('crypto-countdown');
+
+  _CRYPTO.countdownInterval = setInterval(() => {
+    _CRYPTO.countdownSeconds--;
+    if (_CRYPTO.countdownSeconds <= 0) {
+      clearInterval(_CRYPTO.countdownInterval);
+      goToCryptoStep(5); // Show "Payment Not Received" screen
+      return;
+    }
+    const m = Math.floor(_CRYPTO.countdownSeconds / 60);
+    const s = _CRYPTO.countdownSeconds % 60;
+    if (el) el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }, 1000);
+}
+
+/* ── Copy Helpers ───────────────────────────────────────────────────── */
+function copyCryptoAmount() {
+  const amtStr = `${_CRYPTO.cryptoAmount}`;
+  navigator.clipboard.writeText(amtStr).then(() => {
+    const svg = document.getElementById('copy-amount-svg');
+    if (svg) {
+      svg.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+      setTimeout(() => {
+        svg.innerHTML = '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
+      }, 2000);
+    }
+  }).catch(() => {});
+}
+
+function copyCryptoAddress() {
+  const address = _CRYPTO.depositAddress || '';
+  navigator.clipboard.writeText(address).then(() => {
+    const svg = document.getElementById('copy-addr-svg');
+    if (svg) {
+      svg.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+      setTimeout(() => {
+        svg.innerHTML = '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
+      }, 2000);
+    }
+  }).catch(() => {});
+}
+
+function copyTxHash() {
+  const hash = document.getElementById('success-tx-hash')?.textContent || '';
+  if (hash.startsWith('0x')) navigator.clipboard.writeText(hash).catch(() => {});
+}
+
+/* ── Refresh / Verify Payment (Transitions to Screen 5: Payment Confirmed) ── */
+async function refreshOrVerifyPayment() {
+  const btn = document.getElementById('crypto-refresh-btn');
+  if (btn) {
+    btn.innerHTML = '<span class="inline-block w-3 h-3 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mr-1"></span> Checking...';
+    btn.disabled = true;
+  }
+
+  try {
+    if (!_CRYPTO.cryptoPaymentId) throw new Error('No verified payment session is available.');
+    const response = await fetch(`/api/v1/store/checkout/crypto/${encodeURIComponent(_CRYPTO.cryptoPaymentId)}/`, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Payment status is unavailable.');
+
+    const status = String(data.status || '').toLowerCase();
+    if ((status === 'paid' || status === 'overpaid') && data.tx_hash) {
+      const hash = document.getElementById('success-tx-hash');
+      if (hash && data.tx_hash) hash.textContent = data.tx_hash;
+      goToCryptoStep(4);
+    } else if (status === 'expired' || status === 'quarantine_pending' || status === 'quarantined' || status === 'failed' || status === 'cancelled') {
+      goToCryptoStep(5);
+    } else if (btn) {
+      btn.textContent = 'Payment not detected yet';
+    }
+  } catch (error) {
+    console.error('Stablecoin payment status check failed:', error);
+    if (btn) {
+      btn.textContent = 'Could not check. Retry';
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function confirmSentCryptoPayment() {
+  refreshOrVerifyPayment();
+}
+
+function finalizeCryptoOrderSuccess() {
+  try { localStorage.removeItem(_CRYPTO.cartKey); } catch (e) {}
+  window.location.href = "{% store_url business.store_slug %}";
+}
+
+/* ── Checkout Handler called by processCheckout() ───────────────────── */
+function _handleCryptoCheckout() {
+  _CRYPTO.invoiceId = null;
+  _CRYPTO.cryptoPaymentId = null;
+  _CRYPTO.depositAddress = '';
+  openCryptoModal();
+}
+
+function _showCryptoCheckoutToast(message) {
+  const title = String(message || 'Unable to set up crypto checkout. Please try again.');
+  if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+    Swal.fire({
+      toast: true,
+      position: 'bottom-end',
+      icon: 'error',
+      title,
+      showConfirmButton: false,
+      timer: 4500,
+      timerProgressBar: true,
+      background: '#0f0f0f',
+      color: '#fff',
+    });
+    return;
+  }
+
+  // Keep an inline toast fallback if SweetAlert2 is unavailable; never block checkout with a browser dialog.
+  document.getElementById('crypto-checkout-error-toast')?.remove();
+  const toast = document.createElement('div');
+  toast.id = 'crypto-checkout-error-toast';
+  toast.setAttribute('role', 'alert');
+  toast.setAttribute('aria-live', 'assertive');
+  toast.textContent = title;
+  toast.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:10001;max-width:min(420px,calc(100vw - 40px));padding:14px 18px;border-radius:12px;background:#7f1d1d;color:#fff;box-shadow:0 12px 32px #0005;font:600 14px/1.4 system-ui,sans-serif;';
+  document.body.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 4500);
+}
+
+async function createCryptoPaymentForCheckout(triggerButton = null) {
+  const btn = triggerButton || document.querySelector('#crypto-panel-network button[onclick="createCryptoPaymentForCheckout()"]');
+  if (!_CRYPTO.selectedRoute) {
+    _showCryptoCheckoutToast(`No enabled ${_CRYPTO.asset} network is available for checkout.`);
+    return;
+  }
+  if (btn) {
+    if (!btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
+    btn.textContent = 'Creating payment…';
+    btn.disabled = true;
+  }
+  _CRYPTO.isCreatingPayment = true;
+
+  const name = document.getElementById('checkout-name')?.value.trim() || '';
+  const email = document.getElementById('checkout-email')?.value.trim() || '';
+  const phone = document.getElementById('checkout-phone')?.value.trim() || '';
+  const country = document.getElementById('checkout-country')?.value || '';
+  const stateInput = document.getElementById('checkout-state');
+  const stateSelect = document.getElementById('checkout-state-select');
+  const state = (stateInput && !stateInput.classList.contains('hidden'))
+                ? stateInput.value
+                : (stateSelect ? stateSelect.options[stateSelect.selectedIndex]?.text : '');
+  const zip = document.getElementById('checkout-zip')?.value.trim() || '';
+  const lgaSelect = document.getElementById('checkout-lga-select');
+  const lgaContainer = document.getElementById('checkout-lga-container');
+  const lga = (lgaContainer && lgaContainer.classList.contains('hidden')) ? ''
+              : (lgaSelect ? lgaSelect.options[lgaSelect.selectedIndex]?.text : '');
+  const lga_id = (lgaContainer && lgaContainer.classList.contains('hidden')) ? ''
+                 : (lgaSelect ? lgaSelect.value : '');
+  const state_id = stateSelect ? stateSelect.value : '';
+  const address = document.getElementById('checkout-address')?.value.trim() || '';
+
+  const cart = window.getCart ? getCart() : [];
+
+  // Compute order taxes and delivery. The server calculates and locks the
+  // fiat-to-token conversion rate for this payment session.
+  const promoActive = {% if promo_active %}true{% else %}false{% endif %};
+  const promoPercentage = {% if promo_active %}{{ promo_percentage }}{% else %}0{% endif %};
+  const subtotal = cart.reduce((total, item) => {
+    let p = item.price;
+    if (promoActive && promoPercentage > 0) p = p * (1 - promoPercentage / 100);
+    return total + (p * item.quantity);
+  }, 0);
+  const taxRate = parseFloat('{{ business.vat_percentage|default:"0" }}') / 100;
+  const taxAmount = subtotal * taxRate;
+  const deliveryAmt = (typeof deliveryAmount !== 'undefined') ? deliveryAmount : 0;
+  const grandTotal = subtotal + taxAmount + deliveryAmt;
+
+  try {
+    // Keep the pending invoice if crypto session setup fails so retrying does not duplicate the order.
+    if (!_CRYPTO.invoiceId) {
+      const checkoutResp = await fetch('/api/user/store/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _CRYPTO.csrfToken },
+        body: JSON.stringify({
+          store_slug: _CRYPTO.storeSlug,
+          cart: cart,
+          payment_method: 'crypto',
+          delivery: {
+            name, email, phone, country,
+            state, state_id, postal_code: zip,
+            lga, lga_id, address,
+            tax_amount: taxAmount, delivery_amount: deliveryAmt
+          }
+        })
+      });
+      const checkoutData = await checkoutResp.json();
+      if (!checkoutResp.ok || !checkoutData.status || !checkoutData.invoice_id) {
+        throw new Error(checkoutData.message || 'Could not create the order.');
+      }
+      _CRYPTO.invoiceId = checkoutData.invoice_id;
+    }
+
+    const cryptoResp = await fetch('/api/v1/store/checkout/crypto/create/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _CRYPTO.csrfToken },
+      body: JSON.stringify({
+        invoice_id: _CRYPTO.invoiceId,
+        store_slug: _CRYPTO.storeSlug,
+        asset: _CRYPTO.asset,
+        chain: _CRYPTO.network,
+      })
+    });
+    const cryptoData = await cryptoResp.json();
+    if (!cryptoResp.ok || !cryptoData.success || !cryptoData.deposit_address || !cryptoData.payment_id || !cryptoData.qr_code) {
+      throw new Error(cryptoData.message || 'Could not create a verified crypto payment session.');
+    }
+
+    _CRYPTO.cryptoPaymentId = cryptoData.payment_id;
+    _CRYPTO.depositAddress = cryptoData.deposit_address;
+    _CRYPTO.qrCode = cryptoData.qr_code;
+    _CRYPTO.cryptoAmount = cryptoData.amount;
+    _CRYPTO.fiatAmount = Number(cryptoData.order_amount);
+    _CRYPTO.orderCurrency = cryptoData.order_currency;
+    _CRYPTO.expiresAt = cryptoData.expires_at;
+    _cryptoRefreshPaymentPanel();
+    goToCryptoStep(3);
+    _cryptoStartCountdown();
+
+  } catch (err) {
+    console.error('Crypto checkout setup failed:', err);
+    _showCryptoCheckoutToast(err.message || 'Unable to set up crypto checkout. Please try again.');
+  } finally {
+    _CRYPTO.isCreatingPayment = false;
+    if (btn) {
+      btn.textContent = btn.dataset.originalText || 'Continue';
+      btn.disabled = false;
+      delete btn.dataset.originalText;
+    }
+  }
+}
+
+function retryCryptoPayment() {
+  // The expired session can never be reused. Keep the pending invoice and
+  // selected route, but request a fresh v1 payment session and wallet.
+  if (_CRYPTO.countdownInterval) {
+    clearInterval(_CRYPTO.countdownInterval);
+    _CRYPTO.countdownInterval = null;
+  }
+  _CRYPTO.cryptoPaymentId = null;
+  _CRYPTO.depositAddress = '';
+  _CRYPTO.qrCode = '';
+  _CRYPTO.expiresAt = '';
+
+  const button = document.getElementById('crypto-retry-payment-button');
+  if (button) {
+    button.dataset.originalText = button.textContent;
+    button.textContent = 'Creating new payment…';
+    button.disabled = true;
+  }
+  createCryptoPaymentForCheckout(button).finally(() => {
+    if (button) {
+      button.textContent = button.dataset.originalText || 'Try Again';
+      button.disabled = false;
+    }
+  });
+}
+
+</script>

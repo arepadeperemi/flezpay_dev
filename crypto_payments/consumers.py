@@ -1,7 +1,7 @@
 """
 Stablecoin Payment WebSocket consumer.
 
-Route: ws/store/payment/<payment_id>/
+Route: ws/v2/store/payment/<payment_id>/
 
 The checkout page connects here to receive real-time payment status updates.
 The backend (listener / Celery task) pushes updates via channel_layer.group_send.

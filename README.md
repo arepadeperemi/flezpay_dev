@@ -1,85 +1,130 @@
 # FlezPay
 
-FlezPay is a business platform for merchants and vendors. It brings together an online store, in-store POS, inventory, orders, payments, and business operations.
+FlezPay is a business platform for merchants and vendors. It combines online storefronts, in-store POS, inventory, orders, payments, and business operations.
 
-This README describes the intended stablecoin checkout and settlement design and identifies the parts that are already present in the repository. The end-to-end Circle CCTP and NEAR Intents settlement flow is still being built; configuration and data models alone do not mean funds can currently be bridged.
+## Stablecoin checkout architecture
 
-## Stablecoin checkout: intended flow
+**V1 is the checkout and settlement operating model currently used by FlezPay.** It accepts supported crypto assets and networks, locks the merchant's fiat value when a checkout wallet is generated, verifies incoming payments, and relies on FlezPay operations to consolidate and trade funds before funding the payout partner.
 
-The same payment lifecycle is intended for both an online store order and a walk-in sale at a FlezPay POS terminal.
+**V2 is proposed.** It describes an automated Circle CCTP and NEAR Intents route into a Stellar USDC treasury. It is not the current settlement process, and its integrations are not complete.
 
-1. **Create a payment intent.** The checkout or POS sends its order reference, merchant, fiat currency, and fiat total to FlezPay. FlezPay records the fiat amount and currency, the exchange-rate snapshot, the token amount due, selected asset and chain, and an expiry time.
-2. **Choose the asset and chain.** The customer chooses USDC or USDT and a chain supported for that asset and route. FlezPay creates or assigns a unique deposit address for that payment intent and returns the amount due, expiry, QR code, and payment status.
-3. **Lock the merchant's fiat value.** The payment intent keeps the original fiat amount and rate snapshot for its lifetime. A later market-rate change does not change the merchant's fiat sale value. If the quote expires, checkout should obtain a new quote before accepting payment against it.
-4. **Verify the source-chain payment.** FlezPay verifies the network, token contract, recipient address, amount, transaction finality, and payment-intent reference. Duplicate events must be idempotent. The online order or POS sale is marked paid only after backend verification.
-5. **Record the merchant credit.** After successful payment verification, FlezPay records the sale's locked fiat value in the merchant's pending-withdrawal balance. The merchant dashboard shows the fiat value and withdrawal status; it does not expose customer deposit keys or require the merchant to manage crypto.
-6. **Settle into the Stellar treasury.** FlezPay routes USDC through Circle CCTP where the source network supports USDC CCTP. USDT is routed through NEAR Intents 1Click on mainnet to USDC on Stellar. BNB Smart Chain USDC also uses NEAR Intents because Circle CCTP does not support USDC on BNB Smart Chain. Both routes target the configured static Stellar USDC treasury address.
-7. **Process merchant withdrawal.** On a merchant withdrawal request, FlezPay sends the corresponding fiat payout request through its configured off-ramp process. The static Stellar USDC treasury wallet belongs to Mercuryo, a Stellar anchor, and serves as the treasury/off-ramp destination. The treasury's secret key must remain in controlled server-side secret storage and must never be exposed to customers or merchants.
+## V1 — current checkout and manual settlement
 
-### Asset routing
+V1 is designed for both online-store checkout and walk-in customers paying through a FlezPay POS terminal. The customer selects an asset and a supported chain. FlezPay generates a unique, expiring deposit wallet and records a fiat-value quote for that checkout.
 
-| Customer payment | Intended settlement route | Treasury output |
+### Payment and settlement lifecycle
+
+1. **Create the order.** The online store or POS creates an invoice in the merchant's fiat currency. The crypto checkout is attached to that invoice.
+2. **Select asset and chain.** The customer chooses one of the asset/network pairs enabled for checkout. The asset and chain catalogue is held in `CryptoAssets` and `CryptoAssetChains`; route-specific RPC, contract, decimals, and explorer settings come from `.env`.
+3. **Quote and generate a wallet.** FlezPay gets the exchange rate, calculates the token amount, derives a unique wallet address, and sets an expiry. It records the invoice amount and currency, selected asset and chain, quote rate and timestamp, expected token amount, deposit address, derivation index, and expiry. This fiat quote is the checkout's **TVL (transaction value locked)**. FlezPay carries the exchange-rate exposure from quote creation until the funds are traded; a market-rate drop during that interval does not reduce the merchant's locked fiat sale value.
+4. **Verify payment on the source chain.** The v1 scanners check the configured Bitcoin, EVM, and TRON routes. A payment is credited only after the configured token, destination, amount, and finality checks pass. Verified full payment completes the invoice and creates a pending merchant wallet credit. Underpayments are not credited as completed sales.
+5. **Quarantine expired wallets.** If a quote expires unpaid or underpaid, the encrypted private key, public address, derivation details, TVL, quote rate, and expiry are placed in `CryptoPaymentV1Quarantine`. Late verified transfers update the quarantine record and do not count as a new merchant payment.
+6. **Sweep to the off-ramp provider.** Each enabled asset/network route has a matching active `CryptoLedgerSweepWallet`. These destination addresses are supplied by the off-ramp/custody provider; Binance wallets are currently used. Sweeping funds from generated customer wallets to the configured Binance destination requires network fees. The v1 checkout amount must include the applicable sweep fee or fee buffer, and the fee should be tracked separately from the merchant's fiat sale value.
+7. **Trade at end of business day.** FlezPay operations consolidate and manually trade the collected crypto on Binance. The market, liquidity, slippage, and trading risks in this step are borne by FlezPay. The rate locked at checkout protects the merchant's fiat value; it does not eliminate FlezPay's trading risk.
+8. **Fund the payout partner.** FlezPay transfers the resulting payout liquidity to the Paystack partner wallet. This transfer has additional network/provider costs that FlezPay must account for in its operating economics and reconciliation.
+9. **Pay merchant withdrawals.** The merchant's verified sale remains in the FlezPay wallet balance pending withdrawal. On a withdrawal request, the payout partner pays the merchant. The partner bears the merchant payout fee under the current arrangement.
+
+### Fee and risk responsibilities
+
+| Stage | Cost or risk | Responsible party |
 | --- | --- | --- |
-| USDC on a non-Stellar source chain where CCTP supports USDC | Circle CCTP burn, Circle attestation, then destination mint/forward | USDC on Stellar |
+| Customer wallet to Binance sweep | Chain fee or fee buffer, added to the customer's checkout amount | FlezPay calculates and discloses the fee; the customer pays the quoted amount, and FlezPay bears any shortfall or overrun |
+| Trading collected crypto on Binance | Price movement, trading spread, slippage, and liquidity | FlezPay |
+| Transfer of payout liquidity to Paystack | Additional transfer/provider fees | FlezPay accounts for these operating costs |
+| Paystack merchant payout | Merchant disbursement fee | Paystack payout partner |
+
+The rate snapshot, quoted token amount, fee amount or buffer, received amount, and transaction references should be reconciled so the customer payment, FlezPay's conversion result, and merchant fiat liability can be compared independently.
+
+### Operations and dashboards
+
+The v1 process spans three operational surfaces:
+
+| Surface | Operational responsibilities |
+| --- | --- |
+| FlezPay admin and merchant systems | Configure enabled asset/network routes and sweep destinations; monitor generated wallets, payment verification, quarantine, merchant balances, and withdrawal requests; reconcile invoices and ledger entries. |
+| Binance | Receive route-specific sweep funds, consolidate balances, perform end-of-day trades, and provide trade/transfer records for reconciliation. |
+| Paystack partner | Receive payout liquidity from FlezPay and execute merchant payouts after withdrawal requests, with payout fees handled by the partner. |
+
+### V1 technical implementation and boundaries
+
+Online-store checkout uses the v1 API under `/api/v1/store/checkout/crypto/`; its route catalog is `/api/v1/crypto-payments/routes/`. A POS create endpoint exists at `/api/v1/pos/checkout/crypto/create/`, though the POS sale creation and UI are not yet wired end to end.
+
+V1 routes are database records keyed by asset and network. A route is exposed only when it matches the database asset/chain catalogue, is enabled, has valid environment-based chain parameters, and has a matching active sweep wallet. Supported adapters are Bitcoin native, EVM native/ERC-20 on BNB Smart Chain and Base, and TRON native/TRC-20. BTC, BNB, ETH, and TRX are native-asset routes; token routes such as USDC and USDT need a valid contract and decimals.
+
+Payment addresses are derived from the encrypted `CRYPTO_PAYMENT_V1_HD_WALLET_SEED`. Private keys are encrypted at rest during an active session and moved into quarantine when a quote expires or is cancelled. Scheduled scanners check finalized EVM transfers, confirmed Bitcoin outputs through an Esplora-compatible API, and confirmed TRON activity through a TronGrid-compatible API. The expiry task quarantines expired unpaid and underpaid sessions.
+
+**The operations described above are partly manual.** The code records v1 sweep requests but does not yet sign or broadcast sweeps to Binance. It also does not automate Binance trading, Paystack wallet funding, or merchant payouts. Those steps require operator workflows and reconciliation outside the automated checkout path. Until sweep signing, destination verification, fee accounting, and withdrawal automation are implemented, pending credits should not be described as automatically settled or paid out.
+
+The v1 session currently records the fiat amount, exchange rate, timestamp, expected token amount, and expiry. The session schema does not yet have a dedicated sweep-fee field or fee breakdown. To fully represent the current fee policy, the quote response and ledger need to persist the fee/buffer separately and include it in the customer amount due without changing the merchant's locked fiat sale value.
+
+The current quote service looks up the selected asset's price against the merchant currency and stores the rate and timestamp with the session. If the provider is unavailable, quote creation fails closed rather than using a hard-coded rate. A production-approved pricing source and rate policy are still required.
+
+To seed the v1 catalogue and disabled testnet routes, run:
+
+```bash
+python manage.py seed_crypto_v1_testnet
+```
+
+This creates BTC/Bitcoin, BNB/BSC, ETH/Base, TRX/Tron, USDC/Base, and USDT/BSC and USDT/Tron rows. Testnet routes use BSC chain ID 97, Base Sepolia chain ID 84532, and TRON Nile. Base Sepolia uses `https://base-sepolia.drpc.org`; its explorer is `https://sepolia.basescan.org`. Route parameters are configured in `.env` with `CRYPTO_PAYMENT_V1_TESTNET_*` values. Create a matching active sweep wallet for every route and enable only routes that pass validation. The seed must be a valid encrypted value in `CRYPTO_PAYMENT_V1_HD_WALLET_SEED` before payment addresses can be generated.
+
+## V2 — proposed Circle CCTP and NEAR Intents settlement
+
+V2 proposes a different settlement architecture: after source-chain payment verification, FlezPay automatically converts supported USDC and USDT payments into USDC delivered to the configured static Stellar treasury address. That destination is operated by Mercuryo, a Stellar anchor, for subsequent off-ramp processing. This CCTP/NEAR flow is proposed only; it is not the v1 process currently used by FlezPay.
+
+### Proposed routing
+
+| Customer payment | Proposed settlement route | Treasury output |
+| --- | --- | --- |
+| USDC on a source chain supported by Circle CCTP | Circle CCTP burn, attestation, destination mint, and delivery to the treasury | USDC on Stellar |
 | USDC already on Stellar | Verify and transfer directly to the treasury; no cross-chain swap | USDC on Stellar |
 | USDC on BNB Smart Chain | NEAR Intents 1Click on mainnet | USDC on Stellar |
-| USDT on Solana, BNB Smart Chain, Arbitrum, or Tron | NEAR Intents 1Click on mainnet | USDC on Stellar |
+| USDT on Solana, BNB Smart Chain, Arbitrum, or TRON | NEAR Intents 1Click on mainnet | USDC on Stellar |
 
-The chain and token catalog, CCTP domains, testnet deployments, liquidity, quote minimums, fees, and token contracts must be checked at runtime or maintained in server configuration. Do not infer support from a chain name alone. Circle lists CCTP domains separately from EVM chain IDs and currently excludes USDC on BNB Smart Chain; see [Circle's supported chains and domains](https://developers.circle.com/cctp/concepts/supported-chains-and-domains). Stellar CCTP delivery uses Circle's Stellar forwarder and destination instructions; see [Circle's Stellar CCTP guide](https://developers.circle.com/cctp/references/stellar).
+Circle CCTP domains are distinct from EVM chain IDs, and support must be checked against Circle's current list. BNB Smart Chain USDC is proposed to use NEAR Intents because it is not a Circle CCTP route. See [Circle's supported chains and domains](https://developers.circle.com/cctp/concepts/supported-chains-and-domains) and [Circle's Stellar CCTP guide](https://developers.circle.com/cctp/references/stellar).
 
-Environment selection must be explicit on each payment intent: use a supported testnet route for testnet source funds and mainnet for mainnet source funds. Never send testnet funds to a mainnet route. The intended USDT/NEAR route is mainnet-only.
+NEAR Intents 1Click requires resolving origin and destination assets from its token catalog, requesting and committing a quote, sending the quoted deposit with any required memo, then tracking success, failure, or refund. Quotes, route availability, limits, and fees are dynamic; a quote must be validated before any source funds are sent. See the [NEAR Intents 1Click guide](https://docs.agentsonintents.com/integration/distribution-channels/1click-api/quickstart/making-a-request) and [current route limits](https://docs.agentsonintents.com/resources/swap-limits).
 
-NEAR Intents uses the 1Click lifecycle: resolve the origin and destination assets from its token catalog, create a committed quote, send the quoted origin-chain deposit with any required memo, then poll status until the swap succeeds, fails, or refunds. See the [NEAR Intents 1Click guide](https://docs.agentsonintents.com/integration/distribution-channels/1click-api/quickstart/making-a-request) and [current route limits](https://docs.agentsonintents.com/resources/swap-limits). Quotes and route availability are dynamic; a quote must be validated before funds are sent.
+Environment selection must be explicit for each proposed v2 route. Use a supported CCTP testnet only with testnet source funds; use mainnet only with mainnet source funds. The proposed NEAR Intents routes are mainnet-only and must not receive testnet funds.
 
-### Checkout session and ledger requirements
+### Proposed v2 payment and ledger requirements
 
-Each online or POS payment intent should persist, at minimum:
+The same checkout can serve an online order or POS sale, but each v2 payment intent must persist:
 
-- A unique payment ID and its online order or POS sale reference.
-- Merchant ID, fiat order amount, and fiat currency.
-- Selected asset, source chain, expected token amount, token contract, and destination address.
-- Exchange-rate value and timestamp used to calculate the expected token amount.
-- Creation time, expiry time, and payment status.
-- Verified source transaction hash, block or slot, event index, and received amount.
-- Settlement route, quote or CCTP message/attestation references, destination transaction hash, and settlement status.
+- A unique payment ID and the related order or POS invoice.
+- Merchant ID, fiat order amount, currency, asset, source chain, token contract, and expected amount.
+- The exchange-rate quote and timestamp, creation time, expiry, and payment state.
+- Verified source transaction hash, block/slot, event index, and amount received.
+- CCTP message and attestation references or NEAR quote and deposit references.
+- Destination transaction hash, settlement state, and reconciliation details.
 
-The fiat credit is derived from the recorded sale amount, not from the token's market rate at a later time. Source payment verification, cross-chain settlement, and fiat withdrawal are separate states and must be auditable independently. Underpayments, overpayments, expired intents, refunds, duplicate events, and delayed settlement need explicit handling.
+The merchant fiat credit must use the locked order amount. Payment verification, treasury settlement, and withdrawal remain separate auditable states. Duplicate events, underpayments, overpayments, expired intents, delayed settlement, and refunds require explicit handling.
 
-## What the repository currently implements
+The repository contains v2 configuration, data models, a NEAR 1Click client, and an EVM scanner, but it does not implement the end-to-end CCTP or NEAR settlement workers. No Circle burn/attestation/mint flow or NEAR source-wallet deposit/sign/broadcast flow is currently connected to verified v2 payments. Do not treat v2 configuration or models as evidence that funds are being bridged.
 
-The following describes the code currently present; it is not a claim that the target flow above is complete.
+V2 scaffolding includes `CryptoWalletTransfer` and `WalletSettlement` records, route and CCTP configuration, and a NEAR 1Click catalog/quote/status client. The EVM scanner tracks v2 source transfers separately from v1. The v2 execution flags remain disabled. The proposed NEAR route is mainnet-only; route environment must be explicit so testnet funds are never sent to a mainnet intent.
 
-### Online-store checkout
+## Current implementation status
 
-The crypto checkout API is mounted under `/api/store/checkout/crypto/` in [`crypto_payments/urls.py`](crypto_payments/urls.py). Online store and authenticated POS endpoints use the same payment-session service. Online checkout loads its asset/network options from `/api/crypto-payments/routes/` and sends the chosen `asset` and `chain` to the payment-intent API. A route must resolve to an explicitly enabled EVM entry in `CRYPTO_PAYMENT_CHAINS_JSON`; the service no longer hardcodes Arc as the active network.
+- **V1 checkout:** Online-store checkout calls the v1 API. The v1 route catalog, per-session wallet derivation, payment verification, expiry quarantine, and pending merchant credit are implemented. POS has a create API but still needs end-to-end UI and invoice wiring.
+- **V1 settlement:** Binance destinations are configured through active `CryptoLedgerSweepWallet` records. Sweep broadcast, automated trading, Paystack wallet funding, and payout execution remain manual/out of band; there is no automated v1 signer or payout workflow in this repository.
+- **V1 quote fees:** The session records TVL and exchange-rate data, but a dedicated sweep-fee ledger field and fee breakdown still need implementation.
+- **V2 settlement:** Circle CCTP and NEAR Intents settlement are proposals. The v2 EVM scanner is separate from v1, and settlement execution is not implemented.
+- **Treasury readiness for v2:** Any future Mercuryo Stellar destination requires the correct network, active account, USDC trustline, and sufficient XLM for Stellar operations. Mainnet and testnet must be configured and verified separately.
 
-The current quote service fetches a USDC/currency rate and stores the rate and timestamp with the session. If the rate provider fails, checkout now fails closed instead of issuing a quote using a hard-coded fallback. A production-approved pricing source and rate policy are still required.
+### Wallet API and settlement scaffolding
 
-The scheduled `scan_finalized_evm_transfers` task scans every allowlisted EVM network and token contract, with a separate finalized block cursor and confirmation depth for each network. Transfer records retain the correct token decimals. Verified payments create an idempotent pending `stablecoin_checkout` fiat credit, visible in `pending_stablecoin_credits`; it is excluded from spendable balance. A `CryptoPaymentSettlement` record captures the configured route and remains `waiting_config` until a CCTP or NEAR settlement worker exists. `complete_verified_settlement` requires source evidence and a destination transaction hash from its trusted caller. EVM deposit key derivation uses `CRYPTO_PAYMENT_EVM_HD_WALLET_SEED` and fails closed when the encrypted seed is missing or invalid.
+The general wallet API exposes the asset/network options in `api/crypto/chain_config.py`; `api/crypto/wallet_generation.py` and `api/crypto/usdt.py` create encrypted, longer-lived wallet records for that API. Those wallets are separate from v1's expiring, per-checkout wallets. Circle, Stellar, and NEAR configuration in `.env` and `.env.example` is scaffolding for the proposed v2 settlement work and does not enable an automated bridge or payout.
 
-### Wallet generation and route scaffolding
+### Work remaining for automated settlement
 
-- [`api/crypto/chain_config.py`](api/crypto/chain_config.py) defines asset/network options exposed by the wallet API.
-- [`api/crypto/wallet_generation.py`](api/crypto/wallet_generation.py) and [`api/crypto/usdt.py`](api/crypto/usdt.py) generate encrypted wallet records for those wallet options. Those long-lived deposit wallets are separate from the expiring, per-checkout EVM payment address.
-- [`crypto_payments/models.py`](crypto_payments/models.py) contains `CryptoWalletTransfer` and `WalletSettlement` records intended to track verified deposits and CCTP/NEAR settlement progress.
-- [`crypto_payments/near_intents.py`](crypto_payments/near_intents.py) contains a mainnet 1Click token-catalog, quote, and status client. It does not yet send source-chain funds or connect verified deposits to a settlement worker.
-- [`crypto_payments/config.py`](crypto_payments/config.py) and [`flezpay/settings.py`](flezpay/settings.py) expose settlement configuration, with routes disabled by default until configured.
-- `.env` and `.env.example` contain placeholders for the Stellar treasury destination, chain RPCs, signer references, and the route allowlist. The allowlist defaults to empty and all CCTP/NEAR execution flags remain disabled.
-
-### Work still required to complete the flow
-
-The repository does not yet have the end-to-end production flow that links the pieces above. In particular, it still needs:
-
-1. A shared frontend payment-intent flow for online-store checkout and POS. The POS API currently attaches to an existing pending invoice, but the POS sale creation and UI are not wired to it.
-2. Chain-specific source monitoring for non-EVM networks such as Solana and Tron. The generic scanner and current online network picker handle configured EVM networks only; they must not be used for non-EVM chains.
-3. A settlement dispatcher that starts only after a source transfer is verified and is safe to retry without double-spending.
-4. Circle CCTP source drivers, attestation polling, Stellar destination execution, and completion reconciliation for each enabled USDC route.
-5. NEAR Intents quote persistence, secure source-wallet deposit signing/broadcast, quote-status polling, and refund/timeout handling for USDT and BNB Smart Chain USDC.
-6. A full merchant withdrawal state machine shared by online orders and POS sales. Pending credits and a settlement completion/release operation now exist, but there is no configured withdrawal/off-ramp workflow that consumes them.
-7. Destination readiness checks for the Mercuryo-operated Stellar treasury, including the correct network, account activation, USDC trustline, and sufficient XLM for Stellar operations.
-8. Operational monitoring, reconciliation, failure recovery, and sandbox/mainnet separation before enabling any settlement flag.
-
-Until these pieces are connected and verified, do not enable mainnet settlement flags or treat a generated deposit wallet or quote as a completed payment/settlement.
+1. Add v1 sweep signing and broadcasting for Bitcoin, BNB Smart Chain, TRON, and Base, including fee funding, idempotent retries, destination confirmation, and safe handling of multiple deposits.
+2. Implement fee calculation and persistence so the customer sweep-fee buffer is included in the checkout amount and reconciles separately from merchant TVL.
+3. Complete POS invoice creation and frontend wiring to the v1 payment API.
+4. Build a v2 dispatcher that starts only after a source transfer is verified and safely retries without double-spending.
+5. Add Circle CCTP source drivers, attestation polling, Stellar destination execution, and completion reconciliation for enabled USDC v2 routes.
+6. Add NEAR quote persistence, secure source-wallet deposit signing/broadcast, status polling, and refund/timeout handling for v2 USDT and BNB Smart Chain USDC.
+7. Implement a merchant withdrawal state machine that consumes pending credits and coordinates Paystack payout requests and reconciliation.
+8. Add operational monitoring, reconciliation, incident recovery, and strict sandbox/mainnet separation before enabling settlement execution.
 
 ## Main code locations
 
@@ -87,10 +132,11 @@ Until these pieces are connected and verified, do not enable mainnet settlement 
 | --- | --- |
 | Supported assets and chains | [`api/crypto/chain_config.py`](api/crypto/chain_config.py) |
 | Generated wallet API | [`api/crypto/views.py`](api/crypto/views.py), [`api/crypto/wallet_generation.py`](api/crypto/wallet_generation.py), [`api/crypto/usdt.py`](api/crypto/usdt.py) |
-| Online-store and POS stablecoin checkout API | [`crypto_payments/views.py`](crypto_payments/views.py), [`crypto_payments/urls.py`](crypto_payments/urls.py) |
-| Online checkout session, transfer verification, invoice credit | [`crypto_payments/models.py`](crypto_payments/models.py), [`crypto_payments/services.py`](crypto_payments/services.py) |
-| Multi-network EVM transfer scanner | [`crypto_payments/tasks.py`](crypto_payments/tasks.py), [`crypto_payments/evm_logs.py`](crypto_payments/evm_logs.py) |
-| NEAR Intents 1Click client | [`crypto_payments/near_intents.py`](crypto_payments/near_intents.py) |
+| Online-store and POS v1/v2 checkout API | [`crypto_payments/views.py`](crypto_payments/views.py), [`crypto_payments/urls.py`](crypto_payments/urls.py) |
+| V1 sessions, route configuration, verification, and sweep queue | [`crypto_payments/models.py`](crypto_payments/models.py), [`crypto_payments/v1_services.py`](crypto_payments/v1_services.py) |
+| V1 Bitcoin, EVM, and TRON scanners | [`crypto_payments/v1_tasks.py`](crypto_payments/v1_tasks.py) |
+| V2 multi-network EVM transfer scanner | [`crypto_payments/tasks.py`](crypto_payments/tasks.py), [`crypto_payments/evm_logs.py`](crypto_payments/evm_logs.py) |
+| NEAR Intents 1Click client scaffold | [`crypto_payments/near_intents.py`](crypto_payments/near_intents.py) |
 | Environment template | [`.env.example`](.env.example) |
 
 ## Local development
@@ -117,13 +163,11 @@ python manage.py migrate
 python manage.py runserver 8000
 ```
 
-The EVM transfer scanner runs as a Celery Beat task. Enable a network only after its chain ID, RPC URL, token contracts, decimals, finality depth, explorer URL, and signing/settlement support are configured. Solana, Tron, and Stellar need their own protocol-specific payment monitors and address handling.
-
-The `.env.example` file includes placeholders for Circle credentials, Stellar treasury configuration, CCTP chain configuration, NEAR Intents, and source RPC URLs. Keep real API keys, entity secrets, mnemonic seeds, and Stellar secret keys out of source control and logs. Testnet and mainnet credentials and treasury readiness must be managed separately.
+V1 chain scanners and expiry handling run through Celery Beat. Enable a route only after its chain ID, RPC URL, token contract, decimals, finality depth, explorer URL, valid sweep destination, and operational support are configured. Keep real API keys, entity secrets, mnemonic seeds, and signing keys out of source control and logs. Keep testnet and mainnet credentials and treasury readiness separate.
 
 ## Product overview
 
-FlezPay combines online storefronts, in-store sales through POS, inventory, orders, payments, and business management tools for merchants and vendors. Stablecoin checkout is intended to let a customer's USDC or USDT payment settle into a fiat-valued merchant balance while FlezPay manages verification, cross-chain settlement, and the merchant's later withdrawal.
+FlezPay provides online storefronts, in-store POS, inventory, orders, payments, and business tools. Its current stablecoin checkout model gives merchants a fiat-valued pending balance while FlezPay operates the conversion and payout process. Automated CCTP and NEAR Intents settlement is a proposed v2 evolution.
 
 ## License
 

@@ -4,7 +4,7 @@ Stablecoin Crypto Checkout API views.
 Endpoints for the chain-neutral crypto checkout flow.
   POST create/             — create or retrieve a payment session
   GET  <payment_id>/       — poll payment status
-  GET  /api/crypto-payments/health/    — health check
+  GET  /api/v2/crypto-payments/health/ — health check
 """
 import base64
 import io
@@ -25,6 +25,10 @@ from crypto_payments.config import (
 )
 from crypto_payments.models import CryptoPaymentSession, CryptoPaymentSettlement
 from crypto_payments.services import create_or_get_payment_session
+from crypto_payments.models import CryptoPaymentV1Session
+from crypto_payments.v1_services import (
+    cancel_v1_session, create_v1_payment, expire_v1_session, get_catalogued_v1_routes,
+)
 from api.functions import misc
 
 logger = logging.getLogger('crypto_payments.views')
@@ -49,7 +53,7 @@ def _qr_base64(data: str) -> str:
 
 class CryptoPaymentCreateView(APIView):
     """
-    POST /api/store/checkout/crypto/create/
+    POST /api/v2/store/checkout/crypto/create/
 
     Request body:
         { "invoice_id": "INV-XXXX", "store_slug": "my-store" }
@@ -164,7 +168,7 @@ class CryptoPaymentCreateView(APIView):
 
 class CryptoPaymentStatusView(APIView):
     """
-    GET /api/store/checkout/crypto/<payment_id>/
+    GET /api/v2/store/checkout/crypto/<payment_id>/
 
     Returns current payment status for REST polling fallback.
     """
@@ -281,7 +285,7 @@ class PosCryptoPaymentCreateView(APIView):
 
 class CryptoPaymentHealthView(APIView):
     """
-    GET /api/crypto-payments/health/
+    GET /api/v2/crypto-payments/health/
 
     Returns the explicitly enabled EVM checkout routes.
     """
@@ -321,4 +325,165 @@ class CryptoPaymentRoutesView(APIView):
                 }
                 for route in get_enabled_evm_routes()
             ],
+        })
+
+
+class CryptoPaymentV1RoutesView(APIView):
+    """Public list of configured v1 routes present in the asset/chain catalogue."""
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        return Response({
+            'success': True,
+            'routes': [
+                {
+                    'asset': item['asset_id'],
+                    'asset_name': item['asset_name'],
+                    'asset_icon': item['asset_icon'],
+                    'network': route.network.upper(),
+                    'name': item['chain_name'],
+                    'chain_catalog_id': item['chain_id'],
+                    'description': item['chain_description'],
+                    'network_icon': item['chain_icon'],
+                    'protocol': route.protocol,
+                    'is_testnet': route.is_testnet,
+                    'token_decimals': route.token_decimals,
+                    'explorer_url': route.explorer_url,
+                }
+                for item in get_catalogued_v1_routes()
+                for route in [item['route']]
+            ],
+        })
+
+
+class CryptoPaymentV1CreateView(APIView):
+    """Create a v1 payment session for a configured asset/network route."""
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request):
+        invoice_id = request.data.get('invoice_id')
+        store_slug = request.data.get('store_slug')
+        asset = str(request.data.get('asset') or '').strip().upper()
+        network = str(request.data.get('chain') or '').strip().upper()
+        if not all((invoice_id, store_slug, asset, network)):
+            return Response({'success': False, 'message': 'invoice_id, store_slug, asset, and chain are required.'}, status=400)
+        invoice = api_models.UserInvoices.objects.filter(invoice_id=invoice_id).select_related('user_id').first()
+        store = api_models.BusinessDetails.objects.filter(store_slug=store_slug).select_related('user').first()
+        if not invoice or not store:
+            return Response({'success': False, 'message': 'Invoice or store was not found.'}, status=404)
+        if invoice.user_id != store.user or not invoice.is_online_order:
+            return Response({'success': False, 'message': 'Invoice does not belong to this store.'}, status=403)
+        if invoice.invoice_status == 'completed':
+            return Response({'success': False, 'message': 'Invoice already paid.'}, status=400)
+        try:
+            session = create_v1_payment(invoice, store, store.user, asset, network)
+        except ValueError as exc:
+            return Response({'success': False, 'message': str(exc)}, status=503)
+        except Exception:
+            logger.exception('Could not create v1 crypto payment session.')
+            return Response({'success': False, 'message': 'Could not create crypto payment session.'}, status=503)
+        return Response({
+            'success': True, 'version': 'v1', 'payment_id': session.payment_id,
+            'network': session.route.network, 'chain_id': session.route.chain_id,
+            'token': session.route.asset, 'token_address': session.route.token_contract or None,
+            'token_decimals': session.route.token_decimals,
+            'amount': str(session.payment_amount), 'order_amount': str(session.order_amount),
+            'order_currency': session.order_currency, 'deposit_address': session.deposit_address,
+            'expires_at': session.expires_at.isoformat(), 'status': session.status,
+            'qr_code': _qr_base64(session.deposit_address),
+            'explorer_url': session.route.explorer_url or None,
+        })
+
+
+class CryptoPaymentV1StatusView(APIView):
+    """Return a public, read-only status view keyed by the unguessable payment ID."""
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request, payment_id):
+        session = CryptoPaymentV1Session.objects.select_related('route').filter(payment_id=payment_id).first()
+        if not session:
+            return Response({'success': False, 'message': 'Payment session not found.'}, status=404)
+        if session.expires_at <= timezone.now() and session.status != CryptoPaymentV1Session.STATUS_PAID:
+            expire_v1_session(session.pk)
+            session.refresh_from_db()
+        return Response({
+            'success': True, 'version': 'v1', 'payment_id': session.payment_id,
+            'status': session.status, 'network': session.route.network,
+            'token': session.route.asset, 'amount_expected': str(session.payment_amount),
+            'amount_received': str(session.received_amount), 'tx_hash': session.tx_hash or None,
+            'expires_at': session.expires_at.isoformat(),
+            'explorer_url': session.route.explorer_url or None,
+        })
+
+
+class CryptoPaymentV1CancelView(APIView):
+    """Cancel an active quote before a customer changes its asset or network."""
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request, payment_id):
+        try:
+            session = cancel_v1_session(payment_id)
+        except CryptoPaymentV1Session.DoesNotExist:
+            return Response(
+                {'success': False, 'message': 'Payment session not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except ValueError as exc:
+            return Response(
+                {'success': False, 'message': str(exc)},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({
+            'success': True,
+            'payment_id': session.payment_id,
+            'status': session.status,
+            'message': 'Payment session closed; late payments will be quarantined.',
+        })
+
+
+class PosCryptoPaymentV1CreateView(APIView):
+    """Create a v1 payment intent for an existing unpaid POS invoice."""
+
+    def post(self, request):
+        try:
+            owner_id = misc.get_id(request)
+            owner = api_models.UserSecure.objects.filter(user_id=owner_id).first()
+            actual_user = api_models.UserSecure.objects.filter(user_id=getattr(request, 'actual_user_id', owner_id)).first()
+        except Exception:
+            return Response({'success': False, 'message': 'Authentication required.'}, status=401)
+        if not owner or not misc.enforce_permissions(request, 'manage_finances'):
+            return Response({'success': False, 'message': 'Access denied.'}, status=403)
+        invoice = api_models.UserInvoices.objects.filter(
+            invoice_id=request.data.get('invoice_id'), user_id=owner,
+            invoice_status='pending', is_online_order=False,
+        ).first()
+        if not invoice:
+            return Response({'success': False, 'message': 'Unpaid in-store invoice not found.'}, status=404)
+        if invoice.cashier_id and (not actual_user or str(invoice.cashier_id) != str(actual_user.uniq_id)):
+            return Response({'success': False, 'message': 'Invoice belongs to another cashier.'}, status=403)
+        store = api_models.BusinessDetails.objects.filter(user=owner).first()
+        if not store:
+            return Response({'success': False, 'message': 'Merchant store is not configured.'}, status=409)
+        try:
+            session = create_v1_payment(
+                invoice, store, owner,
+                str(request.data.get('asset') or '').strip().upper(),
+                str(request.data.get('chain') or '').strip().upper(),
+                checkout_channel='pos',
+            )
+        except ValueError as exc:
+            return Response({'success': False, 'message': str(exc)}, status=503)
+        except Exception:
+            logger.exception('Could not create v1 POS crypto payment.')
+            return Response({'success': False, 'message': 'Could not create crypto payment.'}, status=503)
+        return Response({
+            'success': True, 'version': 'v1', 'payment_id': session.payment_id,
+            'network': session.route.network, 'token': session.route.asset,
+            'amount': str(session.payment_amount), 'deposit_address': session.deposit_address,
+            'expires_at': session.expires_at.isoformat(), 'status': session.status,
+            'checkout_channel': 'pos', 'explorer_url': session.route.explorer_url or None,
         })

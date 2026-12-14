@@ -13,6 +13,7 @@ autobahn==25.12.2
 Automat==25.4.16
 billiard==4.2.4
 bitcoin==1.1.39
+bip-utils==2.14.0
 blockcypher==1.0.93
 eth-account==0.13.5
 eth-keys==0.7.0
@@ -25,7 +26,6 @@ capi_param_builder_python==1.3.0
 cbor2==5.7.1
 celery==5.6.0
 certifi==2025.11.12
-cffi==2.0.0
 channels==4.3.2
 channels_redis==4.3.0
 charset-normalizer==3.4.4
@@ -38,7 +38,7 @@ click-plugins==1.1.1.2
 click-repl==0.3.0
 constantly==23.10.4
 cron_descriptor==2.0.6
-cryptography==46.0.3
+cryptography==50.0.2
 cssselect2==0.9.0
 curlify==3.0.0
 daphne==4.2.1
@@ -171,6 +171,7 @@ tomli==2.3.0
 torch==2.13.0
 tqdm==4.67.1
 transformers==5.14.1
+tronpy[mnemonic]==0.8.0
 Twisted==25.5.0
 txaio==25.12.2
 typer==0.27.0
