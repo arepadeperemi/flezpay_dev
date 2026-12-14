@@ -22,7 +22,7 @@ V1 is designed for both online-store checkout and walk-in customers paying throu
 6. **Sweep to the off-ramp provider.** Each enabled asset/network route has a matching active `CryptoLedgerSweepWallet`. These destination addresses are supplied by the off-ramp/custody provider; Binance wallets are currently used. Sweeping funds from generated customer wallets to the configured Binance destination requires network fees. The v1 checkout amount must include the applicable sweep fee or fee buffer, and the fee should be tracked separately from the merchant's fiat sale value.
 7. **Trade at end of business day.** FlezPay operations consolidate and manually trade the collected crypto on Binance. The market, liquidity, slippage, and trading risks in this step are borne by FlezPay. The rate locked at checkout protects the merchant's fiat value; it does not eliminate FlezPay's trading risk.
 8. **Fund the payout partner.** FlezPay transfers the resulting payout liquidity to the Paystack partner wallet. This transfer has additional network/provider costs that FlezPay must account for in its operating economics and reconciliation.
-9. **Pay merchant withdrawals.** The merchant's verified sale remains in the FlezPay wallet balance pending withdrawal. On a withdrawal request, the payout partner pays the merchant. The partner bears the merchant payout fee under the current arrangement.
+9. **Settle merchant withdrawals.** The merchant's verified sale remains in the FlezPay wallet balance pending withdrawal. When the merchant who owns the store requests a withdrawal, Paystack executes the settlement to that merchant. The merchant bears the disbursement fee, which is charged to or deducted from the merchant's payout; Paystack provides the settlement service and does not bear that fee.
 
 ### Fee and risk responsibilities
 
@@ -31,7 +31,7 @@ V1 is designed for both online-store checkout and walk-in customers paying throu
 | Customer wallet to Binance sweep | Chain fee or fee buffer, added to the customer's checkout amount | FlezPay calculates and discloses the fee; the customer pays the quoted amount, and FlezPay bears any shortfall or overrun |
 | Trading collected crypto on Binance | Price movement, trading spread, slippage, and liquidity | FlezPay |
 | Transfer of payout liquidity to Paystack | Additional transfer/provider fees | FlezPay accounts for these operating costs |
-| Paystack merchant payout | Merchant disbursement fee | Paystack payout partner |
+| Paystack merchant settlement | Merchant disbursement fee | The FlezPay merchant who owns the store |
 
 The rate snapshot, quoted token amount, fee amount or buffer, received amount, and transaction references should be reconciled so the customer payment, FlezPay's conversion result, and merchant fiat liability can be compared independently.
 
@@ -43,7 +43,7 @@ The v1 process spans three operational surfaces:
 | --- | --- |
 | FlezPay admin and merchant systems | Configure enabled asset/network routes and sweep destinations; monitor generated wallets, payment verification, quarantine, merchant balances, and withdrawal requests; reconcile invoices and ledger entries. |
 | Binance | Receive route-specific sweep funds, consolidate balances, perform end-of-day trades, and provide trade/transfer records for reconciliation. |
-| Paystack partner | Receive payout liquidity from FlezPay and execute merchant payouts after withdrawal requests, with payout fees handled by the partner. |
+| Paystack partner | Receive payout liquidity from FlezPay and execute settlement to merchants after withdrawal requests. The store-owning merchant bears the disbursement fee. |
 
 ### V1 technical implementation and boundaries
 
