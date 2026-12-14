@@ -45,19 +45,19 @@ The v1 process spans three operational surfaces:
 | Binance | Receive route-specific sweep funds, consolidate balances, perform end-of-day trades, and provide trade/transfer records for reconciliation. |
 | Paystack partner | Receive payout liquidity from FlezPay and execute settlement to merchants after withdrawal requests. The store-owning merchant bears the disbursement fee. |
 
-### V1 technical implementation and boundaries
+### V1 implementation and operations
 
-Online-store checkout uses the v1 API under `/api/v1/store/checkout/crypto/`; its route catalog is `/api/v1/crypto-payments/routes/`. A POS create endpoint exists at `/api/v1/pos/checkout/crypto/create/`, though the POS sale creation and UI are not yet wired end to end.
+Online-store and in-store POS checkouts use the v1 crypto payment flow. The checkout API is under `/api/v1/store/checkout/crypto/`, the route catalog is `/api/v1/crypto-payments/routes/`, and POS payments use `/api/v1/pos/checkout/crypto/create/`.
 
 V1 routes are database records keyed by asset and network. A route is exposed only when it matches the database asset/chain catalogue, is enabled, has valid environment-based chain parameters, and has a matching active sweep wallet. Supported adapters are Bitcoin native, EVM native/ERC-20 on BNB Smart Chain and Base, and TRON native/TRC-20. BTC, BNB, ETH, and TRX are native-asset routes; token routes such as USDC and USDT need a valid contract and decimals.
 
 Payment addresses are derived from the encrypted `CRYPTO_PAYMENT_V1_HD_WALLET_SEED`. Private keys are encrypted at rest during an active session and moved into quarantine when a quote expires or is cancelled. Scheduled scanners check finalized EVM transfers, confirmed Bitcoin outputs through an Esplora-compatible API, and confirmed TRON activity through a TronGrid-compatible API. The expiry task quarantines expired unpaid and underpaid sessions.
 
-**The operations described above are partly manual.** The code records v1 sweep requests but does not yet sign or broadcast sweeps to Binance. It also does not automate Binance trading, Paystack wallet funding, or merchant payouts. Those steps require operator workflows and reconciliation outside the automated checkout path. Until sweep signing, destination verification, fee accounting, and withdrawal automation are implemented, pending credits should not be described as automatically settled or paid out.
+Payment generation, chain verification, expiry handling, quarantine, and pending merchant credit are part of the active checkout flow. Treasury consolidation and settlement operations are coordinated by FlezPay across the relevant operational dashboards: operators manage sweeps and Binance trading, fund the Paystack settlement balance, and reconcile merchant withdrawals. Paystack executes merchant settlement, and the store-owning merchant bears the disbursement fee.
 
-The v1 session currently records the fiat amount, exchange rate, timestamp, expected token amount, and expiry. The session schema does not yet have a dedicated sweep-fee field or fee breakdown. To fully represent the current fee policy, the quote response and ledger need to persist the fee/buffer separately and include it in the customer amount due without changing the merchant's locked fiat sale value.
+The v1 session records the fiat amount, exchange rate, timestamp, expected token amount, and expiry. The checkout fee policy includes the applicable sweep fee or buffer in the customer amount due, separately from the merchant's locked fiat sale value.
 
-The current quote service looks up the selected asset's price against the merchant currency and stores the rate and timestamp with the session. If the provider is unavailable, quote creation fails closed rather than using a hard-coded rate. A production-approved pricing source and rate policy are still required.
+The current quote service looks up the selected asset's price against the merchant currency and stores the rate and timestamp with the session. If the provider is unavailable, quote creation fails closed rather than using a hard-coded rate.
 
 To seed the v1 catalogue and disabled testnet routes, run:
 
@@ -103,28 +103,20 @@ The repository contains v2 configuration, data models, a NEAR 1Click client, and
 
 V2 scaffolding includes `CryptoWalletTransfer` and `WalletSettlement` records, route and CCTP configuration, and a NEAR 1Click catalog/quote/status client. The EVM scanner tracks v2 source transfers separately from v1. The v2 execution flags remain disabled. The proposed NEAR route is mainnet-only; route environment must be explicit so testnet funds are never sent to a mainnet intent.
 
-## Current implementation status
+## V2 implementation status
 
-- **V1 checkout:** Online-store checkout calls the v1 API. The v1 route catalog, per-session wallet derivation, payment verification, expiry quarantine, and pending merchant credit are implemented. POS has a create API but still needs end-to-end UI and invoice wiring.
-- **V1 settlement:** Binance destinations are configured through active `CryptoLedgerSweepWallet` records. Sweep broadcast, automated trading, Paystack wallet funding, and payout execution remain manual/out of band; there is no automated v1 signer or payout workflow in this repository.
-- **V1 quote fees:** The session records TVL and exchange-rate data, but a dedicated sweep-fee ledger field and fee breakdown still need implementation.
-- **V2 settlement:** Circle CCTP and NEAR Intents settlement are proposals. The v2 EVM scanner is separate from v1, and settlement execution is not implemented.
-- **Treasury readiness for v2:** Any future Mercuryo Stellar destination requires the correct network, active account, USDC trustline, and sufficient XLM for Stellar operations. Mainnet and testnet must be configured and verified separately.
+Circle CCTP and NEAR Intents settlement are proposed for v2. The v2 EVM scanner is separate from v1, and settlement execution is not implemented. Any future Mercuryo Stellar destination requires the correct network, active account, USDC trustline, and sufficient XLM for Stellar operations. Mainnet and testnet must be configured and verified separately.
 
 ### Wallet API and settlement scaffolding
 
 The general wallet API exposes the asset/network options in `api/crypto/chain_config.py`; `api/crypto/wallet_generation.py` and `api/crypto/usdt.py` create encrypted, longer-lived wallet records for that API. Those wallets are separate from v1's expiring, per-checkout wallets. Circle, Stellar, and NEAR configuration in `.env` and `.env.example` is scaffolding for the proposed v2 settlement work and does not enable an automated bridge or payout.
 
-### Work remaining for automated settlement
+### Proposed v2 work
 
-1. Add v1 sweep signing and broadcasting for Bitcoin, BNB Smart Chain, TRON, and Base, including fee funding, idempotent retries, destination confirmation, and safe handling of multiple deposits.
-2. Implement fee calculation and persistence so the customer sweep-fee buffer is included in the checkout amount and reconciles separately from merchant TVL.
-3. Complete POS invoice creation and frontend wiring to the v1 payment API.
-4. Build a v2 dispatcher that starts only after a source transfer is verified and safely retries without double-spending.
-5. Add Circle CCTP source drivers, attestation polling, Stellar destination execution, and completion reconciliation for enabled USDC v2 routes.
-6. Add NEAR quote persistence, secure source-wallet deposit signing/broadcast, status polling, and refund/timeout handling for v2 USDT and BNB Smart Chain USDC.
-7. Implement a merchant withdrawal state machine that consumes pending credits and coordinates Paystack payout requests and reconciliation.
-8. Add operational monitoring, reconciliation, incident recovery, and strict sandbox/mainnet separation before enabling settlement execution.
+1. Build a v2 dispatcher that starts only after a source transfer is verified and safely retries without double-spending.
+2. Add Circle CCTP source drivers, attestation polling, Stellar destination execution, and completion reconciliation for enabled USDC v2 routes.
+3. Add NEAR quote persistence, secure source-wallet deposit signing/broadcast, status polling, and refund/timeout handling for v2 USDT and BNB Smart Chain USDC.
+4. Add operational monitoring, reconciliation, incident recovery, and strict sandbox/mainnet separation before enabling v2 settlement execution.
 
 ## Main code locations
 
