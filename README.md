@@ -57,9 +57,7 @@ Payment addresses are derived from the encrypted `CRYPTO_PAYMENT_V1_HD_WALLET_SE
 
 V1 deposit keys are derived server-side from the BIP-39 seed configured in `CRYPTO_PAYMENT_V1_HD_WALLET_SEED`. The seed is stored as an encrypted environment value and decrypted with `ENC_KEY` only by the application. The per-payment private key is encrypted with Fernet before it is saved; the active checkout session keeps it server-side, and the expiry/cancellation path moves the encrypted key into the quarantine record before clearing it from the active session. The checkout returns the public deposit address and payment details, not the private key. V1 session and quarantine admin pages exclude the private-key fields from display and editing.
 
-V2 checkout scaffolding derives its EVM deposit addresses from the separately configured, encrypted `CRYPTO_PAYMENT_EVM_HD_WALLET_SEED`. The mnemonic is decrypted in the application process for derivation; the v2 payment session stores the public deposit address and derivation index, not a per-payment private key. The wallet-generation API used by the separate long-lived ledger wallets encrypts stored key material and addresses with Fernet via `ENC_KEY`; Circle-managed wallets store encrypted Circle wallet identifiers and set identifiers rather than locally generated blockchain private keys.
-
-These controls protect secrets stored in the application database and keep seed phrases out of checkout records. They do not replace restricted production access to `ENC_KEY` and the seed variables, encrypted backups, key rotation and recovery procedures, database and host access controls, or careful handling of decrypted key material in process memory. Keep real secrets out of source control and logs; use placeholders in `.env.example`.
+Keep production access to `ENC_KEY` and the v1 seed restricted. Use encrypted backups and controlled key rotation and recovery procedures, apply database and host access controls, and handle decrypted key material carefully in process memory. Keep real secrets out of source control and logs; use placeholders in `.env.example`.
 
 Payment generation, chain verification, expiry handling, quarantine, and pending merchant credit are part of the active checkout flow. Treasury consolidation and settlement operations are coordinated by FlezPay across the relevant operational dashboards: operators manage sweeps and Binance trading, fund the Paystack settlement balance, and reconcile merchant withdrawals. Paystack executes merchant settlement, and the store-owning merchant bears the disbursement fee.
 
@@ -109,8 +107,6 @@ The merchant fiat credit must use the locked order amount. Payment verification,
 
 The repository contains v2 configuration, data models, a NEAR 1Click client, and an EVM scanner, but it does not implement the end-to-end CCTP or NEAR settlement workers. No Circle burn/attestation/mint flow or NEAR source-wallet deposit/sign/broadcast flow is currently connected to verified v2 payments. Do not treat v2 configuration or models as evidence that funds are being bridged.
 
-V2 wallet protection currently covers deposit address generation and custody records: the encrypted HD seed is decrypted only in application memory for derivation, while the checkout session stores the deposit address and derivation index instead of the derived private key. V2 settlement signing and custody are not implemented, so there is no production CCTP/NEAR signing key flow to describe as protected. Any future settlement signer must use separately controlled secrets, least-privilege access, and audited signing and recovery procedures before settlement is enabled.
-
 V2 scaffolding includes `CryptoWalletTransfer` and `WalletSettlement` records, route and CCTP configuration, and a NEAR 1Click catalog/quote/status client. The EVM scanner tracks v2 source transfers separately from v1. The v2 execution flags remain disabled. The proposed NEAR route is mainnet-only; route environment must be explicit so testnet funds are never sent to a mainnet intent.
 
 ## V2 implementation status
@@ -127,6 +123,12 @@ The general wallet API exposes the asset/network options in `api/crypto/chain_co
 2. Add Circle CCTP source drivers, attestation polling, Stellar destination execution, and completion reconciliation for enabled USDC v2 routes.
 3. Add NEAR quote persistence, secure source-wallet deposit signing/broadcast, status polling, and refund/timeout handling for v2 USDT and BNB Smart Chain USDC.
 4. Add operational monitoring, reconciliation, incident recovery, and strict sandbox/mainnet separation before enabling v2 settlement execution.
+
+### V2 wallet security controls
+
+V2 checkout scaffolding derives EVM deposit addresses from the encrypted `CRYPTO_PAYMENT_EVM_HD_WALLET_SEED`. The application decrypts the mnemonic in memory for derivation; the v2 payment session stores the public deposit address and derivation index, not a per-payment private key. The separate wallet-generation API encrypts stored ledger key material and addresses with Fernet via `ENC_KEY`. Circle-managed wallets store encrypted Circle wallet identifiers and set identifiers rather than locally generated blockchain private keys.
+
+These controls protect secrets stored in the application database and keep seed phrases out of checkout records. They do not replace restricted production access to `ENC_KEY` and seed variables, encrypted backups, key rotation and recovery procedures, database and host access controls, or careful handling of decrypted key material in process memory. V2 settlement signing and custody are not implemented, so no production CCTP/NEAR signing key flow is active. Any future settlement signer must use separately controlled secrets, least-privilege access, and audited signing and recovery procedures before settlement is enabled.
 
 ## Main code locations
 
