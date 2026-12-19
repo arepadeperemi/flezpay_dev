@@ -110,7 +110,7 @@ def apply_v1_env_config(route):
 
 def get_v1_sweep_destination(route):
     """Load and decrypt the active sweep wallet matching this v1 asset/network."""
-    from api.crypto.wallet_generation import _decrypt_field
+    from api.crypto.wallet_utils import decrypt_field
     from api.external.encryption import Encryption
     from api.models import CryptoLedgerSweepWallet
 
@@ -129,7 +129,7 @@ def get_v1_sweep_destination(route):
     if len(matches) != 1:
         return ''
     try:
-        address = _decrypt_field(Encryption(), matches[0].public_key).strip()
+        address = decrypt_field(Encryption(), matches[0].public_key).strip()
         if route.protocol == 'solana_spl':
             from api.crypto.solana import get_associated_token_address
 

@@ -11,7 +11,7 @@ import os
 import logging
 
 from .functions.fcm_service import send_fcm_to_user
-from .models import CryptoLedger, UserTransactions, UserSecure, UserPayroll
+from .models import UserTransactions, UserSecure, UserPayroll
 from .crypto.circle_usdc import CircleUSDC
 import uuid
 from api.external.paystack_api import PaystackAPI

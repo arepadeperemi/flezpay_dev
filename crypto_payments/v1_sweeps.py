@@ -302,7 +302,7 @@ def _solana_instructions(route, sweep, source_keypair, fee_payer, amount):
 
 
 def _solana_sweep_owner(route):
-    from api.crypto.wallet_generation import _decrypt_field
+    from api.crypto.wallet_utils import decrypt_field
     from api.models import CryptoLedgerSweepWallet
 
     from crypto_payments.v1_services import _canonical_network
@@ -310,7 +310,7 @@ def _solana_sweep_owner(route):
             if _canonical_network(w.asset_chain) == _canonical_network(route.network)]
     if len(rows) != 1:
         raise RuntimeError('Exactly one active Solana treasury sweep wallet is required.')
-    return _decrypt_field(Encryption(), rows[0].public_key).strip()
+    return decrypt_field(Encryption(), rows[0].public_key).strip()
 
 
 def _build_solana(sweep):

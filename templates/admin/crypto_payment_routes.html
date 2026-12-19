@@ -211,9 +211,13 @@
         appendCell(row, route.is_testnet ? 'Testnet' : 'Mainnet', 'px-4 py-3 text-gray-600');
         const sweep = appendCell(row, route.sweep_configured ? 'Configured' : 'Missing / invalid', 'px-4 py-3');
         sweep.classList.add(route.sweep_configured ? 'text-emerald-700' : 'text-amber-700');
-        const state = appendCell(row, route.enabled ? 'Enabled' : 'Disabled', 'px-4 py-3');
-        if (route.enabled) state.classList.add('font-semibold', 'text-emerald-700');
-        else state.classList.add('text-gray-500');
+        const stateText = !route.enabled ? 'Disabled' : (route.checkout_ready ? 'Ready' : 'Blocked');
+        const state = appendCell(row, stateText, 'px-4 py-3');
+        if (route.checkout_ready) state.classList.add('font-semibold', 'text-emerald-700');
+        else if (route.enabled) {
+          state.classList.add('font-semibold', 'text-amber-700');
+          state.title = route.checkout_status || [route.signer_status, route.sweep_status].filter(Boolean).join(' · ');
+        } else state.classList.add('text-gray-500');
         appendCell(row, route.updated_at ? new Date(route.updated_at).toLocaleString() : '—', 'px-4 py-3 whitespace-nowrap text-xs text-gray-500');
         const actionCell = appendCell(row, '', 'px-4 py-3');
         actionCell.classList.add('whitespace-nowrap');

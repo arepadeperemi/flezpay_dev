@@ -14,7 +14,6 @@ from api.user_data.fcm_token import RegisterFCMToken, UnregisterFCMToken
 from api.scan_data import scan
 from api.external import external_api
 from api.transactions import transfer, withdraw, details, verify, pos_purchase
-from api.crypto.views import CryptoWallet
 from api.user_data.data_delete import DeleteAccount
 from api.webhook import views
 from api import ai_views, growth_views, ai_insights_views
@@ -71,7 +70,6 @@ urlpatterns = [
     path('api/delivery/track/<str:order_no>', external_api.KxpressTrackAPI.as_view()),
     path('api/crypto/addAsset', data_insert.AddCryptoAsset.as_view()),
     path('api/crypto/addAssetChain', data_insert.AddCryptoAssetChain.as_view()),
-    path('api/crypto/wallet', CryptoWallet.as_view()),
     path('api/pos/buy-kit/', pos_purchase.POSBuyKit.as_view()),
     path('api/user/verification', data_insert.UserVerificationView.as_view()),
     path('api/user/verification/session', data_insert.UserVerificationSessionView.as_view()),

@@ -16,7 +16,6 @@ urlpatterns = [
     path('settings/', admin_views.admin_settings, name='admin_settings'),
     path('mail/', admin_views.admin_mail_page, name='admin_mail_page'),
     path('push-notifications/', admin_views.admin_push_notifications_page, name='admin_push_notifications_page'),
-    path('crypto-wallets/', admin_views.admin_crypto_wallets_page, name='admin_crypto_wallets_page'),
     path('crypto-payment-routes/', admin_views.admin_crypto_payment_routes_page, name='admin_crypto_payment_routes_page'),
     path('users/<str:user_id>/', admin_views.admin_user_detail_page, name='admin_user_detail_page'),
     path('users/<str:user_id>/business/', admin_views.admin_business_details_page, name='admin_business_details_page'),
@@ -34,8 +33,6 @@ urlpatterns = [
     path('api/users', admin_views.admin_users, name='admin_api_users'),
     path('api/users/delete-batch', csrf_exempt(admin_views.admin_users_delete_batch), name='admin_api_users_delete_batch'),
     path('api/users/<str:user_id>', admin_views.admin_user_detail, name='admin_api_user_detail'),
-    path('api/users/<str:user_id>/wallets', admin_views.admin_user_wallets, name='admin_api_user_wallets'),
-    path('api/users/<str:user_id>/wallets/<str:wallet_id>', csrf_exempt(admin_views.admin_delete_user_wallet), name='admin_api_delete_user_wallet'),
     path('api/users/<str:user_id>/update', csrf_exempt(admin_views.admin_user_update), name='admin_api_user_update'),
     path('api/users/<str:user_id>/transactions', admin_views.admin_user_transactions, name='admin_api_user_transactions'),
     path('api/users/<str:user_id>/verification', admin_views.admin_user_verification, name='admin_api_user_verification'),
@@ -90,14 +87,6 @@ urlpatterns = [
     path('api/mail/preview', csrf_exempt(admin_views.admin_mail_preview), name='admin_api_mail_preview'),
     path('api/mail/send', csrf_exempt(admin_views.admin_mail_send), name='admin_api_mail_send'),
     path('api/push-notifications/send', csrf_exempt(admin_views.admin_push_notifications_send), name='admin_api_push_notifications_send'),
-    
-    # Crypto Wallets endpoints
-    path('api/crypto-wallets', admin_views.admin_crypto_wallets, name='admin_api_crypto_wallets'),
-    path('api/crypto-wallets/<int:wallet_id>/keys', admin_views.admin_crypto_wallet_keys, name='admin_api_crypto_wallet_keys'),
-    path('api/crypto-wallets/<int:wallet_id>/check-balance', csrf_exempt(admin_views.admin_crypto_wallet_check_balance), name='admin_api_crypto_wallet_check_balance'),
-    path('api/crypto-wallets/check-all-balances', csrf_exempt(admin_views.admin_crypto_wallets_check_all_balances), name='admin_api_crypto_wallets_check_all_balances'),
-    path('api/crypto-wallets/<int:wallet_id>/sweep', csrf_exempt(admin_views.admin_crypto_wallet_sweep), name='admin_api_crypto_wallet_sweep'),
-    path('api/crypto-wallets/sweep-all', csrf_exempt(admin_views.admin_crypto_wallets_sweep_all), name='admin_api_crypto_wallets_sweep_all'),
     
     # Sweep Wallet Configuration endpoints
     path('api/sweep-wallets', admin_views.admin_sweep_wallets, name='admin_api_sweep_wallets'),

@@ -133,16 +133,6 @@
               Security
             </button>
             <button
-              onclick="switchUserDetailTab('wallets')"
-              id="tab-wallets"
-              class="tab-btn inactive-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-gray-500 hover:text-gray-700"
-            >
-              <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
-              </svg>
-              Wallets
-            </button>
-            <button
               onclick="switchUserDetailTab('invoices')"
               id="tab-invoices"
               class="tab-btn inactive-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-gray-500 hover:text-gray-700"
@@ -409,30 +399,6 @@
           </div>
         </div>
 
-        <div id="content-wallets" class="tab-content hidden space-y-6">
-          <!-- Crypto Wallets Card -->
-          <div class="bg-white rounded-2xl border border-gray-100 p-6">
-            <div class="flex items-center justify-between mb-6">
-              <div>
-                <h2 class="text-xl font-bold text-gray-900">Crypto Wallets</h2>
-                <p class="text-sm text-gray-500 mt-1">
-                  Manage user's digital asset wallets
-                </p>
-              </div>
-            </div>
-            <div
-              id="cryptoWalletsList"
-              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-            >
-              <div class="text-center py-8 text-gray-500 col-span-full">
-                Loading wallets...
-              </div>
-            </div>
-          </div>
-        </div>
-
-
-
         <!-- Invoices Tab -->
         <div id="content-invoices" class="tab-content hidden space-y-6">
           <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
@@ -678,7 +644,6 @@
 
             // Load transactions
             loadUserTransactions();
-            loadCryptoWallets();
             fetchUserInvoices();
 
             // Render Status History Timeline
@@ -1167,118 +1132,6 @@
         if (!overlay.classList.contains("hidden")) {
           loadNotifications();
           updateNotificationBadge();
-        }
-      }
-
-      // Crypto Wallets Management
-      async function loadCryptoWallets() {
-        try {
-          const response = await fetch(`/admin/api/users/${userId}/wallets`, {
-            credentials: "include",
-          });
-          const result = await response.json();
-
-          const walletsList = document.getElementById("cryptoWalletsList");
-
-          if (result.status && result.data && result.data.length > 0) {
-            walletsList.innerHTML = result.data
-              .map(
-                (wallet) => `
-                        <div class="relative overflow-hidden bg-white border border-gray-200 rounded p-5 text-gray-800 group">
-                            
-                            
-                            <div class="relative z-10 flex justify-between items-start mb-4">
-                                <div>
-                                    <span class="px-2.5 py-1 bg-gray-100 rounded-lg text-xs font-semibold uppercase tracking-wider">${wallet.asset}</span>
-                                    <span class="ml-2 text-xs text-gray-500">${wallet.asset_chain}</span>
-                                </div>
-                                <button onclick="deleteCryptoWallet('${wallet.id}')" class="p-1.5 bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-gray-900 rounded-lg transition-all opacity-0 group-hover:opacity-100" title="Delete Wallet">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                </button>
-                            </div>
-                            
-                            <div class="relative z-10 mb-4">
-                                <p class="text-xs text-gray-500 mb-1">Balance</p>
-                                <h3 class="text-2xl font-bold tracking-tight">${parseFloat(wallet.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 7 })} ${wallet.asset}</h3>
-                            </div>
-                            
-                            <div class="relative z-10 bg-gray-50 rounded-lg p-2.5 mt-2 overflow-hidden flex items-center justify-between">
-                                <p class="text-xs font-mono text-gray-600 truncate mr-2">${wallet.public_key}</p>
-                                <button onclick="navigator.clipboard.writeText('${wallet.public_key}')" class="text-gray-500 hover:text-gray-900" title="Copy Address">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                                </button>
-                            </div>
-                        </div>
-                    `,
-              )
-              .join("");
-          } else {
-            walletsList.innerHTML =
-              '<div class="text-center py-8 text-gray-500 col-span-full bg-white/50 rounded-xl border border-dashed border-gray-300">No crypto wallets found for this user.</div>';
-          }
-        } catch (error) {
-          console.error("Error loading crypto wallets:", error);
-          document.getElementById("cryptoWalletsList").innerHTML =
-            '<div class="text-center py-8 text-red-500 col-span-full">Error loading crypto wallets</div>';
-        }
-      }
-
-      async function deleteCryptoWallet(walletId) {
-        const result = await Swal.fire({
-          title: "Delete Wallet?",
-          text: "Are you sure you want to delete this crypto wallet? This action cannot be undone.",
-          icon: "warning",
-          showCancelButton: true,
-          confirmButtonColor: "#ef4444",
-          cancelButtonColor: "#6b7280",
-          confirmButtonText: "Yes, delete wallet",
-        });
-
-        if (!result.isConfirmed) {
-          return;
-        }
-
-        try {
-          const response = await fetch(
-            `/admin/api/users/${userId}/wallets/${walletId}`,
-            {
-              method: "DELETE",
-              headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": getCookie("csrftoken") || "",
-              },
-              credentials: "include",
-            },
-          );
-
-          const result = await response.json();
-
-          if (result.status) {
-            Swal.fire({
-              icon: "success",
-              title: "Deleted!",
-              text: "Wallet deleted successfully!",
-              confirmButtonColor: "#4f46e5",
-              timer: 2000,
-              showConfirmButton: false,
-            });
-            loadCryptoWallets(); // Reload wallets
-          } else {
-            Swal.fire({
-              icon: "error",
-              title: "Error",
-              text: result.message || "Failed to delete wallet",
-              confirmButtonColor: "#4f46e5",
-            });
-          }
-        } catch (error) {
-          console.error("Error deleting wallet:", error);
-          Swal.fire({
-            icon: "error",
-            title: "Error",
-            text: "An error occurred. Please try again.",
-            confirmButtonColor: "#4f46e5",
-          });
         }
       }
 

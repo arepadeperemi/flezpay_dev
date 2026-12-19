@@ -169,8 +169,8 @@ def _scan_tron(route):
                 to_address = value.get('to') or ''
                 if to_address and not to_address.startswith('T'):
                     try:
-                        from api.crypto.wallet_generation import _base58check_encode
-                        to_address = _base58check_encode(bytes.fromhex(to_address))
+                        from api.crypto.wallet_utils import base58check_encode
+                        to_address = base58check_encode(bytes.fromhex(to_address))
                     except ValueError:
                         to_address = ''
                 from_address = value.get('owner_address') or ''

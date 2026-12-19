@@ -831,17 +831,6 @@ class CryptoAssetChains(models.Model):
     def __str__(self):
         return self.name
 
-class CryptoLedger(models.Model):
-    uniq_id = models.BigAutoField(primary_key=True)
-    user = models.ForeignKey(UserSecure, on_delete=models.CASCADE, related_name='crypto_ledger')
-    asset = models.CharField(max_length=100, null=False, blank=False)
-    asset_chain = models.CharField(max_length=100, null=False, blank=False)
-    private_key = models.TextField(null=False, blank=False)
-    public_key = models.TextField(null=False, blank=False)
-    balance = models.DecimalField(max_digits=20, decimal_places=7, default=0)
-    last_checked = models.DateTimeField(auto_now_add=True)
-    timestamp = models.DateTimeField(auto_now_add=True)
-
 class CryptoLedgerSweepWallet(models.Model):
     """Model to store target wallets for sweeping crypto balances"""
     uniq_id = models.BigAutoField(primary_key=True)

@@ -16,7 +16,7 @@ from rest_framework import status
 import json
 import logging
 from decimal import Decimal
-from .models import UserSecure, UserDetails, CryptoAssets, CryptoAssetChains, UserTransactions, UserVerificationDetails, Notifications, BusinessDetails, UserManagers, UserItems, UserInvoices, UserInvoiceItems, SubscriptionPlans, CashierDepartments, CryptoLedger, CryptoLedgerSweepWallet, JobPosition, JobApplication, TeamMember, SiteSettings, ContactMessage, HelpArticle, BlogPost, BlogCategory, HelpCategory, FailedWaybills
+from .models import UserSecure, UserDetails, CryptoAssets, CryptoAssetChains, UserTransactions, UserVerificationDetails, Notifications, BusinessDetails, UserManagers, UserItems, UserInvoices, UserInvoiceItems, SubscriptionPlans, CashierDepartments, CryptoLedgerSweepWallet, JobPosition, JobApplication, TeamMember, SiteSettings, ContactMessage, HelpArticle, BlogPost, BlogCategory, HelpCategory, FailedWaybills
 from django.db.models import Sum, Count, Q
 from datetime import datetime, timedelta
 from django.utils import timezone
@@ -668,10 +668,31 @@ def _crypto_v1_route_sweep_status(route):
         return {'configured': False, 'status': 'could not verify sweep wallet configuration'}
 
 
-def _serialize_crypto_v1_route(route):
-    from crypto_payments.v1_services import apply_v1_env_config
+def _serialize_crypto_v1_route(route, ready_route_ids=None):
+    from crypto_payments.v1_services import apply_v1_env_config, get_enabled_v1_routes
 
+    if ready_route_ids is None:
+        ready_route_ids = {item.pk for item in get_enabled_v1_routes()}
     effective = apply_v1_env_config(route)
+    signer_status = 'not required'
+    if effective.protocol in {'erc20', 'trc20', 'solana_spl'}:
+        from crypto_payments.v1_sweeps import route_sweep_signer_error
+
+        signer_status = route_sweep_signer_error(effective) or 'configured'
+    sweep_status = _crypto_v1_route_sweep_status(effective)['status']
+    sweep_configured = sweep_status == 'matching active sweep wallet found'
+    readiness_issues = []
+    if not sweep_configured:
+        readiness_issues.append(sweep_status)
+    if signer_status not in {'not required', 'configured'}:
+        readiness_issues.append(signer_status)
+    if effective.protocol in {'erc20', 'evm_native'} and effective.start_block <= 0:
+        readiness_issues.append('Configure a nonzero EVM scanner start block.')
+    if not effective.price_id:
+        readiness_issues.append('Configure a price ID.')
+    if effective.protocol != 'circle_wallet' and not effective.rpc_url:
+        readiness_issues.append('Configure an HTTPS RPC URL.')
+    checkout_ready = route.pk in ready_route_ids
     return {
         'id': route.pk,
         'asset': route.asset,
@@ -687,8 +708,14 @@ def _serialize_crypto_v1_route(route):
         'finality_blocks': effective.finality_blocks,
         'start_block': effective.start_block,
         'enabled': route.enabled,
-        'sweep_configured': _crypto_v1_route_sweep_configured(effective),
-        'sweep_status': _crypto_v1_route_sweep_status(effective)['status'],
+        'sweep_configured': sweep_configured,
+        'sweep_status': sweep_status,
+        'signer_ready': signer_status in {'not required', 'configured'},
+        'signer_status': signer_status,
+        'checkout_ready': checkout_ready,
+        'checkout_status': (
+            'ready' if checkout_ready else '; '.join(readiness_issues) or 'Route configuration is not checkout-ready.'
+        ),
         'has_payments': route.payments.exists(),
         'has_transfers': route.transfers.exists(),
         'updated_at': route.updated_at.isoformat() if route.updated_at else None,
@@ -743,12 +770,14 @@ def admin_crypto_payment_v1_routes(request):
             'name': asset.name,
             'chains': chains,
         })
+    from crypto_payments.v1_services import get_enabled_v1_routes
+    ready_route_ids = {route.pk for route in get_enabled_v1_routes()}
     return Response({
         'status': True,
         'data': {
             'assets': assets,
             'routes': [
-                _serialize_crypto_v1_route(route)
+                _serialize_crypto_v1_route(route, ready_route_ids)
                 for route in CryptoPaymentV1Route.objects.all().order_by('asset', 'network')
             ],
             'protocols': [
@@ -1930,14 +1959,6 @@ def admin_push_notifications_page(request):
     return render(request, 'admin/push_notifications.html')
 
 @ensure_csrf_cookie
-def admin_crypto_wallets_page(request):
-    """Render admin crypto wallets page"""
-    if not check_admin_auth(request):
-        return redirect('admin_login_page')
-    return render(request, 'admin/crypto_wallets.html')
-
-
-@ensure_csrf_cookie
 def admin_crypto_payment_routes_page(request):
     """Render the v1 crypto checkout route manager."""
     if not check_admin_auth(request):
@@ -2827,419 +2848,6 @@ def admin_push_notifications_send(request):
 
 
 
-# Crypto Wallets endpoints
-@api_view(['GET'])
-@require_admin_auth
-def admin_crypto_wallets(request):
-    """Get all crypto ledger wallets"""
-    try:
-        wallets = CryptoLedger.objects.select_related('user').all().order_by('-timestamp')
-        
-        wallets_data = []
-        for wallet in wallets:
-            wallets_data.append({
-                'uniq_id': wallet.uniq_id,
-                'user_id': wallet.user.user_id,
-                'asset': wallet.asset,
-                'asset_chain': wallet.asset_chain,
-                'public_key': wallet.public_key[:50] + '...' if len(wallet.public_key) > 50 else wallet.public_key,
-                'balance': str(wallet.balance),
-                'last_checked': wallet.last_checked.isoformat() if wallet.last_checked else None,
-                'timestamp': wallet.timestamp.isoformat() if wallet.timestamp else None,
-            })
-        
-        # Calculate fiat wallet balance
-        wallet_balance = 0.0
-
-        return Response({
-            'status': True,
-            'data': {
-                'wallet_balance': wallet_balance,
-                'wallets': wallets_data,
-                'total': len(wallets_data)
-            }
-        })
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['GET'])
-@require_admin_auth
-def admin_crypto_wallet_keys(request, wallet_id):
-    """Get decrypted public and private keys for a crypto wallet"""
-    try:
-        from api.external.encryption import Encryption
-        
-        wallet = CryptoLedger.objects.get(uniq_id=wallet_id)
-        cipher = Encryption()
-        
-        # Decrypt public key
-        try:
-            if isinstance(wallet.public_key, str):
-                if wallet.public_key.startswith("b'") or wallet.public_key.startswith('b"'):
-                    import ast
-                    encrypted_key = ast.literal_eval(wallet.public_key)
-                else:
-                    encrypted_key = wallet.public_key.encode('utf-8')
-            else:
-                encrypted_key = wallet.public_key
-            
-            decrypted_public_key = cipher.decrypt(encrypted_key)
-        except Exception as e:
-            try:
-                decrypted_public_key = cipher.decrypt(wallet.public_key)
-            except:
-                decrypted_public_key = str(wallet.public_key)
-        
-        # For USDC wallets, the public_key stores the Circle wallet_id, not the address
-        # We need to fetch the actual address from Circle API
-        if wallet.asset == 'USDC':
-            try:
-                from api.crypto.circle_usdc import CircleUSDC
-                circle_usdc = CircleUSDC()
-                wallet_info = circle_usdc.get_wallet(decrypted_public_key)  # decrypted_public_key is the wallet_id
-                actual_address = wallet_info['data']['wallet']['address']
-                decrypted_public_key = actual_address
-            except Exception as e:
-                # If Circle API call fails, return the wallet_id with a note
-                decrypted_public_key = f"{decrypted_public_key} (Error fetching address: {str(e)})"
-        
-        # Decrypt private key
-        try:
-            if isinstance(wallet.private_key, str):
-                if wallet.private_key.startswith("b'") or wallet.private_key.startswith('b"'):
-                    import ast
-                    encrypted_key = ast.literal_eval(wallet.private_key)
-                else:
-                    encrypted_key = wallet.private_key.encode('utf-8')
-            else:
-                encrypted_key = wallet.private_key
-            
-            decrypted_private_key = cipher.decrypt(encrypted_key)
-        except Exception as e:
-            try:
-                decrypted_private_key = cipher.decrypt(wallet.private_key)
-            except:
-                decrypted_private_key = str(wallet.private_key)
-        
-        # Calculate fiat wallet balance
-        wallet_balance = 0.0
-        try:
-            wallet_balance = float(calculate_total_balance(wallet.user))
-        except Exception as e:
-            print(f"Error calculating balance: {e}")
-            pass
-
-        return Response({
-            'status': True,
-            'data': {
-                'wallet_balance': wallet_balance,
-                'public_key': decrypted_public_key,
-                'private_key': decrypted_private_key,
-                'asset': wallet.asset,
-                'asset_chain': wallet.asset_chain,
-            }
-        })
-    except CryptoLedger.DoesNotExist:
-        return Response({
-            'status': False,
-            'message': 'Wallet not found'
-        }, status=status.HTTP_404_NOT_FOUND)
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['POST'])
-@csrf_exempt
-@require_admin_auth
-def admin_crypto_wallet_check_balance(request, wallet_id):
-    """Check balance for a single crypto wallet"""
-    try:
-        from api.crypto.circle_usdc import CircleUSDC
-        from decimal import Decimal
-        
-        wallet = CryptoLedger.objects.get(uniq_id=wallet_id)
-        
-        # Decrypt public key to get wallet address
-        wallet_address = CircleUSDC._decrypt_key(wallet.public_key)
-        
-        current_balance = Decimal('0')
-        
-        # Check balance based on asset type
-        if wallet.asset == 'USDC':
-            circle_usdc = CircleUSDC()
-            current_balance = Decimal(str(circle_usdc.get_balance(wallet_address, asset_code='USDC')))
-        else:
-            return Response({
-                'status': False,
-                'message': f'Unsupported asset: {wallet.asset}'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Update wallet balance
-        wallet.balance = current_balance
-        wallet.last_checked = timezone.now()
-        wallet.save()
-        
-        # Calculate fiat wallet balance
-        wallet_balance = 0.0
-        try:
-            wallet_balance = float(calculate_total_balance(wallet.user))
-        except Exception as e:
-            print(f"Error calculating balance: {e}")
-            pass
-
-        return Response({
-            'status': True,
-            'data': {
-                'wallet_balance': wallet_balance,
-                'balance': str(current_balance),
-                'asset': wallet.asset
-            }
-        })
-    except CryptoLedger.DoesNotExist:
-        return Response({
-            'status': False,
-            'message': 'Wallet not found'
-        }, status=status.HTTP_404_NOT_FOUND)
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['POST'])
-@csrf_exempt
-@require_admin_auth
-def admin_crypto_wallets_check_all_balances(request):
-    """Check balances for multiple wallets"""
-    try:
-        from api.crypto.circle_usdc import CircleUSDC
-        from decimal import Decimal
-        
-        wallet_ids = request.data.get('wallet_ids', [])
-        
-        if not wallet_ids:
-            wallets = CryptoLedger.objects.all()
-        else:
-            wallets = CryptoLedger.objects.filter(uniq_id__in=wallet_ids)
-        
-        circle_usdc = CircleUSDC()
-        
-        checked = 0
-        errors = 0
-        
-        for wallet in wallets:
-            try:
-                # Decrypt public key
-                wallet_address = CircleUSDC._decrypt_key(wallet.public_key)
-                
-                current_balance = Decimal('0')
-                
-                if wallet.asset == 'USDC':
-                    current_balance = Decimal(str(circle_usdc.get_balance(wallet_address, asset_code='USDC')))
-                else:
-                    errors += 1
-                    continue
-                
-                wallet.balance = current_balance
-                wallet.last_checked = timezone.now()
-                wallet.save()
-                checked += 1
-            except Exception as e:
-                print(f"Error checking balance for wallet {wallet.uniq_id}: {str(e)}")
-                errors += 1
-        
-        # Calculate fiat wallet balance
-        wallet_balance = 0.0
-
-        return Response({
-            'status': True,
-            'data': {
-                'wallet_balance': wallet_balance,
-                'checked': checked,
-                'errors': errors
-            }
-        })
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['POST'])
-@csrf_exempt
-@require_admin_auth
-def admin_crypto_wallet_sweep(request, wallet_id):
-    """Sweep a single crypto wallet to target wallet"""
-    try:
-        from api.crypto.circle_usdc import CircleUSDC
-        from api.crypto.wallet_generation import _decrypt_field
-        from api.external.encryption import Encryption
-        from decimal import Decimal
-        
-        wallet = CryptoLedger.objects.get(uniq_id=wallet_id)
-        
-        # Get target sweep wallet
-        try:
-            sweep_wallet = CryptoLedgerSweepWallet.objects.get(
-                asset=wallet.asset,
-                asset_chain=wallet.asset_chain,
-                is_active=True
-            )
-        except CryptoLedgerSweepWallet.DoesNotExist:
-            return Response({
-                'status': False,
-                'message': f'No sweep wallet configured for {wallet.asset} on {wallet.asset_chain}'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        if wallet.balance <= 0:
-            return Response({
-                'status': False,
-                'message': 'Wallet has no balance to sweep'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        cipher = Encryption()
-        target_public_key = _decrypt_field(cipher, sweep_wallet.public_key)
-        
-        amount_to_sweep = wallet.balance
-        
-        # Perform sweep based on asset type using sweep_funds method
-        if wallet.asset == 'USDC':
-            circle_usdc = CircleUSDC()
-            result = circle_usdc.sweep_funds(
-                user_id=wallet.user.user_id,
-                asset=wallet.asset,
-                chain=wallet.asset_chain,
-                destination_wallet=target_public_key
-            )
-        else:
-            return Response({
-                'status': False,
-                'message': f'Unsupported asset: {wallet.asset}'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        if result.get('status'):
-            # Update wallet balance
-            wallet.balance = Decimal('0')
-            wallet.last_checked = timezone.now()
-            wallet.save()
-            
-            return Response({
-                'status': True,
-                'data': {
-                    'amount': str(amount_to_sweep),
-                    'asset': wallet.asset,
-                    'transaction_id': result.get('transaction_id') or result.get('transaction_hash')
-                }
-            })
-        else:
-            return Response({
-                'status': False,
-                'message': result.get('message', 'Failed to sweep wallet')
-            }, status=status.HTTP_400_BAD_REQUEST)
-            
-    except CryptoLedger.DoesNotExist:
-        return Response({
-            'status': False,
-            'message': 'Wallet not found'
-        }, status=status.HTTP_404_NOT_FOUND)
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['POST'])
-@csrf_exempt
-@require_admin_auth
-def admin_crypto_wallets_sweep_all(request):
-    """Sweep multiple crypto wallets"""
-    try:
-        from api.crypto.circle_usdc import CircleUSDC
-        from api.crypto.wallet_generation import _decrypt_field
-        from api.external.encryption import Encryption
-        from decimal import Decimal
-        
-        wallet_ids = request.data.get('wallet_ids', [])
-        
-        if not wallet_ids:
-            wallets = CryptoLedger.objects.filter(balance__gt=0)
-        else:
-            wallets = CryptoLedger.objects.filter(uniq_id__in=wallet_ids, balance__gt=0)
-        
-        cipher = Encryption()
-        circle_usdc = CircleUSDC()
-        
-        swept = 0
-        errors = 0
-        total_amount = Decimal('0')
-        
-        for wallet in wallets:
-            try:
-                # Get target sweep wallet
-                try:
-                    sweep_wallet = CryptoLedgerSweepWallet.objects.get(
-                        asset=wallet.asset,
-                        asset_chain=wallet.asset_chain,
-                        is_active=True
-                    )
-                except CryptoLedgerSweepWallet.DoesNotExist:
-                    errors += 1
-                    continue
-                
-                if wallet.balance <= 0:
-                    continue
-                
-                target_public_key = _decrypt_field(cipher, sweep_wallet.public_key)
-                
-                amount_to_sweep = wallet.balance
-                
-                # Perform sweep using sweep_funds method
-                if wallet.asset == 'USDC':
-                    result = circle_usdc.sweep_funds(
-                        user_id=wallet.user.user_id,
-                        asset=wallet.asset,
-                        chain=wallet.asset_chain,
-                        destination_wallet=target_public_key
-                    )
-                else:
-                    errors += 1
-                    continue
-                
-                if result.get('status'):
-                    wallet.balance = Decimal('0')
-                    wallet.last_checked = timezone.now()
-                    wallet.save()
-                    swept += 1
-                    total_amount += amount_to_sweep
-                else:
-                    errors += 1
-            except Exception as e:
-                print(f"Error sweeping wallet {wallet.uniq_id}: {str(e)}")
-                errors += 1
-        
-        # Calculate fiat wallet balance
-        wallet_balance = 0.0
-
-        return Response({
-            'status': True,
-            'data': {
-                'wallet_balance': wallet_balance,
-                'swept': swept,
-                'errors': errors,
-                'total_amount': str(total_amount)
-            }
-        })
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 # Sweep Wallet Configuration endpoints
 @api_view(['GET'])
 @require_admin_auth
@@ -4112,85 +3720,6 @@ def admin_blog_post_form(request, post_id=None):
         
     categories = BlogCategory.objects.all()
     return render(request, 'admin/blog_post_form.html', {'post': post, 'categories': categories})
-
-
-@api_view(['GET'])
-@require_admin_auth
-def admin_user_wallets(request, user_id):
-    """Get user crypto wallets"""
-    try:
-        user = UserSecure.objects.get(user_id=user_id)
-        wallets = CryptoLedger.objects.filter(user=user)
-        
-        encryptor = Encryption()
-        wallets_data = []
-        for wallet in wallets:
-            pub_key_str = wallet.public_key or ""
-            decrypted_public_key = pub_key_str
-            if pub_key_str:
-                try:
-                    if pub_key_str.startswith("b'") and pub_key_str.endswith("'"):
-                        pub_key_bytes = pub_key_str[2:-1].encode()
-                    else:
-                        pub_key_bytes = pub_key_str.encode()
-                    decrypted_public_key = encryptor.decrypt(pub_key_bytes)
-                except Exception:
-                    pass
-                
-            wallets_data.append({
-                'id': str(wallet.uniq_id),
-                'asset': wallet.asset,
-                'asset_chain': wallet.asset_chain,
-                'public_key': decrypted_public_key or pub_key_str,
-                'balance': wallet.balance,
-                'last_checked': wallet.last_checked.isoformat() if wallet.last_checked else None,
-            })
-            
-        return Response({
-            'status': True,
-            'data': wallets_data
-        })
-    except UserSecure.DoesNotExist:
-        return Response({
-            'status': False,
-            'message': 'User not found'
-        }, status=status.HTTP_404_NOT_FOUND)
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-@api_view(['DELETE'])
-@csrf_exempt
-@require_admin_auth
-def admin_delete_user_wallet(request, user_id, wallet_id):
-    """Delete user crypto wallet"""
-    try:
-        user = UserSecure.objects.get(user_id=user_id)
-        wallet = CryptoLedger.objects.get(user=user, uniq_id=wallet_id)
-        wallet.delete()
-        
-        return Response({
-            'status': True,
-            'message': 'Wallet deleted successfully'
-        })
-    except UserSecure.DoesNotExist:
-        return Response({
-            'status': False,
-            'message': 'User not found'
-        }, status=status.HTTP_404_NOT_FOUND)
-    except CryptoLedger.DoesNotExist:
-        return Response({
-            'status': False,
-            'message': 'Wallet not found'
-        }, status=status.HTTP_404_NOT_FOUND)
-    except Exception as e:
-        return Response({
-            'status': False,
-            'message': str(e)
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 
 @require_admin_auth
