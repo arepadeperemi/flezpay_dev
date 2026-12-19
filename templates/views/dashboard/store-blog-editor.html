@@ -1,0 +1,1053 @@
+{% load static store_url %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+        checkAuth();
+        // Immediate theme initialization to prevent flash of unstyled theme
+        (function() {
+            var theme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.classList.remove('light', 'dark');
+            document.documentElement.classList.add(theme);
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{% if is_edit %}Edit Article: {{ post.title }}{% else %}Write New Article{% endif %} | FlezPay Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { DEFAULT: "#cfff45", dark: "#b8ee30" },
+                        bg: { dark: 'hsl(220, 15%, 8%)', sidebar: 'hsl(220, 15%, 12%)', card: 'hsl(220, 15%, 15%)' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Outfit', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-800 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden transition-colors duration-200">
+    <div class="flex h-screen w-full">
+        <!-- Sidebar Container (injected dynamically by sidebar.js) -->
+        <div id="sidebar-container"></div>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col overflow-hidden relative">
+            <style>
+                /* Card container styling for Light & Dark mode */
+                .glass-card {
+                    background: #ffffff;
+                    border: 1px solid #e2e8f0;
+                    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+                }
+                html.dark .glass-card {
+                    background: rgba(255, 255, 255, 0.03);
+                    backdrop-filter: blur(12px);
+                    border: 1px solid rgba(255, 255, 255, 0.06);
+                    box-shadow: none;
+                }
+
+                /* Inputs, Selects, Textareas */
+                input, select, textarea {
+                    background: #ffffff;
+                    border: 1px solid #cbd5e1;
+                    color: #0f172a;
+                    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+                }
+                html.dark input, html.dark select, html.dark textarea {
+                    background: rgba(255, 255, 255, 0.05);
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    color: #f8fafc;
+                }
+                input:focus, select:focus, textarea:focus {
+                    border-color: #cfff45 !important;
+                    outline: none !important;
+                    box-shadow: 0 0 0 3px rgba(207, 255, 69, 0.18) !important;
+                }
+                html.dark input:focus, html.dark select:focus, html.dark textarea:focus {
+                    background: rgba(255, 255, 255, 0.08) !important;
+                    box-shadow: 0 0 0 3px rgba(207, 255, 69, 0.25) !important;
+                }
+
+                /* Quill Editor: Light theme */
+                .ql-toolbar.ql-snow {
+                    border-color: #cbd5e1 !important;
+                    background: #f8fafc;
+                    border-top-left-radius: 0.75rem;
+                    border-top-right-radius: 0.75rem;
+                    padding: 0.75rem 1rem;
+                }
+                .ql-container.ql-snow {
+                    border-color: #cbd5e1 !important;
+                    border-bottom-left-radius: 0.75rem;
+                    border-bottom-right-radius: 0.75rem;
+                    background: #ffffff;
+                    font-size: 15px;
+                    color: #0f172a;
+                }
+                .ql-snow .ql-stroke {
+                    stroke: #475569 !important;
+                }
+                .ql-snow .ql-fill {
+                    fill: #475569 !important;
+                }
+                .ql-snow.ql-toolbar button:hover .ql-stroke,
+                .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+                .ql-snow .ql-toolbar button:hover .ql-stroke,
+                .ql-snow .ql-toolbar button.ql-active .ql-stroke {
+                    stroke: #0f172a !important;
+                }
+                .ql-snow.ql-toolbar button:hover .ql-fill,
+                .ql-snow.ql-toolbar button.ql-active .ql-fill,
+                .ql-snow .ql-toolbar button:hover .ql-fill,
+                .ql-snow .ql-toolbar button.ql-active .ql-fill {
+                    fill: #0f172a !important;
+                }
+                .ql-snow .ql-picker {
+                    color: #475569 !important;
+                }
+                .ql-snow .ql-picker-options {
+                    background-color: #ffffff !important;
+                    border-color: #e2e8f0 !important;
+                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+                }
+                .ql-snow .ql-picker-item {
+                    color: #475569 !important;
+                }
+                .ql-snow .ql-picker-item:hover {
+                    color: #29594b !important;
+                }
+                .ql-editor {
+                    min-height: 380px;
+                    line-height: 1.8;
+                }
+                .ql-editor.ql-blank::before {
+                    color: #94a3b8 !important;
+                    font-style: normal;
+                }
+
+                /* Quill Editor: Dark theme overrides */
+                html.dark .ql-toolbar.ql-snow {
+                    border-color: rgba(255, 255, 255, 0.1) !important;
+                    background: rgba(255, 255, 255, 0.03);
+                }
+                html.dark .ql-container.ql-snow {
+                    border-color: rgba(255, 255, 255, 0.1) !important;
+                    background: rgba(255, 255, 255, 0.02);
+                    color: #e2e8f0;
+                }
+                html.dark .ql-snow .ql-stroke {
+                    stroke: #94a3b8 !important;
+                }
+                html.dark .ql-snow .ql-fill {
+                    fill: #94a3b8 !important;
+                }
+                html.dark .ql-snow.ql-toolbar button:hover .ql-stroke,
+                html.dark .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+                html.dark .ql-snow .ql-toolbar button:hover .ql-stroke,
+                html.dark .ql-snow .ql-toolbar button.ql-active .ql-stroke {
+                    stroke: #cfff45 !important;
+                }
+                html.dark .ql-snow.ql-toolbar button:hover .ql-fill,
+                html.dark .ql-snow.ql-toolbar button.ql-active .ql-fill,
+                html.dark .ql-snow .ql-toolbar button:hover .ql-fill,
+                html.dark .ql-snow .ql-toolbar button.ql-active .ql-fill {
+                    fill: #cfff45 !important;
+                }
+                html.dark .ql-snow .ql-picker {
+                    color: #94a3b8 !important;
+                }
+                html.dark .ql-snow .ql-picker-options {
+                    background-color: #1e293b !important;
+                    border-color: rgba(255, 255, 255, 0.1) !important;
+                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+                }
+                html.dark .ql-snow .ql-picker-item {
+                    color: #cbd5e1 !important;
+                }
+                html.dark .ql-snow .ql-picker-item:hover {
+                    color: #cfff45 !important;
+                }
+                html.dark .ql-editor.ql-blank::before {
+                    color: #64748b !important;
+                }
+
+                /* Scrollbars */
+                ::-webkit-scrollbar { width: 6px; height: 6px; }
+                ::-webkit-scrollbar-track { background: transparent; }
+                ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 10px; }
+                html.dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); }
+                ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+                html.dark ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+            </style>
+
+            <!-- Sticky Top Header (consistent with other dashboard pages & mobile responsive) -->
+            <header class="h-16 sm:h-20 shrink-0 border-b border-slate-200 dark:border-white/10 flex items-center justify-between px-3 sm:px-6 lg:px-8 bg-white/90 dark:bg-bg-dark/80 backdrop-blur-md z-40 sticky top-0 transition-colors">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <!-- Mobile Sidebar Toggle -->
+                    <button id="sidebar-toggle" type="button" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg lg:hidden text-slate-600 dark:text-slate-300 transition-colors" title="Toggle Navigation">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Back to Articles Button -->
+                    <a href="/store-blog" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 group shrink-0" title="Back to Articles">
+                        <i data-lucide="arrow-left" class="w-4 h-4 sm:w-5 sm:h-5 group-hover:-translate-x-0.5 transition-transform"></i>
+                        <span class="text-xs font-semibold hidden md:inline">Articles</span>
+                    </a>
+
+                    <div class="h-4 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block"></div>
+
+                    <!-- Title -->
+                    <div class="min-w-0">
+                        <h2 class="text-sm sm:text-base lg:text-lg font-display font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                            {% if is_edit %}Edit Article: <span class="text-slate-500 dark:text-slate-400 font-normal">{{ post.title|truncatechars:28 }}</span>{% else %}Write New Article{% endif %}
+                        </h2>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Theme Toggle Button -->
+                    <button id="themeToggle" type="button" class="h-9 w-9 sm:h-10 sm:w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all cursor-pointer shrink-0" title="Toggle Theme">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    </button>
+
+                    <!-- Cancel Link -->
+                    <a href="/store-blog" class="px-2.5 sm:px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-semibold transition-colors shrink-0">
+                        Cancel
+                    </a>
+
+                    <!-- Submit Button -->
+                    <button type="button" id="btn-submit-article" class="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-black font-bold text-xs flex items-center gap-1.5 sm:gap-2 shadow-sm hover:shadow transition-all shrink-0 active:scale-95 cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span id="btn-submit-text">{% if is_edit %}Update Article{% else %}Publish Article{% endif %}</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Form Container -->
+            <div class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-16 flex-1 max-w-7xl w-full mx-auto space-y-8">
+                
+                <!-- Page Subtitle / Metadata Info -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-white/5 pb-4">
+                    <div>
+                        <h1 class="text-xl sm:text-2xl lg:text-3xl font-display font-bold text-slate-900 dark:text-white tracking-tight">
+                            {% if is_edit %}Refine Your Story{% else %}Craft a New Story{% endif %}
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                            Share craft notes, announcements, and product journeys with customers on {{ business.store_name }}.
+                        </p>
+                    </div>
+                    {% if is_edit and post %}
+                    <div class="flex items-center gap-2">
+                        <a href="{% store_url business.store_slug 'store_blog_detail' post.slug %}" target="_blank" class="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-medium flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span>View Live Post</span>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <form id="store-blog-form" onsubmit="return false;">
+                    {% csrf_token %}
+                    <input type="hidden" id="post-id" value="{% if post %}{{ post.uniq_id }}{% endif %}">
+                    <input type="hidden" id="remove-image-flag" value="false">
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+                        <!-- ── LEFT COLUMN: Main Editorial Content (2/3 width) ── -->
+                        <div class="lg:col-span-2 space-y-6">
+
+                            <!-- Title & Slug Card -->
+                            <div class="glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-5">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-2">
+                                        Article Title <span class="text-rose-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="blog-title"
+                                        required
+                                        value="{% if post %}{{ post.title }}{% endif %}"
+                                        placeholder="e.g. Enhancing Team Collaboration with Modern SaaS Workflows"
+                                        class="w-full px-4 py-3 sm:py-3.5 rounded-xl text-base sm:text-lg font-semibold placeholder-slate-400 dark:placeholder-slate-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-2">
+                                        URL Slug <span class="text-slate-400 dark:text-slate-500 font-normal lowercase">(web address)</span>
+                                    </label>
+                                    <div class="flex items-center rounded-xl overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5">
+                                        <span class="px-3.5 py-3 text-slate-500 dark:text-slate-400 text-xs font-mono select-none border-r border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                                            {% if business.store_custom_domain %}{{ business.store_custom_domain }}/blog/{% else %}{{ business.store_slug }}<span class="base-domain-display">.localhost:8000</span>/blog/{% endif %}
+                                        </span>
+                                        <input
+                                            type="text"
+                                            id="blog-slug"
+                                            value="{% if post %}{{ post.slug }}{% endif %}"
+                                            placeholder="team-collaboration-workflows"
+                                            class="flex-1 px-3.5 py-3 text-xs sm:text-sm font-mono placeholder-slate-400 dark:placeholder-slate-500 border-none bg-transparent focus:outline-none text-slate-900 dark:text-white"
+                                        />
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1.5">
+                                        Automatically generated from the title. You can customize it anytime.
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-2">
+                                        Short Summary / Excerpt
+                                    </label>
+                                    <textarea
+                                        id="blog-summary"
+                                        rows="3"
+                                        placeholder="A concise 1-2 sentence overview shown in article listings and social previews..."
+                                        class="w-full px-4 py-3 rounded-xl text-xs sm:text-sm placeholder-slate-400 dark:placeholder-slate-500 resize-none"
+                                    >{% if post %}{{ post.summary }}{% endif %}</textarea>
+                                </div>
+                            </div>
+
+                            <!-- Rich Text Editor Card -->
+                            <div class="glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-4">
+                                <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-3">
+                                    <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest">
+                                        Story Content <span class="text-rose-500">*</span>
+                                    </label>
+                                    <span id="blog-word-count-badge" class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                        0 words · ~1 min read
+                                    </span>
+                                </div>
+
+                                <div id="blog-quill-editor" class="rounded-xl overflow-hidden"></div>
+                                <p class="text-[11px] text-slate-500">
+                                    Use the formatting toolbar to structure headings, blockquotes, bullet points, and highlight key ideas.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <!-- ── RIGHT COLUMN: Meta, Category, Cover (1/3 width) ── -->
+                        <div class="space-y-6">
+
+                            <!-- Publishing Settings Card -->
+                            <div class="glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-5">
+                                <h3 class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest border-b border-slate-100 dark:border-white/5 pb-3">
+                                    Publishing Status
+                                </h3>
+
+                                <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5">
+                                    <div>
+                                        <p class="text-xs font-bold text-slate-900 dark:text-white">Visible on Store</p>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400" id="blog-status-desc">
+                                            {% if post and not post.is_published %}Hidden as draft{% else %}Visible to public store visitors{% endif %}
+                                        </p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            id="blog-is-published"
+                                            class="sr-only peer"
+                                            {% if not post or post.is_published %}checked{% endif %}
+                                        />
+                                        <div class="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                    </label>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Author Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="blog-author"
+                                        value="{% if post %}{{ post.author_name }}{% else %}{{ business.store_name }}{% endif %}"
+                                        placeholder="{{ business.store_name }}"
+                                        class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Estimated Read Time
+                                    </label>
+                                    <input
+                                        type="text"
+                                        id="blog-read-time"
+                                        value="{% if post %}{{ post.read_time }}{% else %}5 min read{% endif %}"
+                                        placeholder="e.g. 5 min read"
+                                        class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm"
+                                    />
+                                    <p class="text-[10px] text-slate-500 mt-1">Calculated automatically as you write or customize manually.</p>
+                                </div>
+                            </div>
+
+                            <!-- Category Card -->
+                            <div class="glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-4">
+                                <div class="flex items-center justify-between border-b border-slate-100 dark:border-white/5 pb-3">
+                                    <h3 class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest">
+                                        Category
+                                    </h3>
+                                    <button
+                                        type="button"
+                                        id="btn-open-category-modal"
+                                        class="text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    >
+                                        <i data-lucide="settings-2" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
+                                        <span>Manage</span>
+                                    </button>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Select Category
+                                    </label>
+                                    <select id="blog-category-select" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm">
+                                        {% for cat in categories %}
+                                        <option value="{{ cat }}" {% if post and post.category == cat %}selected{% endif %}>{{ cat }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-100 dark:border-white/5 space-y-2">
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                        Or Add New Category
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            id="blog-new-category-input"
+                                            placeholder="e.g. Sustainability"
+                                            class="flex-1 px-3 py-2 rounded-xl text-xs"
+                                        />
+                                        <button
+                                            type="button"
+                                            id="btn-add-category"
+                                            class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white text-xs font-semibold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer"
+                                        >
+                                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                            <span>Add</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cover Image Card -->
+                            <div class="glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-4">
+                                <h3 class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest border-b border-slate-100 dark:border-white/5 pb-3">
+                                    Featured Cover Image
+                                </h3>
+
+                                <!-- Dropzone -->
+                                <div
+                                    id="blog-image-dropzone"
+                                    class="relative border-2 border-dashed border-slate-300 dark:border-white/15 hover:border-primary/60 rounded-2xl p-6 text-center cursor-pointer transition-all bg-slate-50/60 dark:bg-white/[0.02] hover:bg-slate-100/60 dark:hover:bg-white/[0.04] {% if post and post.get_image_url %}hidden{% endif %}"
+                                >
+                                    <input
+                                        type="file"
+                                        id="blog-image-file-input"
+                                        accept="image/png,image/jpeg,image/webp,image/jpg"
+                                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    />
+                                    <div class="space-y-2.5 pointer-events-none">
+                                        <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                                            <i data-lucide="image" class="w-6 h-6"></i>
+                                        </div>
+                                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                            Click or drop image here
+                                        </p>
+                                        <p class="text-[11px] text-slate-500">
+                                            16:9 ratio recommended · PNG, JPG, WebP up to 5MB
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Preview Box -->
+                                <div id="blog-image-preview-box" class="space-y-3 {% if not post or not post.get_image_url %}hidden{% endif %}">
+                                    <div class="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 aspect-video bg-slate-100 dark:bg-black/40">
+                                        <img
+                                            id="blog-image-preview-img"
+                                            src="{% if post %}{{ post.get_image_url }}{% endif %}"
+                                            alt="Cover preview"
+                                            class="w-full h-full object-cover"
+                                        />
+                                    </div>
+                                    <div class="flex items-center justify-between text-xs">
+                                        <button type="button" id="btn-change-image" class="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:underline font-semibold flex items-center gap-1 cursor-pointer">
+                                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
+                                            <span>Change</span>
+                                        </button>
+                                        <button type="button" id="btn-remove-image" class="text-rose-500 dark:text-rose-400 hover:underline font-semibold flex items-center gap-1 cursor-pointer">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            <span>Remove</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </form>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Category Management Modal -->
+    <div id="category-mgmt-modal" class="fixed inset-0 z-50 bg-black/60 dark:bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div class="flex items-center justify-between p-5 border-b border-slate-100 dark:border-white/10">
+                <div class="flex items-center gap-2.5">
+                    <span class="p-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                        <i data-lucide="tags" class="w-4 h-4"></i>
+                    </span>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Manage Blog Categories</h3>
+                </div>
+                <button type="button" id="btn-close-category-modal" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <!-- Add New Category in Modal -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Add New Category</label>
+                    <div class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            id="modal-category-input"
+                            placeholder="e.g. Sustainability"
+                            class="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        <button
+                            type="button"
+                            id="modal-btn-add-category"
+                            class="px-4 py-2.5 bg-primary hover:bg-primary-dark text-black rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Add</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Categories List -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">Existing Categories</label>
+                        <span id="modal-category-count" class="text-[10px] text-slate-500 dark:text-slate-400">0 categories</span>
+                    </div>
+                    <div id="modal-categories-list" class="space-y-1.5 max-h-60 overflow-y-auto pr-1 divide-y divide-slate-100 dark:divide-white/5">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 dark:bg-white/5 border-t border-slate-100 dark:border-white/10 flex justify-end">
+                <button
+                    type="button"
+                    id="btn-done-category-modal"
+                    class="px-5 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Sidebar Script -->
+    <script src="{% static 'js/sidebar.js' %}"></script>
+
+    <script>
+        // Theme Helper for SweetAlert2
+        function getSwalTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            return {
+                background: isDark ? '#0f172a' : '#ffffff',
+                color: isDark ? '#ffffff' : '#0f172a'
+            };
+        }
+
+        // Theme Toggle Listener
+        const themeToggleBtn = document.getElementById('themeToggle');
+        if (themeToggleBtn) {
+            themeToggleBtn.addEventListener('click', () => {
+                const html = document.documentElement;
+                const isDark = html.classList.contains('dark');
+                const nextTheme = isDark ? 'light' : 'dark';
+                html.classList.remove('light', 'dark');
+                html.classList.add(nextTheme);
+                html.setAttribute('data-theme', nextTheme);
+                localStorage.setItem('theme', nextTheme);
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+
+        // Existing post initial content (if edit mode)
+        const initialContent = `{% if post and post.content %}{{ post.content|safe|escapejs }}{% endif %}`;
+        const isEditMode = {% if is_edit %}true{% else %}false{% endif %};
+        const editPostId = "{% if post %}{{ post.uniq_id }}{% endif %}";
+
+        // Initialize Lucide Icons
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        // Initialize Quill Editor
+        let quill;
+        try {
+            quill = new Quill('#blog-quill-editor', {
+                theme: 'snow',
+                placeholder: 'Begin crafting your story, craft notes, or store updates here...',
+                modules: {
+                    toolbar: [
+                        [{ 'header': [1, 2, 3, 4, false] }],
+                        ['bold', 'italic', 'underline', 'strike'],
+                        ['blockquote', 'code-block'],
+                        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                        [{ 'color': [] }, { 'background': [] }],
+                        ['link', 'image', 'clean']
+                    ]
+                }
+            });
+
+            if (initialContent) {
+                quill.clipboard.dangerouslyPasteHTML(initialContent);
+            }
+
+            // Word count and reading time update
+            const updateWordCount = () => {
+                const text = quill.getText().trim();
+                const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+                const readMin = Math.max(1, Math.ceil(words / 200));
+                
+                const badge = document.getElementById('blog-word-count-badge');
+                if (badge) {
+                    badge.innerText = `${words} words · ~${readMin} min read`;
+                }
+
+                const readTimeInput = document.getElementById('blog-read-time');
+                if (readTimeInput && (!readTimeInput.dataset.manual || readTimeInput.dataset.manual === 'false')) {
+                    readTimeInput.value = `${readMin} min read`;
+                }
+            };
+
+            quill.on('text-change', updateWordCount);
+            updateWordCount();
+        } catch (e) {
+            console.error('Error initializing Quill:', e);
+        }
+
+        // Slug generation
+        const titleInput = document.getElementById('blog-title');
+        const slugInput = document.getElementById('blog-slug');
+        if (titleInput && slugInput) {
+            titleInput.addEventListener('input', () => {
+                if (!slugInput.dataset.manual || slugInput.dataset.manual === 'false') {
+                    slugInput.value = titleInput.value
+                        .toLowerCase()
+                        .trim()
+                        .replace(/[^\w\s-]/g, '')
+                        .replace(/[\s_-]+/g, '-')
+                        .replace(/^-+|-+$/g, '');
+                }
+            });
+
+            slugInput.addEventListener('input', () => {
+                slugInput.dataset.manual = 'true';
+            });
+        }
+
+        // Read time manual edit flag
+        document.getElementById('blog-read-time')?.addEventListener('input', (e) => {
+            e.target.dataset.manual = 'true';
+        });
+
+        // Publish status toggle description
+        document.getElementById('blog-is-published')?.addEventListener('change', (e) => {
+            const desc = document.getElementById('blog-status-desc');
+            if (desc) {
+                desc.innerText = e.target.checked
+                    ? 'Visible to public store visitors'
+                    : 'Hidden as draft (not visible to visitors)';
+            }
+        });
+
+        // Cover Image File handling
+        const fileInput = document.getElementById('blog-image-file-input');
+        const dropzone = document.getElementById('blog-image-dropzone');
+        const previewBox = document.getElementById('blog-image-preview-box');
+        const previewImg = document.getElementById('blog-image-preview-img');
+        const removeImgBtn = document.getElementById('btn-remove-image');
+        const changeImgBtn = document.getElementById('btn-change-image');
+        const removeImageFlag = document.getElementById('remove-image-flag');
+
+        fileInput?.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'File Too Large',
+                        text: 'Cover image must be 5MB or smaller.',
+                        ...getSwalTheme()
+                    });
+                    fileInput.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    if (previewImg) previewImg.src = ev.target.result;
+                    dropzone?.classList.add('hidden');
+                    previewBox?.classList.remove('hidden');
+                    if (removeImageFlag) removeImageFlag.value = 'false';
+                    if (window.lucide) lucide.createIcons();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        removeImgBtn?.addEventListener('click', () => {
+            if (fileInput) fileInput.value = '';
+            if (previewImg) previewImg.src = '';
+            previewBox?.classList.add('hidden');
+            dropzone?.classList.remove('hidden');
+            if (removeImageFlag) removeImageFlag.value = 'true';
+        });
+
+        changeImgBtn?.addEventListener('click', () => {
+            fileInput?.click();
+        });
+
+        // Category Helpers
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+        function escapeJs(str) {
+            if (!str) return '';
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        async function fetchAndRenderCategories(selectedCat = null) {
+            try {
+                const res = await fetch('/api/store-blog/categories/');
+                const data = await res.json();
+                if (!data.status) return;
+
+                const catSelect = document.getElementById('blog-category-select');
+                const currentVal = selectedCat || catSelect?.value;
+
+                if (catSelect) {
+                    catSelect.innerHTML = '';
+                    (data.categories || []).forEach(catName => {
+                        const opt = document.createElement('option');
+                        opt.value = catName;
+                        opt.text = catName;
+                        if (opt.value === currentVal) opt.selected = true;
+                        catSelect.appendChild(opt);
+                    });
+                }
+
+                // Render in modal
+                const modalList = document.getElementById('modal-categories-list');
+                const modalCount = document.getElementById('modal-category-count');
+                const catDataList = data.categories_data || [];
+
+                if (modalCount) modalCount.innerText = `${catDataList.length} categories`;
+                if (modalList) {
+                    if (catDataList.length === 0) {
+                        modalList.innerHTML = '<p class="text-xs text-slate-500 py-3 text-center">No categories found.</p>';
+                    } else {
+                        modalList.innerHTML = catDataList.map(cat => {
+                            const isGeneral = cat.name.toLowerCase() === 'general';
+                            const deleteBtn = isGeneral
+                                ? '<span class="text-[10px] text-slate-400 italic px-2">Default</span>'
+                                : `<button type="button" onclick="deleteCategoryFromEditor(${cat.id}, '${escapeJs(cat.name)}')" class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer" title="Delete Category">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                   </button>`;
+                            return `
+                                <div class="flex items-center justify-between py-2 px-1">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                                        <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(cat.name)}</span>
+                                        <span class="text-[10px] text-slate-500 dark:text-slate-400 font-normal">(${cat.count} ${cat.count === 1 ? 'article' : 'articles'})</span>
+                                    </div>
+                                    <div class="shrink-0 flex items-center">
+                                        ${deleteBtn}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                        if (window.lucide) window.lucide.createIcons({ root: modalList });
+                    }
+                }
+            } catch (err) {
+                console.error('Error loading categories:', err);
+            }
+        }
+
+        async function createNewCategory(catName) {
+            if (!catName) return false;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+            const formData = new FormData();
+            formData.append('name', catName);
+
+            try {
+                const res = await fetch('/api/store-blog/categories/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken },
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.status) {
+                    await fetchAndRenderCategories(data.category?.name || catName);
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: data.message || `Added category "${catName}"`,
+                        showConfirmButton: false,
+                        timer: 2500,
+                        ...getSwalTheme()
+                    });
+                    return true;
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Category Error',
+                        text: data.message || 'Could not add category.',
+                        ...getSwalTheme()
+                    });
+                    return false;
+                }
+            } catch (err) {
+                console.error('Error adding category:', err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Network Error',
+                    text: 'Failed to connect to the server.',
+                    ...getSwalTheme()
+                });
+                return false;
+            }
+        }
+
+        window.deleteCategoryFromEditor = async function(catId, catName) {
+            const swalTheme = getSwalTheme();
+            const result = await Swal.fire({
+                title: 'Delete Category?',
+                html: `Are you sure you want to delete category <strong>"${escapeHtml(catName)}"</strong>?<br><span class="text-xs text-slate-400">Articles in this category will be reassigned to General.</span>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#e11d48',
+                cancelButtonColor: '#64748b',
+                background: swalTheme.background,
+                color: swalTheme.color,
+                customClass: {
+                    popup: 'rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl',
+                    confirmButton: 'rounded-xl font-bold px-4 py-2.5',
+                    cancelButton: 'rounded-xl font-semibold px-4 py-2.5'
+                }
+            });
+
+            if (!result.isConfirmed) return;
+
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+            try {
+                const res = await fetch(`/api/store-blog/categories/${catId}/delete/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken }
+                });
+                const data = await res.json();
+                if (data.status) {
+                    await fetchAndRenderCategories();
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: data.message || `Deleted category "${catName}"`,
+                        showConfirmButton: false,
+                        timer: 2500,
+                        ...getSwalTheme()
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Delete Failed',
+                        text: data.message || 'Could not delete category.',
+                        ...getSwalTheme()
+                    });
+                }
+            } catch (err) {
+                console.error('Error deleting category:', err);
+            }
+        };
+
+        // Modal triggers
+        const catModal = document.getElementById('category-mgmt-modal');
+        document.getElementById('btn-open-category-modal')?.addEventListener('click', () => {
+            catModal?.classList.remove('hidden');
+            fetchAndRenderCategories();
+        });
+        document.getElementById('btn-close-category-modal')?.addEventListener('click', () => {
+            catModal?.classList.add('hidden');
+        });
+        document.getElementById('btn-done-category-modal')?.addEventListener('click', () => {
+            catModal?.classList.add('hidden');
+        });
+
+        // Add category from modal
+        document.getElementById('modal-btn-add-category')?.addEventListener('click', async () => {
+            const input = document.getElementById('modal-category-input');
+            const val = input?.value?.trim();
+            if (!val) return;
+            const success = await createNewCategory(val);
+            if (success && input) input.value = '';
+        });
+
+        // Add category from sidebar card
+        document.getElementById('btn-add-category')?.addEventListener('click', async () => {
+            const input = document.getElementById('blog-new-category-input');
+            const val = input?.value?.trim();
+            if (!val) return;
+            const success = await createNewCategory(val);
+            if (success && input) input.value = '';
+        });
+
+        // Form Submission
+        document.getElementById('btn-submit-article')?.addEventListener('click', async () => {
+            const title = document.getElementById('blog-title')?.value.trim();
+            if (!title) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Title Required',
+                    text: 'Please enter a title for your article.',
+                    ...getSwalTheme()
+                });
+                document.getElementById('blog-title')?.focus();
+                return;
+            }
+
+            const quillHtml = quill ? quill.root.innerHTML : '';
+            const quillText = quill ? quill.getText().trim() : '';
+            if (!quillText && (!quillHtml || quillHtml === '<p><br></p>')) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Content Required',
+                    text: 'Please write some story content for your article.',
+                    ...getSwalTheme()
+                });
+                return;
+            }
+
+            const slug = document.getElementById('blog-slug')?.value.trim();
+            const summary = document.getElementById('blog-summary')?.value.trim();
+            const author = document.getElementById('blog-author')?.value.trim();
+            const readTime = document.getElementById('blog-read-time')?.value.trim();
+            const category = document.getElementById('blog-category-select')?.value.trim() || 'General';
+            const isPublished = document.getElementById('blog-is-published')?.checked ? 'true' : 'false';
+
+            const formData = new FormData();
+            formData.append('title', title);
+            if (slug) formData.append('slug', slug);
+            if (summary) formData.append('summary', summary);
+            formData.append('content', quillHtml);
+            formData.append('category', category);
+            if (author) formData.append('author_name', author);
+            if (readTime) formData.append('read_time', readTime);
+            formData.append('is_published', isPublished);
+
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                formData.append('image', fileInput.files[0]);
+            } else if (removeImageFlag?.value === 'true') {
+                formData.append('remove_image', 'true');
+            }
+
+            // Get CSRF Token
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+
+            const submitBtn = document.getElementById('btn-submit-article');
+            const submitText = document.getElementById('btn-submit-text');
+            const origText = submitText?.innerText;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-70', 'pointer-events-none');
+                if (submitText) submitText.innerText = 'Saving...';
+            }
+
+            try {
+                const targetUrl = isEditMode && editPostId
+                    ? `/api/store-blog/articles/${editPostId}/`
+                    : '/api/store-blog/articles/create/';
+
+                const response = await fetch(targetUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.status) {
+                    await Swal.fire({
+                        icon: 'success',
+                        title: isEditMode ? 'Article Updated!' : 'Article Published!',
+                        text: data.message || 'Your blog story has been saved successfully.',
+                        confirmButtonText: 'View Articles',
+                        confirmButtonColor: '#b8ee30',
+                        ...getSwalTheme()
+                    });
+                    window.location.href = '/store-blog';
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Save Failed',
+                        text: data.message || 'Could not save article. Please check input fields.',
+                        ...getSwalTheme()
+                    });
+                }
+            } catch (err) {
+                console.error('Save error:', err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Network Error',
+                    text: 'An error occurred while connecting to the server. Please try again.',
+                    ...getSwalTheme()
+                });
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-70', 'pointer-events-none');
+                    if (submitText) submitText.innerText = origText;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

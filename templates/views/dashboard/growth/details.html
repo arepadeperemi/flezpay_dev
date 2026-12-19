@@ -1,0 +1,1188 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script>
+    // Apply saved theme before page renders to avoid flash
+    (function() {
+      var saved = localStorage.getItem('theme');
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Promotion Details | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            mono: ["JetBrains Mono", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+            display: ["Outfit", "Inter", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[14px] leading-relaxed overflow-hidden">
+  <div class="flex h-screen w-full">
+    <div id="sidebar-container"></div>
+
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative bg-slate-50 dark:bg-[#08090c]">
+      <!-- Guaranteed In-DOM CSS for Swup SPA Navigation -->
+      <style>
+        .swup-transition-main { transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); opacity: 1; transform: translate3d(0, 0, 0); }
+        html.is-animating .swup-transition-main { opacity: 0; transform: translate3d(0, 20px, 0); }
+        .glass-card { background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.06); }
+        html.dark .glass-card { background: #12151d; border: 1px solid rgba(255, 255, 255, 0.08); }
+        .metric-card { background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.06); transition: all 0.2s ease; }
+        html.dark .metric-card { background: #12151d; border: 1px solid rgba(255, 255, 255, 0.08); }
+        html.dark .metric-card:hover { border-color: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+
+        /* High-Contrast Performance Timeline Metric Tabs (Guaranteed visibility in Light & Dark themes) */
+        .chart-tab-btn {
+          padding: 0.35rem 0.85rem;
+          font-size: 0.75rem;
+          font-family: 'JetBrains Mono', monospace;
+          border-radius: 0.5rem;
+          transition: all 0.15s ease;
+          color: #475569 !important;
+          background-color: transparent !important;
+          border: 1px solid transparent !important;
+          cursor: pointer;
+          font-weight: 500;
+        }
+        .chart-tab-btn:hover {
+          color: #0f172a !important;
+          background-color: rgba(0, 0, 0, 0.05) !important;
+        }
+        .chart-tab-btn.active {
+          background-color: #ffffff !important;
+          color: #0f172a !important;
+          border-color: rgba(0, 0, 0, 0.1) !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+          font-weight: 700 !important;
+        }
+        html.dark .chart-tab-btn {
+          color: #94a3b8 !important;
+          background-color: transparent !important;
+          border-color: transparent !important;
+        }
+        html.dark .chart-tab-btn:hover {
+          color: #ffffff !important;
+          background-color: rgba(255, 255, 255, 0.06) !important;
+        }
+        html.dark .chart-tab-btn.active {
+          background-color: rgba(255, 255, 255, 0.15) !important;
+          color: #ffffff !important;
+          border-color: rgba(255, 255, 255, 0.15) !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+          font-weight: 700 !important;
+        }
+      </style>
+
+      <!-- Clean, Professional Header (Simplified & Lightweight) -->
+      <header class="h-20 border-b border-slate-200 dark:border-white/5 flex items-center justify-between px-4 lg:px-8 bg-white/50 dark:bg-[#08090c]/50 backdrop-blur-md shrink-0 z-50 sticky top-0 relative">
+        <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+          <button id="sidebar-toggle" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg lg:hidden text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors shrink-0">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <a href="/growth/promotions" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 rounded-full text-slate-500 dark:text-slate-400 transition-all shrink-0 shadow-xs" title="Back to All Promotions">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </a>
+
+          <div class="min-w-0">
+            <h2 class="text-lg sm:text-xl font-display font-bold text-slate-900 dark:text-white leading-tight">Promotion Details</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">Performance intelligence &amp; delivery telemetry</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0" title="Toggle theme">
+            <i data-lucide="sun" class="w-5 h-5"></i>
+          </button>
+          <div class="h-8 w-px bg-slate-200 dark:border-white/10 shrink-0 hidden sm:block"></div>
+          <div class="h-10 w-10 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary shrink-0 overflow-hidden">
+            {% if request.user.is_authenticated and request.user.details.first.user_avatar and 'placeholder' not in request.user.details.first.user_avatar.url %}
+              <img src="{{ request.user.details.first.user_avatar.url }}" alt="Avatar" class="w-full h-full object-cover" />
+            {% else %}
+              <span class="text-sm font-mono font-bold">{{ request.user.details.first.first_name|default:'U'|slice:':1'|upper }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Scroll Area -->
+      <div class="flex-1 overflow-y-auto p-4 lg:p-8 relative">
+        <!-- Smooth Loading State Overlay -->
+        <div id="loading-state" class="absolute inset-0 z-20 bg-slate-50/90 dark:bg-[#08090c]/90 backdrop-blur-sm flex items-center justify-center transition-opacity duration-300">
+          <div class="text-center">
+            <i data-lucide="loader-2" class="w-8 h-8 text-primary animate-spin mx-auto mb-3"></i>
+            <p class="text-xs font-mono text-slate-500 dark:text-slate-400">Loading campaign details...</p>
+          </div>
+        </div>
+
+        <!-- Previous Responsive Width (max-w-4xl mx-auto space-y-6) -->
+        <div class="max-w-4xl mx-auto space-y-6 opacity-0 transition-opacity duration-300" id="main-content">
+
+          <!-- Dedicated Campaign Header Card (Moves all details out of the top nav header) -->
+          <div class="glass-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="promo-status" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shrink-0 whitespace-nowrap">ACTIVE</span>
+                <span class="text-slate-300 dark:text-slate-700">&bull;</span>
+                <span id="promo-id-tag" class="font-mono text-xs text-slate-500 dark:text-slate-400">ID: --</span>
+                <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">&bull;</span>
+                <span id="promo-type-tag" class="text-xs font-mono text-slate-500 dark:text-slate-400 capitalize hidden sm:inline">Product Promotion</span>
+              </div>
+
+              <!-- Action Controls -->
+              <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                <button id="btn-pause" class="flex-1 sm:flex-initial px-3.5 py-1.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl border border-slate-200 dark:border-white/10 transition-all flex items-center justify-center gap-1.5">
+                  <i data-lucide="pause" class="w-3.5 h-3.5" id="icon-pause"></i> 
+                  <span id="text-pause">Pause</span>
+                </button>
+
+                <button id="btn-edit" class="flex-1 sm:flex-initial px-3.5 py-1.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl border border-slate-200 dark:border-white/10 transition-all flex items-center justify-center gap-1.5">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> 
+                  <span>Edit</span>
+                </button>
+
+                <button id="btn-revert" onclick="revertCampaign()" class="w-full sm:w-auto px-3.5 py-1.5 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 text-xs font-semibold rounded-xl border border-red-200 dark:border-red-500/20 transition-all flex items-center justify-center gap-1.5">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 
+                  <span>Revert &amp; Refund</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Main Title & Timeline -->
+            <div>
+              <h1 class="text-xl sm:text-2xl font-display font-bold text-slate-900 dark:text-white tracking-tight leading-snug break-words" id="promo-title">
+                Loading Promotion...
+              </h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-2 flex-wrap font-mono" id="promo-subtitle">
+                <span>Created: --</span> &bull; <span>Last synced: --</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Notification / Warning Area -->
+          <div id="status-banner" class="hidden"></div>
+
+          <!-- Top KPI Metrics Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <!-- Card 1: Spend vs Total Budget -->
+            <div class="metric-card p-5 rounded-2xl flex flex-col justify-between shadow-sm">
+              <div>
+                <div class="flex items-center justify-between mb-2 gap-2">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 truncate">Spend / Budget</span>
+                  <span class="text-[10px] font-mono text-slate-400 shrink-0 whitespace-nowrap" id="stat-spend-pct">0.0%</span>
+                </div>
+                <div class="text-2xl font-mono font-bold text-slate-900 dark:text-white tracking-tight" id="stat-spent">--</div>
+                <div class="w-full bg-slate-200 dark:bg-white/10 h-1.5 mt-3 mb-2 rounded-full overflow-hidden">
+                  <div class="bg-primary h-1.5 rounded-full transition-all duration-500" style="width: 0%" id="stat-spent-bar"></div>
+                </div>
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+                <span class="truncate">Budget: <span class="font-semibold text-slate-800 dark:text-slate-200" id="stat-budget-daily">--/day</span></span>
+                <span id="stat-remaining-budget" class="text-emerald-500 font-semibold shrink-0 whitespace-nowrap">Remaining: --</span>
+              </div>
+            </div>
+
+            <!-- Card 2: Views & CTR -->
+            <div class="metric-card p-5 rounded-2xl flex flex-col justify-between shadow-sm">
+              <div>
+                <div class="flex items-center justify-between mb-2 gap-2">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 truncate">Total Reach</span>
+                  <span class="text-[10px] font-mono font-semibold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap" id="stat-ctr-badge">CTR: 0.00%</span>
+                </div>
+                <div class="text-2xl font-mono font-bold text-slate-900 dark:text-white tracking-tight" id="stat-views">0</div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Verified audience reach on Meta networks</p>
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+                <span class="truncate">CTR: <span class="font-bold text-slate-900 dark:text-white" id="stat-ctr">0.00%</span></span>
+                <span class="text-slate-400 shrink-0 whitespace-nowrap" id="stat-target-scope">Targeting: Near Store</span>
+              </div>
+            </div>
+
+            <!-- Card 3: Clicks & CPC -->
+            <div class="metric-card p-5 rounded-2xl flex flex-col justify-between shadow-sm">
+              <div>
+                <div class="flex items-center justify-between mb-2 gap-2">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 truncate">Total Clicks</span>
+                  <span class="text-[10px] font-mono text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap" id="stat-cpc-badge">Cost per click</span>
+                </div>
+                <div class="text-2xl font-mono font-bold text-slate-900 dark:text-white tracking-tight" id="stat-clicks">0</div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Direct storefront traffic visits initiated</p>
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+                <span class="truncate">Avg CPC: <span class="font-bold text-slate-900 dark:text-white" id="stat-cpc">--</span></span>
+                <span class="text-slate-400 shrink-0 whitespace-nowrap">Engagements</span>
+              </div>
+            </div>
+
+            <!-- Card 4: Conversions & Profit Impact -->
+            <div class="metric-card p-5 rounded-2xl flex flex-col justify-between border-emerald-500/20 bg-emerald-500/[0.02] dark:bg-emerald-500/[0.04] shadow-sm">
+              <div>
+                <div class="flex items-center justify-between mb-2 gap-2">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-emerald-500 truncate">Sales &amp; Impact</span>
+                  <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap" id="stat-cpa-badge">Cost per sale</span>
+                </div>
+                <div class="text-2xl font-mono font-bold text-emerald-400 tracking-tight" id="stat-sales">0</div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2"><span id="stat-customers" class="font-bold text-slate-900 dark:text-white">0</span> customers gained directly</p>
+              </div>
+              <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-white/5 flex items-center justify-between gap-2">
+                <span class="truncate">Profit impact: <span class="font-bold text-emerald-400" id="stat-profit">--</span></span>
+                <span class="shrink-0 whitespace-nowrap">CPA: <span id="stat-cpa" class="font-semibold text-slate-800 dark:text-slate-200">--</span></span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Performance Timeline Chart Area (100% Dynamic, Non-Hardcoded) -->
+          <div class="glass-card p-5 sm:p-6 rounded-2xl shadow-sm">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-4 pb-3 border-b border-slate-100 dark:border-white/5">
+              <div>
+                <h2 class="font-mono text-xs uppercase tracking-wider font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <i data-lucide="bar-chart-2" class="w-4 h-4 text-primary"></i> Performance Timeline
+                </h2>
+                <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5" id="chart-date-range">Daily trajectory across campaign duration</p>
+              </div>
+
+              <!-- Metric Tab Toggles -->
+              <div class="flex items-center border border-slate-200 dark:border-white/10 p-1 bg-slate-100 dark:bg-white/5 rounded-xl font-mono text-xs">
+                <button onclick="switchChartMetric('views')" id="tab-views" class="chart-tab-btn active">Views</button>
+                <button onclick="switchChartMetric('clicks')" id="tab-clicks" class="chart-tab-btn">Clicks</button>
+                <button onclick="switchChartMetric('spend')" id="tab-spend" class="chart-tab-btn">Spend</button>
+                <button onclick="switchChartMetric('sales')" id="tab-sales" class="chart-tab-btn">Sales</button>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="h-64 relative w-full">
+              <canvas id="performanceChart"></canvas>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+              <span id="chart-total-summary">Loading verified campaign telemetry...</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block w-2 h-2 rounded-full bg-primary"></span> Live Graph API Telemetry</span>
+            </div>
+          </div>
+
+          <!-- Two-Column Operational Details: Ad Creative Feed Preview vs Technical Meta Specs -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Realistic Feed Ad Preview -->
+            <div class="lg:col-span-6 glass-card p-5 sm:p-6 rounded-2xl space-y-4 shadow-sm">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/5 gap-3">
+                <h3 class="font-mono text-xs uppercase tracking-wider font-bold text-slate-900 dark:text-white flex items-center gap-2 min-w-0">
+                  <i data-lucide="eye" class="w-4 h-4 text-primary shrink-0"></i> 
+                  <span class="truncate">Feed Placement Preview</span>
+                </h3>
+                <span class="font-mono text-[10px] uppercase text-slate-400 tracking-wider shrink-0 whitespace-nowrap">Mobile &amp; Desktop</span>
+              </div>
+
+              <!-- Sponsored Feed Card Frame -->
+              <div class="border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0b0d12] p-4 rounded-2xl max-w-md mx-auto shadow-sm">
+                <!-- Feed Header -->
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-white/10 border border-slate-300 dark:border-white/15 shrink-0 overflow-hidden flex items-center justify-center font-mono font-bold text-primary" id="preview-avatar">
+                    <!-- Dynamic store logo or initial -->
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-bold text-slate-900 dark:text-white truncate" id="preview-store-name">Store Name</span>
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
+                    </div>
+                    <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <span>Sponsored</span> &bull; <i data-lucide="globe" class="w-2.5 h-2.5 inline"></i>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Feed Primary Text / Message -->
+                <p class="text-xs text-slate-800 dark:text-slate-200 mb-3 leading-relaxed break-words" id="preview-message">
+                  Loading message...
+                </p>
+
+                <!-- Media Container (Rounded Aspect Frame) -->
+                <div id="preview-media-container" class="w-full aspect-video sm:aspect-square bg-slate-200 dark:bg-[#151922] border border-slate-300 dark:border-white/10 rounded-xl overflow-hidden flex items-center justify-center relative mb-3">
+                  <i data-lucide="image" class="w-8 h-8 text-slate-400"></i>
+                </div>
+
+                <!-- Action Footer & Link -->
+                <div class="border border-slate-200 dark:border-white/10 bg-white dark:bg-[#12151d] p-3 rounded-xl flex items-center justify-between gap-3 shadow-xs">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 truncate" id="preview-domain">flezpay.com</div>
+                    <div class="text-xs font-bold text-slate-900 dark:text-white truncate" id="preview-headline">Product Headline</div>
+                  </div>
+                  <button id="preview-cta" class="px-3.5 py-1.5 bg-primary text-black font-mono text-[11px] font-bold uppercase tracking-wider rounded-lg hover:bg-primary/90 transition-colors shrink-0">
+                    Learn More
+                  </button>
+                </div>
+              </div>
+
+              <!-- Product Relationship Quick Card -->
+              <div id="product-link-panel" class="hidden pt-3 border-t border-slate-100 dark:border-white/5">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-slate-500 block mb-2">Associated Catalogue Item</span>
+                <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl">
+                  <div class="w-12 h-12 bg-slate-200 dark:bg-white/10 rounded-lg shrink-0 overflow-hidden border border-slate-200 dark:border-white/10 flex items-center justify-center" id="prod-thumb">
+                    <i data-lucide="package" class="w-5 h-5 text-slate-400"></i>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate" id="prod-name">--</p>
+                    <p class="text-[11px] font-mono text-emerald-500 font-semibold" id="prod-price">--</p>
+                  </div>
+                  <a id="prod-view-link" href="#" class="px-2.5 py-1 text-[11px] font-mono border border-slate-300 dark:border-white/20 hover:border-slate-500 rounded-lg text-slate-700 dark:text-slate-300 transition-colors">
+                    View
+                  </a>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Column: Meta Technical Specs & Delivery Breakdown -->
+            <div class="lg:col-span-6 space-y-6">
+              
+              <!-- Card: Meta Graph Identifiers & Setup -->
+              <div class="glass-card p-5 sm:p-6 rounded-2xl space-y-4 shadow-sm">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/5 gap-3">
+                  <h3 class="font-mono text-xs uppercase tracking-wider font-bold text-slate-900 dark:text-white flex items-center gap-2 min-w-0">
+                    <i data-lucide="sliders" class="w-4 h-4 text-primary shrink-0"></i> 
+                    <span class="truncate">Technical Ad Specifications</span>
+                  </h3>
+                  <span id="meta-engine-pill" class="font-mono text-[10px] uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">Live Meta Engine</span>
+                </div>
+
+                <div class="space-y-3 font-mono text-xs">
+                  <!-- Campaign ID -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Meta Campaign ID</span>
+                    <span class="font-semibold text-slate-900 dark:text-white select-all" id="meta-camp-id">--</span>
+                  </div>
+
+                  <!-- AdSet ID -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Meta AdSet ID</span>
+                    <span class="font-semibold text-slate-900 dark:text-white select-all" id="meta-adset-id">--</span>
+                  </div>
+
+                  <!-- Ad ID -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Meta Ad ID</span>
+                    <span class="font-semibold text-slate-900 dark:text-white select-all" id="meta-ad-id">--</span>
+                  </div>
+
+                  <!-- Objective -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Optimization Goal</span>
+                    <span class="text-slate-900 dark:text-white" id="meta-objective">Reach &amp; Awareness</span>
+                  </div>
+
+                  <!-- Promotion Type & Action -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Campaign Type</span>
+                    <span class="text-slate-900 dark:text-white capitalize" id="meta-promo-type">--</span>
+                  </div>
+
+                  <!-- Budget (Amount / Days) -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5 gap-2">
+                    <span class="text-slate-500 shrink-0">Budget (Amount/Days)</span>
+                    <span class="font-semibold text-slate-900 dark:text-white text-right" id="meta-budget">--</span>
+                  </div>
+
+                  <!-- Duration & Date bounds -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Schedule Duration</span>
+                    <span class="text-slate-900 dark:text-white" id="meta-duration">-- days</span>
+                  </div>
+
+                  <!-- Audience Targeting -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Audience Scope</span>
+                    <span class="text-slate-900 dark:text-white capitalize" id="meta-audience-type">Near Store</span>
+                  </div>
+
+                  <!-- Age Range -->
+                  <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500">Age Brackets</span>
+                    <span class="text-slate-900 dark:text-white" id="meta-age-range">18 – 65 years</span>
+                  </div>
+
+                  <!-- Custom Geo / Interests -->
+                  <div class="py-1.5 border-b border-slate-100 dark:border-white/5">
+                    <span class="text-slate-500 block mb-1">Target Locations / Geo</span>
+                    <span class="text-slate-900 dark:text-white font-sans text-xs break-words" id="meta-locations">Local vicinity (10-mile radius)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Revert / Financial Protection Assurance Card -->
+              <div id="financial-protection-card" class="glass-card p-5 sm:p-6 rounded-2xl border-l-4 border-l-primary space-y-2 bg-slate-50/50 dark:bg-white/[0.02] shadow-sm">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
+                  <h4 class="font-mono text-xs uppercase tracking-wider font-bold text-slate-900 dark:text-white">FlezPay Ad Credit Refund Protection</h4>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  If you choose to revert this campaign at any time, delivery will immediately be deleted on Meta, and all remaining unspent budget (<span class="font-mono font-bold text-emerald-500" id="stat-refundable-hint">--</span>) will automatically be transferred directly into your <strong class="text-slate-900 dark:text-white">Store Ad Credit</strong> account for future campaigns.
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Native Confirmation Modal for Revert -->
+      <div id="revert-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-[#12151d] border border-slate-200 dark:border-white/15 p-6 rounded-2xl max-w-md w-full shadow-2xl space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/40 text-red-600 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white font-mono uppercase tracking-tight">Revert Promotion?</h3>
+              <p id="revert-modal-desc" class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                This will immediately delete the campaign on Meta via Graph API. All remaining unspent money initially debited for this ad will be transferred back to your <strong class="text-slate-900 dark:text-white font-mono">Store Ad Credit</strong> balance.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-3 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl font-mono text-xs space-y-1.5">
+            <div class="flex justify-between text-slate-500">
+              <span>Total Initial Allocation:</span>
+              <span id="revert-total-alloc" class="font-bold text-slate-900 dark:text-white">--</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>Spent on Meta:</span>
+              <span id="revert-spent" class="font-bold text-slate-900 dark:text-white">--</span>
+            </div>
+            <div class="flex justify-between pt-1 border-t border-slate-200 dark:border-white/10 text-emerald-500 font-bold">
+              <span>Refund to Ad Credit:</span>
+              <span id="revert-refund-amount">--</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button onclick="closeRevertModal()" class="px-4 py-2 border border-slate-300 dark:border-white/15 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl font-mono text-xs uppercase font-semibold transition-colors">
+              Cancel
+            </button>
+            <button id="btn-confirm-revert" onclick="executeRevert()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-mono text-xs uppercase font-bold transition-colors shadow-sm">
+              Confirm Revert &amp; Refund
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Self-Contained Script INSIDE #swup for Guaranteed Swup Execution -->
+      <script>
+        (function() {
+          window.currentPromotionData = null;
+          window.activeChartMetric = 'views';
+          window.performanceChartInstance = null;
+          window.activeCurrency = 'NGN';
+
+          function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+              const cookies = document.cookie.split(';');
+              for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                  cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                  break;
+                }
+              }
+            }
+            return cookieValue;
+          }
+
+          function getCurrencySymbol(curr) {
+            if (window.STORE_CURRENCY_SYMBOL) return window.STORE_CURRENCY_SYMBOL;
+            const map = { NGN: '₦', USD: '$', EUR: '€', GBP: '£', GHS: 'GH₵', KES: 'KSh', CAD: 'CA$', AUD: 'A$', ZAR: 'R' };
+            return map[curr] || curr || '₦';
+          }
+
+          window.initGrowthDetails = function() {
+            if (typeof SidebarComponent !== 'undefined') {
+              const sidebarContainer = document.getElementById('sidebar-container');
+              if (sidebarContainer) {
+                if (!sidebarContainer.children.length) SidebarComponent.render();
+                else SidebarComponent.initActiveLink();
+              }
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            const promoId = window.location.pathname.split('/').filter(Boolean).pop();
+            if (!promoId || promoId === 'details') return;
+
+            loadPromotionDetail(promoId);
+          };
+
+          let isFetchingPromotion = false;
+          function loadPromotionDetail(id) {
+            if (isFetchingPromotion) return;
+            isFetchingPromotion = true;
+
+            fetch(`/api/growth/promotions/${id}`)
+              .then(res => res.json())
+              .then(data => {
+                isFetchingPromotion = false;
+                if (data.success && data.promotion) {
+                  window.currentPromotionData = data.promotion;
+                  window.activeCurrency = data.currency || 'NGN';
+                  renderPromotion(data.promotion, window.activeCurrency);
+                } else {
+                  const titleEl = document.getElementById('promo-title');
+                  if (titleEl) titleEl.innerText = 'Promotion Not Found';
+                  const subtitleEl = document.getElementById('promo-subtitle');
+                  if (subtitleEl) subtitleEl.innerText = data.error || 'The requested campaign could not be located.';
+                  
+                  const loader = document.getElementById('loading-state');
+                  if (loader) loader.classList.add('hidden');
+                  const mainContent = document.getElementById('main-content');
+                  if (mainContent) mainContent.classList.remove('opacity-0');
+                }
+              })
+              .catch(err => {
+                isFetchingPromotion = false;
+                console.error(err);
+                const titleEl = document.getElementById('promo-title');
+                if (titleEl) titleEl.innerText = 'Error Loading Details';
+                const loader = document.getElementById('loading-state');
+                if (loader) loader.classList.add('hidden');
+                const mainContent = document.getElementById('main-content');
+                if (mainContent) mainContent.classList.remove('opacity-0');
+              });
+          }
+
+          function renderPromotion(promo, currency) {
+            const sym = getCurrencySymbol(currency);
+
+            // Campaign Header Card
+            const titleEl = document.getElementById('promo-title');
+            if (titleEl) titleEl.innerText = promo.title || 'Untitled Campaign';
+            const idTagEl = document.getElementById('promo-id-tag');
+            if (idTagEl) idTagEl.innerText = `ID: ${promo.id.slice(0, 8)}`;
+            const typeTagEl = document.getElementById('promo-type-tag');
+            if (typeTagEl) typeTagEl.innerText = `${promo.promote_type || 'Product'} Promotion`;
+            const subtitleEl = document.getElementById('promo-subtitle');
+            if (subtitleEl) subtitleEl.innerHTML = `<span>Created: ${promo.created_at}</span> &bull; <span>Last synced: ${promo.updated_at}</span>`;
+
+            // Status Badge
+            const statusEl = document.getElementById('promo-status');
+            if (statusEl) {
+              statusEl.innerText = (promo.status || 'ACTIVE').toUpperCase();
+              if (promo.status === 'active') {
+                statusEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shrink-0 whitespace-nowrap';
+              } else if (promo.status === 'paused') {
+                statusEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-amber-500/40 bg-amber-500/10 text-amber-400 shrink-0 whitespace-nowrap';
+              } else {
+                statusEl.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border border-slate-400/40 bg-slate-500/10 text-slate-300 shrink-0 whitespace-nowrap';
+              }
+            }
+
+            // Meta Engine Delivery Badge
+            const enginePill = document.getElementById('meta-engine-pill');
+            if (enginePill) {
+              if (promo.status === 'active') {
+                enginePill.innerText = 'Live Meta Engine';
+                enginePill.className = 'font-mono text-[10px] uppercase text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap';
+              } else if (promo.status === 'paused') {
+                enginePill.innerText = 'Meta Engine Paused';
+                enginePill.className = 'font-mono text-[10px] uppercase text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap';
+              } else {
+                enginePill.innerText = promo.fb_campaign_id ? 'Meta Engine Standby' : 'Local Draft Mode';
+                enginePill.className = 'font-mono text-[10px] uppercase text-slate-400 bg-slate-500/10 border border-slate-400/20 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap';
+              }
+            }
+
+            // Update Pause / Resume Button
+            const textPause = document.getElementById('text-pause');
+            const iconPause = document.getElementById('icon-pause');
+            if (textPause && iconPause) {
+              if (promo.status === 'paused') {
+                textPause.innerText = 'Resume';
+                iconPause.setAttribute('data-lucide', 'play');
+              } else {
+                textPause.innerText = 'Pause';
+                iconPause.setAttribute('data-lucide', 'pause');
+              }
+            }
+
+            // Pause button click
+            const btnPause = document.getElementById('btn-pause');
+            if (btnPause) {
+              btnPause.onclick = () => toggleCampaignPause(promo);
+            }
+
+            // Edit button click
+            const btnEdit = document.getElementById('btn-edit');
+            if (btnEdit) {
+              btnEdit.onclick = () => {
+                const editUrl = `/growth/promotions/edit/${promo.id}`;
+                if (window.flezSwup) window.flezSwup.navigate(editUrl);
+                else window.location.href = editUrl;
+              };
+            }
+
+            // Numeric Calculations
+            const spent = parseFloat(promo.amount_spent || 0);
+            const dailyBudget = parseFloat(promo.budget_per_day || 0);
+            const duration = parseInt(promo.duration_days || 7);
+            const isExternal = !!promo.is_external;
+            const totalBudget = isExternal ? 0 : (promo.total_budget !== undefined ? parseFloat(promo.total_budget) : (dailyBudget * duration));
+            const remainingBudget = isExternal ? 0 : (promo.remaining_budget !== undefined ? parseFloat(promo.remaining_budget) : Math.max(0, totalBudget - spent));
+            const spendPct = totalBudget > 0 ? Math.min(100, (spent / totalBudget) * 100) : 0;
+
+            // Card 1: Budget & Spend
+            const statSpent = document.getElementById('stat-spent');
+            if (statSpent) statSpent.innerText = `${sym}${spent.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            const statSpendPct = document.getElementById('stat-spend-pct');
+            if (statSpendPct) statSpendPct.innerText = `${spendPct.toFixed(1)}%`;
+            const statSpentBar = document.getElementById('stat-spent-bar');
+            if (statSpentBar) statSpentBar.style.width = `${spendPct}%`;
+            const statBudgetDaily = document.getElementById('stat-budget-daily');
+            if (statBudgetDaily) statBudgetDaily.innerText = isExternal ? 'Meta Ad Account Budget' : `${sym}${dailyBudget.toLocaleString(undefined, {minimumFractionDigits: 2})}/day (${duration}d)`;
+            const statRemainingBudget = document.getElementById('stat-remaining-budget');
+            if (statRemainingBudget) statRemainingBudget.innerText = isExternal ? 'External Meta Ad' : `Remaining: ${sym}${remainingBudget.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            const statRefundableHint = document.getElementById('stat-refundable-hint');
+            if (statRefundableHint) statRefundableHint.innerText = `${sym}${remainingBudget.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+
+            const protectionCard = document.getElementById('financial-protection-card');
+            if (protectionCard) {
+              if (isExternal) {
+                protectionCard.className = 'glass-card p-5 sm:p-6 rounded-2xl border-l-4 border-l-sky-500 space-y-2 bg-slate-50/50 dark:bg-white/[0.02] shadow-sm';
+                protectionCard.innerHTML = `
+                  <div class="flex items-center gap-2 text-sky-500">
+                    <i data-lucide="globe" class="w-4 h-4"></i>
+                    <h4 class="font-mono text-xs uppercase tracking-wider font-bold">External Meta Campaign</h4>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    This campaign was imported from Meta Ads Manager. If you revert or delete this campaign, delivery will be permanently deleted remotely on Meta. Because this campaign was not funded through FlezPay, no refund is issued.
+                  </p>
+                `;
+              } else {
+                protectionCard.className = 'glass-card p-5 sm:p-6 rounded-2xl border-l-4 border-l-primary space-y-2 bg-slate-50/50 dark:bg-white/[0.02] shadow-sm';
+                protectionCard.innerHTML = `
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-primary"></i>
+                    <h4 class="font-mono text-xs uppercase tracking-wider font-bold text-slate-900 dark:text-white">FlezPay Ad Credit Refund Protection</h4>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    If you choose to revert this campaign at any time, delivery will immediately be deleted on Meta, and all remaining unspent budget (<span class="font-mono font-bold text-emerald-500">${sym}${remainingBudget.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>) will automatically be transferred directly into your <strong class="text-slate-900 dark:text-white">Store Ad Credit</strong> account for future campaigns.
+                  </p>
+                `;
+              }
+              if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            // Card 2: Views & CTR
+            const views = parseInt(promo.views || 0);
+            const clicks = parseInt(promo.clicks || 0);
+            const ctr = promo.ctr !== undefined ? promo.ctr : (views > 0 ? ((clicks / views) * 100).toFixed(2) : '0.00');
+            const statViews = document.getElementById('stat-views');
+            if (statViews) statViews.innerText = views.toLocaleString();
+            const statCtr = document.getElementById('stat-ctr');
+            if (statCtr) statCtr.innerText = `${ctr}%`;
+            const statCtrBadge = document.getElementById('stat-ctr-badge');
+            if (statCtrBadge) statCtrBadge.innerText = `CTR: ${ctr}%`;
+            
+            const audienceScope = (promo.audience_type || 'near').replace(/_/g, ' ');
+            const statTargetScope = document.getElementById('stat-target-scope');
+            if (statTargetScope) statTargetScope.innerText = `Targeting: ${audienceScope}`;
+
+            // Card 3: Clicks & CPC
+            const cpc = promo.cpc !== undefined ? promo.cpc : (clicks > 0 ? (spent / clicks).toFixed(2) : '0.00');
+            const statClicks = document.getElementById('stat-clicks');
+            if (statClicks) statClicks.innerText = clicks.toLocaleString();
+            const statCpc = document.getElementById('stat-cpc');
+            if (statCpc) statCpc.innerText = `${sym}${parseFloat(cpc).toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+
+            // Card 4: Sales & Profit Impact
+            const sales = parseInt(promo.sales_generated || 0);
+            const customers = parseInt(promo.customers_gained || 0);
+            const cpa = promo.cpa !== undefined ? promo.cpa : (sales > 0 ? (spent / sales).toFixed(2) : '0.00');
+            const profitImpact = parseFloat(promo.profit_impact || 0);
+            const statSales = document.getElementById('stat-sales');
+            if (statSales) statSales.innerText = sales.toLocaleString();
+            const statCustomers = document.getElementById('stat-customers');
+            if (statCustomers) statCustomers.innerText = customers.toLocaleString();
+            const statCpa = document.getElementById('stat-cpa');
+            if (statCpa) statCpa.innerText = `${sym}${parseFloat(cpa).toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            const statProfit = document.getElementById('stat-profit');
+            if (statProfit) statProfit.innerText = `${sym}${profitImpact.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+
+            // Feed Placement Preview
+            const pageName = promo.page_name || (promo.store && promo.store.name) || 'Store';
+            const previewStoreName = document.getElementById('preview-store-name');
+            if (previewStoreName) previewStoreName.innerText = pageName;
+            
+            const avatarEl = document.getElementById('preview-avatar');
+            const pageLogo = promo.page_logo || (promo.store && promo.store.logo);
+            if (avatarEl) {
+              const initials = (pageName || 'FP').trim().slice(0, 2).toUpperCase();
+              if (pageLogo) {
+                avatarEl.innerHTML = `<img src="${pageLogo}" class="w-full h-full object-cover rounded-full" alt="${pageName}" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'text-xs font-mono font-bold text-primary\\'>${initials}</span>';">`;
+              } else {
+                avatarEl.innerHTML = `<span class="text-xs font-mono font-bold text-primary">${initials}</span>`;
+              }
+            }
+
+            const previewMsg = document.getElementById('preview-message');
+            if (previewMsg) previewMsg.innerText = promo.message || promo.title || 'No message configured.';
+            const previewHeadline = document.getElementById('preview-headline');
+            if (previewHeadline) previewHeadline.innerText = promo.title;
+            
+            const domainUrl = (promo.store && promo.store.url) ? promo.store.url.replace(/^https?:\/\//, '') : 'flezpay.com';
+            const previewDomain = document.getElementById('preview-domain');
+            if (previewDomain) previewDomain.innerText = domainUrl;
+
+            // Feed CTA
+            const ctaMap = { buy: 'Shop Now', visit: 'Visit Store', message: 'Message Us', call: 'Call Now', learn: 'Learn More' };
+            const previewCta = document.getElementById('preview-cta');
+            if (previewCta) previewCta.innerText = ctaMap[promo.action_type] || 'Learn More';
+
+            // Feed Media
+            const mediaContainer = document.getElementById('preview-media-container');
+            if (mediaContainer) {
+              if (promo.cover_image) {
+                if (promo.cover_image.match(/\.(mp4|webm|ogg|mov)(\?|#|$)/i)) {
+                  mediaContainer.innerHTML = `<video src="${promo.cover_image}" class="w-full h-full object-cover rounded-xl" controls playsinline></video>`;
+                } else {
+                  mediaContainer.innerHTML = `<img src="${promo.cover_image}" alt="Creative" class="w-full h-full object-cover rounded-xl">`;
+                }
+              } else {
+                mediaContainer.innerHTML = `<div class="p-6 text-center text-slate-400 font-mono text-xs"><i data-lucide="image" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>No Creative Media Attached</div>`;
+              }
+            }
+
+            // Product relationship card
+            const prodPanel = document.getElementById('product-link-panel');
+            if (prodPanel) {
+              if (promo.product && promo.product.name) {
+                prodPanel.classList.remove('hidden');
+                const prodName = document.getElementById('prod-name');
+                if (prodName) prodName.innerText = promo.product.name;
+                const prodPrice = document.getElementById('prod-price');
+                if (prodPrice) prodPrice.innerText = `${sym}${parseFloat(promo.product.price || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+                const prodThumb = document.getElementById('prod-thumb');
+                if (prodThumb && promo.product.image) {
+                  prodThumb.innerHTML = `<img src="${promo.product.image}" class="w-full h-full object-cover rounded-lg">`;
+                }
+                const prodLink = document.getElementById('prod-view-link');
+                if (prodLink) prodLink.href = `/products?search=${encodeURIComponent(promo.product.name)}`;
+              } else {
+                prodPanel.classList.add('hidden');
+              }
+            }
+
+            // Technical Meta Specifications
+            const metaCampId = document.getElementById('meta-camp-id');
+            if (metaCampId) metaCampId.innerText = promo.fb_campaign_id || 'Not Assigned';
+            const metaAdsetId = document.getElementById('meta-adset-id');
+            if (metaAdsetId) metaAdsetId.innerText = promo.fb_adset_id || 'Not Assigned';
+            const metaAdId = document.getElementById('meta-ad-id');
+            if (metaAdId) metaAdId.innerText = promo.fb_ad_id || 'Not Assigned';
+            const metaObj = document.getElementById('meta-objective');
+            if (metaObj) metaObj.innerText = promo.action_type === 'buy' ? 'Catalog Conversions (Sales)' : (promo.action_type === 'visit' ? 'Traffic / Store Visits' : 'Brand Reach & Awareness');
+            const metaType = document.getElementById('meta-promo-type');
+            if (metaType) metaType.innerText = `${promo.promote_type || 'Product'} Promotion`;
+            const metaBudget = document.getElementById('meta-budget');
+            if (metaBudget) metaBudget.innerText = `${sym}${dailyBudget.toLocaleString(undefined, {minimumFractionDigits: 2})}/day (${duration} days)`;
+            const metaDur = document.getElementById('meta-duration');
+            if (metaDur) metaDur.innerText = `${duration} Days (Ends approx. ${(new Date(Date.now() + duration * 86400000)).toLocaleDateString()})`;
+            const metaAud = document.getElementById('meta-audience-type');
+            if (metaAud) metaAud.innerText = audienceScope;
+            
+            const minAge = promo.custom_age_min || 18;
+            const maxAge = promo.custom_age_max || 65;
+            const metaAge = document.getElementById('meta-age-range');
+            if (metaAge) metaAge.innerText = `${minAge} – ${maxAge} years`;
+            const metaLoc = document.getElementById('meta-locations');
+            if (metaLoc) metaLoc.innerText = promo.custom_locations || 'Local target area (10-mile radius around store location)';
+
+            // Sync chart metric tabs
+            const currentMetric = window.activeChartMetric || 'views';
+            ['views', 'clicks', 'spend', 'sales'].forEach(m => {
+              const tab = document.getElementById(`tab-${m}`);
+              if (tab) {
+                if (m === currentMetric) tab.classList.add('active');
+                else tab.classList.remove('active');
+              }
+            });
+
+            // Chart Dynamic Date Range
+            const chartDateRange = document.getElementById('chart-date-range');
+            if (chartDateRange && promo.insights_series && promo.insights_series.length > 0) {
+              const firstDay = promo.insights_series[0].label;
+              const lastDay = promo.insights_series[promo.insights_series.length - 1].label;
+              chartDateRange.innerText = `${firstDay} – ${lastDay} (${promo.insights_series.length}-Day Performance Trajectory)`;
+            }
+
+            // Render Dynamic Performance Chart
+            renderChart(promo.insights_series || [], sym);
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            // Reveal content & hide loading state smoothly
+            const loader = document.getElementById('loading-state');
+            if (loader) loader.classList.add('hidden');
+            const mainContent = document.getElementById('main-content');
+            if (mainContent) mainContent.classList.remove('opacity-0');
+          }
+
+          function renderChart(series, currencySym) {
+            let canvas = document.getElementById('performanceChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+
+            // 1. Destroy via Chart.js global registry
+            try {
+              const existingChart = Chart.getChart(canvas) || Chart.getChart('performanceChart');
+              if (existingChart) {
+                existingChart.destroy();
+              }
+            } catch (err) {}
+
+            // 2. Destroy via window reference
+            if (window.performanceChartInstance) {
+              try {
+                window.performanceChartInstance.destroy();
+              } catch (e) {}
+              window.performanceChartInstance = null;
+            }
+
+            // 3. Swap in a fresh canvas element to guarantee zero ID/context collisions in Chart.js
+            if (canvas.parentNode) {
+              const freshCanvas = document.createElement('canvas');
+              freshCanvas.id = 'performanceChart';
+              canvas.parentNode.replaceChild(freshCanvas, canvas);
+              canvas = freshCanvas;
+            }
+
+            if (!series || series.length === 0) {
+              series = [{ label: 'Today', spend: 0, views: 0, clicks: 0, sales: 0 }];
+            }
+
+            const labels = series.map(s => s.label);
+            let metricData = [];
+            let datasetLabel = '';
+            const isDark = document.documentElement.classList.contains("dark");
+            let colorPrimary = isDark ? '#cfff45' : '#29594b';
+            let colorBg = isDark ? 'rgba(207, 255, 69, 0.12)' : 'rgba(41, 89, 75, 0.12)';
+
+            if (window.activeChartMetric === 'views') {
+              metricData = series.map(s => s.views);
+              datasetLabel = 'Views (Impressions)';
+              colorPrimary = '#10b981';
+              colorBg = 'rgba(16, 185, 129, 0.1)';
+            } else if (window.activeChartMetric === 'clicks') {
+              metricData = series.map(s => s.clicks);
+              datasetLabel = 'Store Clicks';
+              colorPrimary = '#3b82f6';
+              colorBg = 'rgba(59, 130, 246, 0.1)';
+            } else if (window.activeChartMetric === 'spend') {
+              metricData = series.map(s => s.spend);
+              datasetLabel = `Spend (${currencySym})`;
+              colorPrimary = '#f59e0b';
+              colorBg = 'rgba(245, 158, 11, 0.1)';
+            } else if (window.activeChartMetric === 'sales') {
+              metricData = series.map(s => s.sales);
+              datasetLabel = 'Sales Count';
+              colorPrimary = '#ec4899';
+              colorBg = 'rgba(236, 72, 153, 0.1)';
+            }
+
+            const totalValue = metricData.reduce((a, b) => a + b, 0);
+            const totalSummary = document.getElementById('chart-total-summary');
+            if (totalSummary) {
+              totalSummary.innerText = `Total accumulated ${datasetLabel.toLowerCase()}: ${window.activeChartMetric === 'spend' ? currencySym + totalValue.toLocaleString() : totalValue.toLocaleString()}`;
+            }
+
+            const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+            const textColor = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(0, 0, 0, 0.5)';
+
+            const ctx = canvas.getContext('2d');
+            window.performanceChartInstance = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: datasetLabel,
+                  data: metricData,
+                  borderColor: colorPrimary,
+                  backgroundColor: colorBg,
+                  borderWidth: 2.5,
+                  fill: true,
+                  tension: 0.25,
+                  pointRadius: 4,
+                  pointBackgroundColor: colorPrimary,
+                  pointBorderColor: isDark ? '#0e1117' : '#ffffff',
+                  pointBorderWidth: 2,
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300 },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    backgroundColor: isDark ? '#161922' : '#ffffff',
+                    titleColor: isDark ? '#ffffff' : '#000000',
+                    bodyColor: isDark ? '#d1d5db' : '#374151',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.1)',
+                    borderWidth: 1,
+                    padding: 10,
+                    displayColors: false,
+                    cornerRadius: 8,
+                    callbacks: {
+                      label: (context) => `${context.dataset.label}: ${context.parsed.y}`
+                    }
+                  }
+                },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    grid: { color: gridColor },
+                    ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 10 } }
+                  },
+                  x: {
+                    grid: { display: false },
+                    ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 10 } }
+                  }
+                }
+              }
+            });
+          }
+
+          window.switchChartMetric = function(metric) {
+            window.activeChartMetric = metric;
+            ['views', 'clicks', 'spend', 'sales'].forEach(m => {
+              const tab = document.getElementById(`tab-${m}`);
+              if (tab) {
+                if (m === metric) {
+                  tab.classList.add('active');
+                } else {
+                  tab.classList.remove('active');
+                }
+              }
+            });
+
+            if (window.currentPromotionData) {
+              const sym = getCurrencySymbol(window.activeCurrency);
+              renderChart(window.currentPromotionData.insights_series || [], sym);
+            }
+          };
+
+          window.toggleCampaignPause = function(promo) {
+            const newStatus = promo.status === 'paused' ? 'active' : 'paused';
+            const btn = document.getElementById('btn-pause');
+            const textPause = document.getElementById('text-pause');
+            if (btn) btn.disabled = true;
+            if (textPause) textPause.innerText = newStatus === 'active' ? 'Resuming...' : 'Pausing...';
+
+            fetch(`/api/growth/promotions/${promo.id}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken') || '',
+              },
+              body: JSON.stringify({ status: newStatus })
+            })
+            .then(async res => {
+              let d;
+              try {
+                d = await res.json();
+              } catch (err) {
+                d = { success: false, error: `Server error (${res.status})` };
+              }
+              if (btn) btn.disabled = false;
+              if (res.ok && d.success) {
+                loadPromotionDetail(promo.id);
+              } else {
+                if (textPause) textPause.innerText = promo.status === 'paused' ? 'Resume' : 'Pause';
+                if (typeof Swal !== 'undefined') {
+                  Swal.fire({
+                    title: 'Status Update Failed',
+                    html: d.error || 'Failed to update campaign status on Meta.',
+                    icon: 'error',
+                    confirmButtonColor: '#10b981',
+                    customClass: { popup: 'rounded-2xl' }
+                  });
+                } else {
+                  alert(d.error || 'Failed to update campaign status on Meta');
+                }
+              }
+            })
+            .catch(e => {
+              console.error(e);
+              if (btn) btn.disabled = false;
+              if (textPause) textPause.innerText = promo.status === 'paused' ? 'Resume' : 'Pause';
+              alert('Network error communicating with server.');
+            });
+          };
+
+          window.revertCampaign = function() {
+            if (!window.currentPromotionData) return;
+            const promo = window.currentPromotionData;
+            const sym = getCurrencySymbol(window.activeCurrency);
+            const spent = parseFloat(promo.amount_spent || 0);
+            const isExternal = !!promo.is_external;
+            const debitedVal = parseFloat(promo.amount_debited || 0);
+            const totalBudget = isExternal ? 0 : (debitedVal > 0 ? debitedVal : parseFloat(promo.total_budget || 0));
+            const remainingRefund = isExternal ? 0 : parseFloat(promo.remaining_budget || 0);
+
+            const descEl = document.getElementById('revert-modal-desc');
+            const totalAllocEl = document.getElementById('revert-total-alloc');
+            const spentEl = document.getElementById('revert-spent');
+            const refundEl = document.getElementById('revert-refund-amount');
+            const btnConfirm = document.getElementById('btn-confirm-revert');
+
+            if (isExternal) {
+              if (descEl) descEl.innerHTML = 'This external campaign was imported from Meta Ads Manager. Reverting will <strong>delete it remotely on Meta</strong> and remove it from FlezPay. <span class="text-amber-500 font-bold">No refund will be issued</span> since funds were not debited through FlezPay.';
+              if (totalAllocEl) totalAllocEl.innerText = 'External Meta Ad';
+              if (spentEl) spentEl.innerText = `${sym}${spent.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+              if (refundEl) refundEl.innerText = `${sym}0.00 (External Ad)`;
+              if (btnConfirm) btnConfirm.innerText = 'Confirm & Delete on Meta';
+            } else {
+              if (descEl) descEl.innerHTML = 'This will immediately delete the campaign on Meta via Graph API. All remaining unspent money initially debited for this ad will be transferred back to your <strong class="text-slate-900 dark:text-white font-mono">Store Ad Credit</strong> balance.';
+              if (totalAllocEl) totalAllocEl.innerText = `${sym}${totalBudget.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+              if (spentEl) spentEl.innerText = `${sym}${spent.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+              if (refundEl) refundEl.innerText = `${sym}${remainingRefund.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+              if (btnConfirm) btnConfirm.innerText = 'Confirm Revert & Refund';
+            }
+
+            const modal = document.getElementById('revert-modal');
+            if (modal) modal.classList.remove('hidden');
+          };
+
+          window.closeRevertModal = function() {
+            const modal = document.getElementById('revert-modal');
+            if (modal) modal.classList.add('hidden');
+          };
+
+          window.executeRevert = function() {
+            if (!window.currentPromotionData) return;
+            const btn = document.getElementById('btn-confirm-revert');
+            if (btn) {
+              btn.disabled = true;
+              btn.innerText = 'Processing Refund...';
+            }
+
+            fetch(`/api/growth/promotions/${window.currentPromotionData.id}/revert`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken') || '',
+              }
+            })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                if (typeof Swal !== 'undefined') {
+                  Swal.fire({
+                    title: 'Campaign Reverted',
+                    text: data.message || 'Campaign stopped and remaining funds credited to Ad Credit.',
+                    icon: 'success',
+                    confirmButtonColor: '#10b981',
+                    customClass: { popup: 'rounded-2xl' }
+                  }).then(() => {
+                    if (window.flezSwup) window.flezSwup.navigate('/growth/promotions');
+                    else window.location.href = '/growth/promotions';
+                  });
+                } else {
+                  alert(data.message || 'Campaign reverted and remaining funds transferred to Ad Credit.');
+                  if (window.flezSwup) window.flezSwup.navigate('/growth/promotions');
+                  else window.location.href = '/growth/promotions';
+                }
+              } else {
+                if (btn) {
+                  btn.disabled = false;
+                  btn.innerText = 'Confirm Revert & Refund';
+                }
+                alert(data.error || 'Failed to revert campaign');
+              }
+            })
+            .catch(err => {
+              console.error(err);
+              if (btn) {
+                btn.disabled = false;
+                btn.innerText = 'Confirm Revert & Refund';
+              }
+              alert('Network communication error.');
+            });
+          };
+
+          // Debounced redraw chart on dark/light theme switch
+          let themeChangeTimeout = null;
+          const observer = new MutationObserver(() => {
+            clearTimeout(themeChangeTimeout);
+            themeChangeTimeout = setTimeout(() => {
+              if (window.currentPromotionData) {
+                const sym = getCurrencySymbol(window.activeCurrency);
+                renderChart(window.currentPromotionData.insights_series || [], sym);
+              }
+            }, 100);
+          });
+          observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+          // Immediate Execution
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', window.initGrowthDetails);
+          } else {
+            window.initGrowthDetails();
+          }
+
+          // Register with Swup hook if present
+          if (window.flezSwup && window.flezSwup.hooks) {
+            window.flezSwup.hooks.on('page:view', () => {
+              if (window.location.pathname.includes('/growth/promotions/details/')) {
+                window.initGrowthDetails();
+              }
+            });
+          }
+        })();
+      </script>
+    </main>
+  </div>
+
+  {% include "partials/scripts.html" %}
+</body>
+</html>

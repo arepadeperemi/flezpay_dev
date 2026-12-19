@@ -1,0 +1,9 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="rich_text" class="py-10 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-2xl mx-auto prose prose-slate dark:prose-invert prose-sm sm:prose-base">
+        <h2 data-field="heading" class="font-display font-black text-slate-900 dark:text-white">{{ sec.settings.heading|default:'Our Promise to You' }}</h2>
+        <div data-field="body" class="text-slate-600 dark:text-slate-300 leading-relaxed">{{ sec.settings.body|default:'We are committed to providing you the best shopping experience possible — from product discovery to doorstep delivery.'|safe }}</div>
+    </div>
+</section>

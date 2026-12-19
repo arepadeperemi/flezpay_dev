@@ -1,0 +1,474 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Setup 2FA | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+      .pinput-box {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #fff;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        outline: none;
+      }
+      @media (min-width: 640px) {
+        .pinput-box {
+          height: 56px;
+          font-size: 1.5rem;
+          border-radius: 12px;
+        }
+      }
+      .pinput-box:focus {
+        border-color: #cfff45;
+        background: rgba(74, 222, 128, 0.05);
+        box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.1);
+        transform: translateY(-2px);
+      }
+      .pinput-box.filled {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+      }
+      /* Light mode overrides */
+      html:not(.dark) body {
+        color: #1e293b;
+      }
+      html:not(.dark) .pinput-box {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #0f172a;
+      }
+      html:not(.dark) .pinput-box.filled {
+        background: #f8fafc;
+        border-color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <!-- Standard Header -->
+        <header
+          class="h-20 sm:h-24 border-b border-white/5 flex items-center justify-between px-4 sm:px-10 bg-bg-dark/80 backdrop-blur-xl sticky top-0 z-50 gap-4"
+        >
+          <div class="flex items-center gap-3 sm:gap-6 flex-1 min-w-0">
+            <a
+              href="/settings"
+              class="w-10 h-10 sm:w-12 sm:h-12 shrink-0 flex items-center justify-center hover:bg-white/5 rounded-xl sm:rounded-2xl text-slate-400 transition-all border border-white/5"
+            >
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div class="flex-1 min-w-0">
+              <h2
+                class="text-lg sm:text-2xl font-display font-bold text-white tracking-tight truncate"
+              >
+                Setup 2FA
+              </h2>
+              <p
+                class="text-[10px] sm:text-xs text-slate-500 font-medium truncate"
+              >
+                Secure your account with two-factor authentication
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 sm:gap-6 shrink-0">
+            <button
+              id="theme-toggle"
+              class="w-12 h-12 flex items-center justify-center hover:bg-white/5 rounded-2xl text-slate-400 transition-all border border-white/5 group"
+            >
+              <i
+                data-lucide="sun"
+                class="w-5 h-5 group-hover:text-amber-400 transition-colors"
+              ></i>
+            </button>
+            <div
+              class="h-12 w-12 rounded-2xl bg-bg-card border border-white/10 flex items-center justify-center font-bold text-primary shadow-lg shadow-primary/10"
+            >
+              <i data-lucide="shield" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 scroll-smooth">
+          <div class="max-w-4xl mx-auto mt-10 md:mt-20">
+            <div class="flex items-center gap-4 mb-8">
+              <div
+                class="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary"
+              >
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h1 class="text-3xl font-display font-bold text-white mb-2">
+                  Setup 2FA
+                </h1>
+                <p class="text-slate-400">
+                  Scan the QR code below with your authenticator app to add an
+                  extra layer of security to your account.
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="bg-bg-card rounded-3xl border border-white/5 p-6 md:p-10"
+            >
+              <div
+                id="loading-state"
+                class="flex flex-col items-center justify-center py-12 hidden"
+              >
+                <svg
+                  class="animate-spin w-8 h-8 text-primary mb-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                  ></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                  ></path>
+                </svg>
+                <p class="text-slate-400 text-sm">
+                  Generating secure QR code...
+                </p>
+              </div>
+
+              <div id="qr-container" class="hidden">
+                <div
+                  class="flex flex-col md:flex-row gap-8 lg:gap-12 md:items-center"
+                >
+                  <div class="w-full md:w-1/2 flex flex-col items-center">
+                    <div class="flex justify-center mb-6">
+                      <img
+                        id="qr-image"
+                        src=""
+                        alt="2FA QR Code"
+                        class="w-48 h-48 rounded-xl p-2 bg-white"
+                      />
+                    </div>
+                    <div
+                      class="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-center"
+                    >
+                      <p class="text-xs text-slate-400 mb-1">
+                        Or enter key manually:
+                      </p>
+                      <strong
+                        id="manual-key"
+                        class="text-white text-sm select-all tracking-wider"
+                      ></strong>
+                    </div>
+                  </div>
+
+                  <div class="w-full md:w-1/2">
+                    <form
+                      id="2fa-form"
+                      class="space-y-8"
+                      onsubmit="verifySetup(event)"
+                    >
+                      <div class="space-y-4">
+                        <label class="text-sm font-bold text-slate-300"
+                          >Enter 6-digit code from app</label
+                        >
+                        <div class="flex gap-2 sm:gap-3" id="pinput-container">
+                          <input
+                            type="text"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            class="pinput-box"
+                            data-index="0"
+                            autofocus
+                          />
+                          <input
+                            type="text"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            class="pinput-box"
+                            data-index="1"
+                          />
+                          <input
+                            type="text"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            class="pinput-box"
+                            data-index="2"
+                          />
+                          <input
+                            type="text"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            class="pinput-box"
+                            data-index="3"
+                          />
+                          <input
+                            type="text"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            class="pinput-box"
+                            data-index="4"
+                          />
+                          <input
+                            type="text"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            class="pinput-box"
+                            data-index="5"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        id="verify-btn"
+                        class="w-full bg-primary text-bg-dark font-bold py-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2 hover:bg-primary/90"
+                      >
+                        <span id="verify-btn-text">Verify & Enable</span>
+                        <i
+                          data-lucide="check"
+                          class="w-4 h-4"
+                          id="verify-icon"
+                        ></i>
+                        <svg
+                          id="verify-spinner"
+                          class="hidden animate-spin w-4 h-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            class="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            stroke-width="4"
+                          ></circle>
+                          <path
+                            class="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                          ></path>
+                        </svg>
+                      </button>
+
+                      <a
+                        href="/settings"
+                        class="flex items-center justify-center gap-2 text-sm text-slate-500 hover:text-primary transition-colors"
+                      >
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to
+                        Settings
+                      </a>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    {% include 'partials/scripts.html' %}
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        initPinput();
+        fetchSetupData();
+      });
+
+      async function fetchSetupData() {
+        document.getElementById("loading-state").classList.remove("hidden");
+        document.getElementById("qr-container").classList.add("hidden");
+
+        const response = await apiFetch(
+          `${window.CONFIG?.API_BASE || ""}/api/user/2fa/setup`,
+          { method: "GET" },
+        );
+        const data = await response.json();
+
+        document.getElementById("loading-state").classList.add("hidden");
+
+        if (data.status && data.qr_code) {
+          document.getElementById("qr-image").src = data.qr_code;
+          document.getElementById("manual-key").textContent =
+            data.manual_entry_key;
+          document.getElementById("qr-container").classList.remove("hidden");
+        } else {
+          showToast(
+            "Error",
+            data.message || "Failed to load 2FA setup.",
+            "error",
+          );
+          setTimeout(() => (window.location.href = "/settings"), 2000);
+        }
+      }
+
+      function initPinput() {
+        const boxes = document.querySelectorAll(".pinput-box");
+        boxes.forEach((box, index) => {
+          box.addEventListener("input", (e) => {
+            const val = e.target.value.replace(/\D/g, "");
+            box.value = val;
+            if (val) {
+              box.classList.add("filled");
+              if (index < boxes.length - 1) boxes[index + 1].focus();
+            } else {
+              box.classList.remove("filled");
+            }
+          });
+          box.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && !box.value && index > 0)
+              boxes[index - 1].focus();
+          });
+          box.addEventListener("paste", (e) => {
+            e.preventDefault();
+            const data = (e.clipboardData || window.clipboardData).getData(
+              "text",
+            );
+            const digits = data.replace(/\D/g, "").split("");
+            digits.forEach((digit, i) => {
+              if (i < boxes.length) {
+                boxes[i].value = digit;
+                boxes[i].classList.add("filled");
+                if (i < boxes.length - 1) boxes[i + 1].focus();
+                else boxes[i].blur();
+              }
+            });
+          });
+        });
+      }
+
+      async function verifySetup(e) {
+        e.preventDefault();
+
+        const boxes = document.querySelectorAll(".pinput-box");
+        let code = "";
+        boxes.forEach((box) => (code += box.value));
+
+        if (code.length < 6) {
+          showToast("Required", "Please enter the 6-digit code.", "error");
+          return;
+        }
+
+        setLoading(true);
+
+        const verifyRes = await apiFetch(
+          `${window.CONFIG?.API_BASE || ""}/api/user/2fa/verify`,
+          {
+            method: "POST",
+            body: JSON.stringify({ code }),
+          },
+        );
+        const verifyData = await verifyRes.json();
+
+        if (verifyData.status) {
+          showToast(
+            "Success",
+            "Two-factor authentication enabled successfully.",
+            "success",
+          );
+          setTimeout(() => {
+            window.location.href = "/settings";
+          }, 1500);
+        } else {
+          setLoading(false);
+          showToast(
+            "Error",
+            verifyData.message || "Failed to verify code.",
+            "error",
+          );
+          boxes.forEach((b) => {
+            b.value = "";
+            b.classList.remove("filled");
+          });
+          boxes[0].focus();
+        }
+      }
+
+      function setLoading(isLoading) {
+        const btn = document.getElementById("verify-btn");
+        const btnText = document.getElementById("verify-btn-text");
+        const icon = document.getElementById("verify-icon");
+        const spinner = document.getElementById("verify-spinner");
+
+        if (btn) btn.disabled = isLoading;
+        if (isLoading) {
+          if (btnText) btnText.textContent = "Verifying...";
+          if (icon) icon.classList.add("hidden");
+          if (spinner) spinner.classList.remove("hidden");
+        } else {
+          if (btnText) btnText.textContent = "Verify & Enable";
+          if (icon) icon.classList.remove("hidden");
+          if (spinner) spinner.classList.add("hidden");
+        }
+      }
+    </script>
+  </body>
+</html>

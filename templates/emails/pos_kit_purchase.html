@@ -1,0 +1,40 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}POS Kit Order Confirmed - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg>
+  POS Kit Order Confirmed
+</h1>
+<p class="body-text">Hello {% if first_name %}<strong>{{ first_name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">Great news! Your order for the <strong>Complete POS Kit</strong> has been successfully placed and is being prepared for dispatch.</p>
+
+<div style="text-align: center; margin: 24px 0;">
+  <img src="https://flezpay.com/static/assets/image/pos_kit.png" alt="Flezpay POS Kit" style="max-width: 100%; max-height: 240px; border-radius: 8px; object-fit: contain;">
+</div>
+
+<div class="info-card">
+  <p style="margin-top:0; text-transform: uppercase; font-size: 12px; font-weight: 700; color: #10b981; letter-spacing: 0.5px;">Order Summary</p>
+  <p>Item: <strong>{{ units|default:"1" }}x Complete POS Kit</strong></p>
+  {% if delivery_address %}<p>Delivery Address: <strong>{{ delivery_address }}</strong></p>{% endif %}
+  {% if state %}<p>State/Province: <strong>{{ state }}</strong></p>{% endif %}
+  {% if country %}<p>Country: <strong>{{ country }}</strong></p>{% endif %}
+  <p>Status: <strong style="color: #166534;">Paid</strong></p>
+  <p style="margin-bottom:0;">Amount Paid: <strong>{{ currency }} {{ amount }}</strong></p>
+</div>
+
+{% if phone_number %}
+<p class="body-text">We will contact you shortly at <strong>{{ phone_number }}</strong> with tracking information as soon as your kit ships.</p>
+{% endif %}
+
+{% if dashboard_url %}
+<a href="{{ dashboard_url }}" class="btn-primary">View Dashboard</a>
+{% endif %}
+
+<p class="body-text" style="margin-bottom: 0;">Warm regards,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">This order confirmation was sent to {{ email }}.</p>
+{% endblock %}

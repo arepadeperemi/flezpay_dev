@@ -1,0 +1,25 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Congratulations on Your Promo! - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+  Promo Claimed Successfully
+</h1>
+
+<p class="body-text">Hello {% if first_name %}<strong>{{ first_name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">Congratulations! You have successfully claimed your exclusive offer for the <strong>{{ plan_name }}</strong>.</p>
+
+<div style="text-align: center; margin: 24px 0;">
+  <img src="https://flezpay.com/static/assets/image/promo_animation.gif" alt="Congratulations Animation" style="max-width: 100%; max-height: 240px; border-radius: 8px; object-fit: contain;">
+</div>
+
+<p class="body-text">We are incredibly excited to see you elevate your business with Flezpay. Enjoy your upgraded features and priority support.</p>
+
+{% if dashboard_url %}
+<a href="{{ dashboard_url }}" class="btn-primary">Go to Dashboard</a>
+{% endif %}
+
+<p class="body-text" style="margin-bottom: 0;">Warm regards,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}

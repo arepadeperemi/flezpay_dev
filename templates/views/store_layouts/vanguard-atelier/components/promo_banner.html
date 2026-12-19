@@ -1,0 +1,13 @@
+{% load store_url static currency_tags %}
+                <!-- Promo Banner -->
+                <section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="promo_banner" class="py-10 px-8 md:px-16 max-w-7xl mx-auto w-full transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    <div class="p-6 sm:p-8 bg-slate-100 dark:bg-white/[0.02] flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div>
+                            <span class="px-2.5 py-1 bg-primary text-black font-mono font-bold text-xs uppercase tracking-wider inline-block mb-2" data-field="discount_tag">{{ sec.settings.discount_tag|default:'15% COMPLIMENTARY' }}</span>
+                            <h3 data-field="headline" class="text-xl sm:text-2xl font-display font-extrabold text-slate-900 dark:text-white uppercase">{{ sec.settings.headline|default:'VIP PRIVILEGE ACCESS' }}</h3>
+                            <p data-field="subtext" class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ sec.settings.subtext|default:'Receive 15% complimentary courtesy with private code HORIZON15' }}</p>
+                        </div>
+                        <a href="#product-grid" data-field="button_text" class="px-6 py-3 bg-primary text-black font-bold text-xs uppercase tracking-wider hover:bg-white transition-all">{{ sec.settings.button_text|default:'Redeem Privilege' }}</a>
+                    </div>
+                </section>
+

@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.conf import settings
+from django.db.models import Q
 from django_celery_beat.models import PeriodicTask, IntervalSchedule, CrontabSchedule
 from celery.schedules import crontab
 from datetime import timedelta
@@ -72,10 +73,19 @@ class Command(BaseCommand):
 
         # Remove retired schedules explicitly. Dropping an entry from
         # CELERY_BEAT_SCHEDULE alone does not delete its persisted DB row.
-        retired_tasks = PeriodicTask.objects.filter(name__in={
-            'scan-arc-usdc-blocks',
-            'scan-arc-finalized-stablecoin-transfers',
-        })
+        retired_tasks = PeriodicTask.objects.filter(
+            Q(task__in={
+                'arc_payments.tasks.scan_arc_usdc_blocks',
+                'crypto_payments.tasks.scan_finalized_evm_transfers',
+                'crypto_payments.tasks.scan_circle_usdc_checkout_wallets',
+            })
+            | Q(name__in={
+                'scan-arc-usdc-blocks',
+                'scan-arc-finalized-stablecoin-transfers',
+                'scan-finalized-evm-crypto-transfers',
+                'scan-circle-usdc-checkout-wallets',
+            })
+        )
         retired_names = list(retired_tasks.values_list('name', flat=True))
         retired_count = retired_tasks.delete()[0]
         if retired_count:

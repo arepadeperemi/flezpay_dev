@@ -1,0 +1,37 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="hot_products" class="py-10 px-4 md:px-8 max-w-7xl mx-auto w-full border-b border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="flex items-end justify-between mb-6">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                {% if sec.settings.show_flame_badge %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400 text-[10px] font-bold uppercase tracking-wider">🔥 Trending</span>
+                {% endif %}
+            </div>
+            <h2 data-field="title" class="text-xl sm:text-2xl font-display font-black text-slate-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'Hot Right Now' }}</h2>
+            <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ sec.settings.subtitle|default:'Top selling products this week' }}</p>
+        </div>
+        <a href="{% store_url business.store_slug %}?category=all" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+            View All <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </a>
+    </div>
+
+    <div class="relative group/hot">
+        <button onclick="document.getElementById('mp-hot-carousel').scrollBy({left: -280, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-9 h-9 rounded-full bg-white dark:bg-[#16161c] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-400 opacity-0 group-hover/hot:opacity-100 transition-all z-20 shadow-md hover:text-primary hover:border-primary/30">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <div id="mp-hot-carousel" class="flex gap-4 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-2">
+            {% for item in hot_items %}
+            <div class="w-[200px] sm:w-[220px] flex-none snap-start">
+                {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+            </div>
+            {% empty %}
+            <div class="w-full py-10 text-center text-slate-500 dark:text-slate-400 text-sm">No featured products yet.</div>
+            {% endfor %}
+        </div>
+        <button onclick="document.getElementById('mp-hot-carousel').scrollBy({left: 280, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 w-9 h-9 rounded-full bg-white dark:bg-[#16161c] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-500 dark:text-slate-400 opacity-0 group-hover/hot:opacity-100 transition-all z-20 shadow-md hover:text-primary hover:border-primary/30">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+    </div>
+</section>

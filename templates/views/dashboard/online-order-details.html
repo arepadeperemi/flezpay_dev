@@ -1,0 +1,551 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Order Details | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body
+    class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+          }
+        </style>
+        <header
+          class="h-20 border-b border-white/5 flex items-center justify-between px-8 bg-bg-dark/50 backdrop-blur-md z-50 sticky top-0 relative"
+        >
+          <div class="flex items-center gap-4">
+            <a href="/online-orders" class="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-all">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <h2 class="text-xl font-display font-bold text-white">
+              Order Details
+            </h2>
+          </div>
+          <div class="flex items-center gap-6">
+            <button
+              id="theme-toggle"
+              class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0"
+            >
+              <i data-lucide="sun" class="w-5 h-5"></i>
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+            <div
+              class="h-10 w-10 rounded-xl bg-bg-card border border-white/10 flex items-center justify-center font-bold text-primary"
+            >
+              JF
+            </div>
+          </div>
+        </header>
+
+        <div
+          class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8"
+        >
+          <div id="loading-state" class="flex flex-col items-center justify-center py-20 opacity-100 transition-opacity">
+              <i data-lucide="loader-2" class="w-10 h-10 text-primary animate-spin mb-4"></i>
+              <p class="text-slate-400 font-medium">Loading order details...</p>
+          </div>
+          
+          <div id="content-container" class="grid grid-cols-1 lg:grid-cols-3 gap-8 hidden opacity-0 transition-opacity">
+            <!-- Left: Invoice Details -->
+            <div class="lg:col-span-2 space-y-6">
+              <!-- Action notices -->
+              <div id="system-delivery-notice" class="hidden rounded-xl p-4 flex items-start gap-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-blue-600 dark:text-blue-400">
+                  <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                  <div>
+                      <p class="text-sm font-bold text-blue-900 dark:text-blue-300">Managed by FlezPay Logistics</p>
+                      <p class="text-xs opacity-90 mt-1 text-blue-800 dark:text-blue-400/80">This order's delivery status is automatically updated by the system. You do not need to mark it as delivered manually.</p>
+                  </div>
+              </div>
+              <div id="self-delivery-notice" class="hidden rounded-xl p-4 flex items-start gap-3"
+                   style="background-color: #fffbeb; border: 1px solid #f59e0b; color: #92400e;">
+                  <style>
+                      html.dark #self-delivery-notice {
+                          background-color: rgba(245,158,11,0.12);
+                          border-color: rgba(245,158,11,0.35);
+                          color: #fcd34d;
+                      }
+                  </style>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 mt-0.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <div>
+                      <p class="text-sm font-bold" style="color: inherit;">Action Required &mdash; Self Delivery</p>
+                      <p class="text-xs mt-1" style="opacity: 0.85;">The customer is waiting for their package. Process the delivery and mark the order as completed once dispatched.</p>
+                  </div>
+              </div>
+              <!-- Customer Details -->
+              <div class="glass-card rounded-3xl p-6 border-white/5 space-y-4">
+                <div class="w-full flex items-center justify-between text-lg font-bold text-white">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="user" class="w-5 h-5 text-primary"></i>
+                    <span>Customer Details</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <div class="space-y-1">
+                    <label class="text-[10px] text-slate-500 font-bold uppercase">Name</label>
+                    <p id="c-name" class="text-white font-medium break-words"></p>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="text-[10px] text-slate-500 font-bold uppercase">Email</label>
+                    <p id="c-email" class="text-white font-medium break-words"></p>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="text-[10px] text-slate-500 font-bold uppercase">Phone</label>
+                    <p id="c-phone" class="text-white font-medium"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Delivery Information -->
+              <div class="glass-card rounded-3xl p-6 border-white/5 space-y-4">
+                <div class="w-full flex items-center justify-between text-lg font-bold text-white">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="map-pin" class="w-5 h-5 text-primary"></i>
+                    <span>Delivery Details</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-bold uppercase">Address</label>
+                    <p id="d-address" class="text-white font-medium"></p>
+                    <p id="d-lga" class="text-slate-400 mt-1"></p>
+                    <p id="d-state-zip" class="text-slate-400"></p>
+                    <p id="d-country" class="text-slate-400"></p>
+                  </div>
+                  <div class="space-y-4">
+                    <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase">Delivery Type</label>
+                        <p id="d-type" class="text-white font-medium capitalize"></p>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-500 font-bold uppercase mb-1 block">Payment Method</label>
+                        <div class="flex items-center gap-3">
+                            <p id="p-method" class="text-white font-medium capitalize"></p>
+                            <div id="pod-toggle-container" class="hidden items-center gap-2 border-l border-white/10 pl-3">
+                                <span id="pod-paid-label" class="text-xs font-bold text-slate-500">Paid</span>
+                                <label class="relative inline-flex items-center cursor-pointer group">
+                                    <input type="checkbox" class="sr-only peer" id="payment-toggle">
+                                    <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-white/10 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-emerald-500 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Line Items -->
+              <div class="glass-card rounded-3xl p-6 border-white/5">
+                <h3 class="text-lg font-bold text-white mb-6">Line Items</h3>
+                <div id="items-container" class="space-y-4">
+                  <!-- Dynamic Items will be added here -->
+                </div>
+              </div>
+              
+              <!-- Order Notes -->
+              <div class="glass-card rounded-3xl p-6 border-white/5 space-y-4">
+                  <h3 class="text-lg font-bold text-white">Order Notes</h3>
+                  <p id="order-notes" class="text-slate-400 text-sm bg-white/5 p-4 rounded-xl border border-white/5 italic">No notes provided.</p>
+              </div>
+            </div>
+
+            <!-- Right: Summary -->
+            <div class="space-y-6">
+              <div
+                class="glass-card rounded-3xl p-6 border-white/5 sticky top-8"
+              >
+                <h3 class="text-lg font-bold text-white mb-6">
+                  Order Summary
+                </h3>
+
+                <div class="space-y-4 mb-6 border-b border-white/5 pb-6">
+                  <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 font-bold uppercase ml-1">Order ID</label>
+                    <p class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-primary font-mono font-bold">{{ order_id }}</p>
+                  </div>
+                  <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 font-bold uppercase ml-1">Order Date</label>
+                    <p id="order-date" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white font-medium"></p>
+                  </div>
+                  <div class="space-y-2">
+                    <label class="text-[10px] text-slate-500 font-bold uppercase ml-1">Status</label>
+                    <div class="flex gap-2 mt-1">
+                        <span id="payment-status" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/10 border border-white/20"></span>
+                        <span id="delivery-status" class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/10 border border-white/20"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="space-y-4 text-sm">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">Subtotal</span>
+                    <span id="subtotal-display" class="text-white font-bold"></span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">Delivery Fee</span>
+                    <span id="delivery-fee-display" class="text-white font-bold"></span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span id="tax-label" class="text-slate-500">Tax</span>
+                    <span id="vat-display" class="text-white font-bold"></span>
+                  </div>
+                  <div
+                    class="border-t border-white/5 pt-4 flex justify-between"
+                  >
+                    <span class="text-base font-bold text-white">Total</span>
+                    <span
+                      id="total-display"
+                      class="text-xl font-bold text-primary"
+                      ></span>
+                  </div>
+                </div>
+
+                <div class="mt-8 space-y-3">
+                  <button
+                    id="mark-delivered-btn"
+                    class="w-full py-4 bg-primary text-black rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all hidden"
+                  >
+                    Mark as Delivered
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                  </button>
+                  <a
+                    href="/online-orders"
+                    class="w-full py-4 bg-white/5 text-slate-400 rounded-2xl font-bold hover:text-white transition-all flex items-center justify-center"
+                  >
+                    Back to Orders
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <script>
+            (function() {
+                const orderId = '{{ order_id }}';
+                
+                async function fetchOrderDetails() {
+                    try {
+                        const res = await apiFetch('/api/invoices/filter', { method: 'POST', body: JSON.stringify({ search: orderId, per_page: 10 }) });
+                        const result = await res.json();
+                        
+                        if (result.status) {
+                            const order = result.data.find(inv => inv.invoice_id === orderId);
+                            if (order) {
+                                renderOrder(order);
+                            } else {
+                                showError("Order not found.");
+                            }
+                        } else {
+                            showError("Failed to fetch order details.");
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        showError("An error occurred while fetching the order.");
+                    }
+                }
+                
+                function showError(msg) {
+                    const loading = document.getElementById('loading-state');
+                    loading.innerHTML = `<i data-lucide="alert-circle" class="w-10 h-10 text-red-500 mb-4"></i><p class="text-slate-400 font-medium">${msg}</p><a href="/online-orders" class="mt-4 px-6 py-2 bg-white/5 rounded-xl text-white font-bold hover:bg-white/10 transition">Go Back</a>`;
+                    if (window.lucide) lucide.createIcons();
+                }
+
+                function renderOrder(order) {
+                    const cur = (window.getUserCurrencySymbol ? window.getUserCurrencySymbol() : (window.STORE_CURRENCY_SYMBOL || '₦'));
+                    
+                    // Customer details
+                    document.getElementById('c-name').textContent = order.customer_name || 'N/A';
+                    document.getElementById('c-email').textContent = order.customer_email || 'N/A';
+                    document.getElementById('c-phone').textContent = order.customer_phone || 'N/A';
+                    
+                    // Delivery details
+                    document.getElementById('d-address').textContent = order.delivery_address || 'N/A';
+                    document.getElementById('d-lga').textContent = order.delivery_lga || '';
+                    document.getElementById('d-state-zip').textContent = `${order.delivery_state || ''} ${order.delivery_postal_code || ''}`.trim();
+                    document.getElementById('d-country').textContent = order.delivery_country || '';
+                    
+                    document.getElementById('d-type').textContent = order.delivery_type === 'self' ? 'Self Delivery' : order.delivery_type === 'system' ? 'System Delivery' : (order.delivery_type || 'N/A');
+                    document.getElementById('p-method').textContent = order.invoice_payment_type || 'N/A';
+
+                    const podContainer = document.getElementById('pod-toggle-container');
+                    const podToggle = document.getElementById('payment-toggle');
+                    const podLabel = document.getElementById('pod-paid-label');
+
+                    if (order.invoice_payment_type === 'pod') {
+                        podContainer.classList.remove('hidden');
+                        podContainer.classList.add('flex');
+                        if (order.invoice_status === 'completed' || order.invoice_status === 'paid') {
+                            podToggle.checked = true;
+                            podToggle.disabled = true;
+                            podLabel.classList.add('text-emerald-500');
+                        } else {
+                            podToggle.checked = false;
+                            podToggle.disabled = false;
+                            podLabel.classList.remove('text-emerald-500');
+                            podToggle.onchange = async () => {
+                                podToggle.disabled = true;
+                                try {
+                                    const res = await apiFetch('/api/user/store/order/payment-status', {
+                                        method: 'POST',
+                                        body: JSON.stringify({ invoice_id: order.invoice_id, status: 'completed' })
+                                    });
+                                    const result = await res.json();
+                                    if (result.status) {
+                                        showToast('Payment Updated', 'Order has been marked as paid.', 'success');
+                                        setTimeout(() => window.location.reload(), 1000);
+                                    } else {
+                                        podToggle.checked = false;
+                                        podToggle.disabled = false;
+                                        showToast('Error', result.message || 'Failed to update payment status', 'error');
+                                    }
+                                } catch (err) {
+                                    podToggle.checked = false;
+                                    podToggle.disabled = false;
+                                    showToast('Error', 'Update failed', 'error');
+                                }
+                            };
+                        }
+                    } else {
+                        podContainer.classList.add('hidden');
+                        podContainer.classList.remove('flex');
+                    }
+
+                    if (order.delivery_type === 'system') {
+                        document.getElementById('system-delivery-notice').classList.remove('hidden');
+                        document.getElementById('system-delivery-notice').style.display = 'flex';
+                        document.getElementById('self-delivery-notice').classList.add('hidden');
+                        document.getElementById('self-delivery-notice').style.display = 'none';
+                    } else if (
+                        order.delivery_type === 'self' &&
+                        (order.delivery_status === 'pending' || order.delivery_status === 'processing')
+                    ) {
+                        document.getElementById('system-delivery-notice').classList.add('hidden');
+                        document.getElementById('system-delivery-notice').style.display = 'none';
+                        document.getElementById('self-delivery-notice').classList.remove('hidden');
+                        document.getElementById('self-delivery-notice').style.display = 'flex';
+                    } else {
+                        document.getElementById('system-delivery-notice').classList.add('hidden');
+                        document.getElementById('system-delivery-notice').style.display = 'none';
+                        document.getElementById('self-delivery-notice').classList.add('hidden');
+                        document.getElementById('self-delivery-notice').style.display = 'none';
+                    }
+                    
+                    // Note
+                    if (order.invoice_note) {
+                        document.getElementById('order-notes').textContent = order.invoice_note;
+                        document.getElementById('order-notes').classList.remove('italic', 'text-slate-400');
+                        document.getElementById('order-notes').classList.add('text-white');
+                    }
+                    
+                    // Meta
+                    document.getElementById('order-date').textContent = new Date(order.timestamp).toLocaleString();
+                    
+                    function getStatusBadgeClass(status) {
+                        const s = (status || '').toLowerCase();
+                        if (['pending', 'processing'].includes(s)) {
+                            return 'bg-amber-500/10 text-amber-500 border border-amber-500/20';
+                        }
+                        if (['delivered', 'completed', 'paid', 'successful', 'success'].includes(s)) {
+                            return 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20';
+                        }
+                        if (['failed', 'cancelled', 'declined'].includes(s)) {
+                            return 'bg-rose-500/10 text-rose-500 border border-rose-500/20';
+                        }
+                        if (['shipped', 'in_transit'].includes(s)) {
+                            return 'bg-blue-500/10 text-blue-500 border border-blue-500/20';
+                        }
+                        return 'bg-white/10 text-white border border-white/20';
+                    }
+
+                    const pStatus = document.getElementById('payment-status');
+                    pStatus.textContent = order.invoice_status;
+                    pStatus.className = `px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${getStatusBadgeClass(order.invoice_status)}`;
+                    
+                    const dStatus = document.getElementById('delivery-status');
+                    dStatus.textContent = order.delivery_status;
+                    dStatus.className = `px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${getStatusBadgeClass(order.delivery_status)}`;
+                    
+                    // Amounts
+                    const itemsList = order.invoice_items || order.items || [];
+                    
+                    // Separate physical products from tax and delivery items
+                    const productItems = itemsList.filter(i => {
+                        const id = (i.item_id || '').toUpperCase();
+                        const name = (i.item_name || i.name || '').toLowerCase();
+                        return id !== 'DELIVERY_001' && id !== 'TAX_001' && !name.includes('delivery fee') && !name.includes('estimated tax') && !name.includes('vat');
+                    });
+                    
+                    const subtotal = productItems.reduce((acc, item) => acc + (parseFloat(item.item_amount || item.amount || 0) * (item.item_quantity || item.quantity || 1)), 0);
+                    
+                    let deliveryFee = 0;
+                    const dItem = itemsList.find(i => {
+                        const id = (i.item_id || '').toUpperCase();
+                        const name = (i.item_name || i.name || '').toLowerCase();
+                        return id === 'DELIVERY_001' || name.includes('delivery fee');
+                    });
+                    if (dItem) {
+                        deliveryFee = parseFloat(dItem.item_amount || dItem.amount || 0) * (dItem.item_quantity || dItem.quantity || 1);
+                    } else if (order.delivery_fee) {
+                        deliveryFee = parseFloat(order.delivery_fee || 0);
+                    }
+                    
+                    let taxAmount = 0;
+                    const taxItem = itemsList.find(i => {
+                        const id = (i.item_id || '').toUpperCase();
+                        const name = (i.item_name || i.name || '').toLowerCase();
+                        return id === 'TAX_001' || name.includes('tax') || name.includes('vat');
+                    });
+                    if (taxItem) {
+                        taxAmount = parseFloat(taxItem.item_amount || taxItem.amount || 0) * (taxItem.item_quantity || taxItem.quantity || 1);
+                        const taxLabel = document.getElementById('tax-label');
+                        if (taxLabel && taxItem.item_name) {
+                            taxLabel.textContent = taxItem.item_name;
+                        }
+                    } else if (order.tax_amount != null || order.vat_amount != null || order.tax != null) {
+                        taxAmount = parseFloat(order.tax_amount || order.vat_amount || order.tax || 0);
+                    }
+                    
+                    const calculatedTotal = subtotal + deliveryFee + taxAmount;
+                    const total = order.total_amount ? parseFloat(order.total_amount) : calculatedTotal;
+                    
+                    document.getElementById('subtotal-display').textContent = `${cur}${subtotal.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+                    document.getElementById('delivery-fee-display').textContent = `${cur}${deliveryFee.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+                    document.getElementById('vat-display').textContent = `${cur}${taxAmount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+                    document.getElementById('total-display').textContent = `${cur}${total.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+                    
+                    // Line items (only physical products)
+                    const container = document.getElementById('items-container');
+                    container.innerHTML = productItems.map(item => `
+                        <div class="flex items-center justify-between py-4 border-b border-white/5 last:border-0 group">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 bg-white/5 rounded-xl border border-white/10 flex items-center justify-center overflow-hidden">
+                                    ${item.image_url ? `<img src="${item.image_url}" class="w-full h-full object-cover">` : `<i data-lucide="package" class="w-5 h-5 text-slate-400"></i>`}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="text-white font-bold">${item.item_name || item.name}</h4>
+                                        ${item.color_name || item.size ? `
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-primary/10 text-primary border border-primary/20 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+                                            ${item.color_hex ? `<span class="w-2.5 h-2.5 rounded-full border border-white/20 inline-block shrink-0" style="background-color: ${item.color_hex}"></span>` : ''}
+                                            <span>${item.color_name || ''}${item.color_name && item.size ? ' - ' : ''}${item.size || ''}</span>
+                                        </span>
+                                        ` : ''}
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-xs text-slate-400">Qty: ${item.item_quantity || item.quantity || 1}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-white font-bold">${cur}${parseFloat(item.item_amount || item.amount).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</p>
+                                ${(item.item_quantity || item.quantity || 1) > 1 ? `<p class="text-[10px] text-slate-500">${cur}${(parseFloat(item.item_amount || item.amount) / (item.item_quantity || item.quantity || 1)).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})} each</p>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    if (window.lucide) lucide.createIcons();
+                    
+                    // Show Mark Delivered btn if needed
+                    if (['pending', 'processing'].includes(order.delivery_status) && order.delivery_type === 'self') {
+                        const btn = document.getElementById('mark-delivered-btn');
+                        btn.classList.remove('hidden');
+                        // Add click handler
+                        btn.onclick = async () => {
+                            const originalText = btn.innerHTML;
+                            btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Processing...`;
+                            if (window.lucide) lucide.createIcons();
+                            try {
+                                const result = await apiFetch('/api/user/store/order/delivery-status', {
+                                    method: 'POST',
+                                    body: JSON.stringify({ invoice_id: order.invoice_id, status: 'delivered' })
+                                });
+                                const json = await result.json();
+                                if (json.status) {
+                                    window.location.reload();
+                                } else {
+                                    btn.innerHTML = originalText;
+                                    if (window.lucide) lucide.createIcons();
+                                    showToast('Error', json.message || 'Failed to update delivery status.', 'error');
+                                }
+                            } catch (e) {
+                                btn.innerHTML = originalText;
+                                if (window.lucide) lucide.createIcons();
+                                showToast('Error', 'An error occurred.', 'error');
+                            }
+                        };
+                    }
+                    
+                    // Show content
+                    document.getElementById('loading-state').style.display = 'none';
+                    const content = document.getElementById('content-container');
+                    content.classList.remove('hidden');
+                    setTimeout(() => content.classList.add('opacity-100'), 50);
+                }
+                
+                // Start fetch
+                fetchOrderDetails();
+                
+            })();
+        </script>
+      </main>
+    </div>
+    {% include 'partials/scripts.html' %}
+  </body>
+</html>

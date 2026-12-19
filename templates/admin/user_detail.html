@@ -1,0 +1,2041 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>User Details - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen text-gray-800">
+    {% include 'admin/partials/sidebar.html' %}
+
+    <!-- Main Content -->
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="mb-8 flex items-center justify-between">
+        <div>
+          <button
+            onclick="window.history.back()"
+            class="mb-4 flex items-center text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <svg
+              class="w-5 h-5 mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 19l-7-7 7-7"
+              ></path>
+            </svg>
+            Back to Users
+          </button>
+          <h1 class="text-2xl font-bold text-gray-900 mb-2">User Details</h1>
+          <p class="text-gray-600">View comprehensive user information</p>
+          <div class="mt-3">
+            <p class="text-sm text-gray-600">
+              Wallet Balance:
+              <span
+                id="fiatWalletBalance"
+                class="text-xl font-bold text-gray-900 ml-1"
+                >-</span
+              >
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div
+        id="loadingState"
+        class="bg-white rounded-2xl border border-gray-100 p-12 text-center"
+      >
+        <div
+          class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"
+        ></div>
+        <p class="text-gray-600">Loading user details...</p>
+      </div>
+
+      <!-- Error State -->
+      <div
+        id="errorState"
+        class="hidden bg-red-50 border border-red-200 rounded-xl p-6 mb-6"
+      >
+        <div class="flex items-center">
+          <svg
+            class="w-6 h-6 text-red-600 mr-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            ></path>
+          </svg>
+          <p class="text-red-800" id="errorMessage">
+            Failed to load user details
+          </p>
+        </div>
+      </div>
+
+      <!-- User Details Content -->
+      <div id="userDetailsContent" class="hidden">
+      
+        <!-- Top Action Banner -->
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row justify-between sm:items-center">
+            <div>
+              <h3 class="text-blue-800 font-semibold mb-1">Administrative Actions</h3>
+              <p class="text-sm text-blue-600 mb-3 sm:mb-0">Manage user verification, business details, or delete this account.</p>
+            </div>
+            <div id="topActionButtons" class="flex flex-wrap gap-2">
+                <!-- Action buttons will be dynamically injected here -->
+            </div>
+        </div>
+
+        <!-- Modern Tabs -->
+        <div class="mb-6">
+          <nav class="flex space-x-2 bg-gray-100 p-1 rounded-xl overflow-x-auto" aria-label="Tabs">
+            <button
+              onclick="switchUserDetailTab('profile')"
+              id="tab-profile"
+              class="tab-btn active-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 bg-white text-gray-900 shadow-sm"
+            >
+              <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+              </svg>
+              Profile
+            </button>
+            <button
+              onclick="switchUserDetailTab('security')"
+              id="tab-security"
+              class="tab-btn inactive-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-gray-500 hover:text-gray-700"
+            >
+              <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+              </svg>
+              Security
+            </button>
+            <button
+              onclick="switchUserDetailTab('wallets')"
+              id="tab-wallets"
+              class="tab-btn inactive-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-gray-500 hover:text-gray-700"
+            >
+              <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+              </svg>
+              Wallets
+            </button>
+            <button
+              onclick="switchUserDetailTab('invoices')"
+              id="tab-invoices"
+              class="tab-btn inactive-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-gray-500 hover:text-gray-700"
+            >
+              <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              Invoices
+            </button>
+            <button
+              onclick="switchUserDetailTab('transactions')"
+              id="tab-transactions"
+              class="tab-btn inactive-tab flex-1 justify-center flex items-center whitespace-nowrap py-2.5 px-4 rounded-lg font-medium text-sm transition-all duration-200 text-gray-500 hover:text-gray-700"
+            >
+              <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+              </svg>
+              Transactions
+            </button>
+          </nav>
+        </div>
+
+        <!-- Tab Contents -->
+        <div id="content-profile" class="tab-content space-y-6">
+          <!-- Basic Information Card -->
+          <div class="bg-white rounded-2xl border border-gray-100 p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-6">
+              Basic Information
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >User ID</label
+                >
+                <p class="text-lg font-semibold text-gray-900" id="userId">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Email</label
+                >
+                <p class="text-lg text-gray-900" id="userEmail">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Phone</label
+                >
+                <p class="text-lg text-gray-900" id="userPhone">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Full Name</label
+                >
+                <p class="text-lg text-gray-900" id="userName">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Account Type</label
+                >
+                <span
+                  id="accountType"
+                  class="inline-block px-3 py-1 rounded-full text-sm font-semibold"
+                  >-</span
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Country</label
+                >
+                <p class="text-lg text-gray-900" id="userCountry">-</p>
+              </div>
+            </div>
+          </div>
+          <!-- Status Information Card -->
+          <div class="bg-white rounded-2xl border border-gray-100 p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-6">
+              Account Status
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Account Status</label
+                >
+                <span
+                  id="accountStatus"
+                  class="inline-block px-3 py-1 rounded-full text-sm font-semibold"
+                  >-</span
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Verification Status</label
+                >
+                <span
+                  id="verificationStatus"
+                  class="inline-block px-3 py-1 rounded-full text-sm font-semibold"
+                  >-</span
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Date Created</label
+                >
+                <p class="text-lg text-gray-900" id="dateCreated">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1"
+                  >Paystack User ID</label
+                >
+                <p class="text-lg text-gray-900" id="paystackUserId">-</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Store & Business Card -->
+          <div id="storeBusinessCard" class="bg-white rounded-2xl border border-gray-100 p-6 hidden">
+            <h2 class="text-xl font-semibold text-gray-900 mb-6">
+              Store & Business
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Store Setup</label>
+                <span id="storeSetup" class="inline-block px-3 py-1 rounded-full text-sm font-semibold">-</span>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Business Name</label>
+                <p class="text-lg text-gray-900" id="businessName">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Store Name</label>
+                <p class="text-lg text-gray-900" id="storeName">-</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Store Domain</label>
+                <p class="text-lg text-gray-900 truncate" id="storeDomain">-</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Invoices Card -->
+          <div id="invoicesCard" class="bg-white rounded-2xl border border-gray-100 p-6 hidden">
+            <h2 class="text-xl font-semibold text-gray-900 mb-6">
+              Invoices Overview
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Total Invoices</label>
+                <p class="text-2xl font-bold text-gray-900" id="totalInvoices">0</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Pending Invoices</label>
+                <p class="text-2xl font-bold text-yellow-600" id="pendingInvoices">0</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Completed Invoices</label>
+                <p class="text-2xl font-bold text-green-600" id="completedInvoices">0</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div id="content-security" class="tab-content hidden space-y-6">
+          <!-- Emergency Controls Card -->
+          <div class="bg-white rounded-2xl border border-gray-100 p-6">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h2 class="text-xl font-semibold text-gray-900">
+                  Emergency Controls
+                </h2>
+                <p class="text-sm text-gray-500 mt-1">
+                  Disable transfers and withdrawals in case of account
+                  compromise
+                </p>
+              </div>
+            </div>
+            <div class="space-y-4">
+              <!-- Account Status Toggle -->
+              <div
+                class="flex items-center justify-between p-4 bg-gray-50 border border-gray-100 rounded-xl"
+              >
+                <div class="flex-1">
+                  <label class="block text-sm font-semibold text-gray-900 mb-1"
+                    >Active Account Status</label
+                  >
+                  <p class="text-xs text-gray-600">
+                    Activate or deactivate this user's account entirely
+                  </p>
+                </div>
+                <div class="flex items-center space-x-3">
+                  <span id="accountStatusText" class="text-sm font-semibold text-gray-900">Loading...</span>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      id="userStatusToggle"
+                      class="sr-only peer"
+                      onchange="toggleUserStatusSwitch(this)"
+                    />
+                    <div
+                      class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"
+                    ></div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Disable Transfers Toggle -->
+              <div
+                class="flex items-center justify-between p-4 bg-gray-50 border border-gray-100 rounded-xl"
+              >
+                <div class="flex-1">
+                  <label class="block text-sm font-semibold text-gray-900 mb-1"
+                    >Disable Transfers (FlezPay ID)</label
+                  >
+                  <p class="text-xs text-gray-600">
+                    Prevents user from transferring funds to other users via
+                    FlezPay ID
+                  </p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    id="transfersDisabledToggle"
+                    class="sr-only peer"
+                    onchange="toggleTransfersDisabled()"
+                  />
+                  <div
+                    class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"
+                  ></div>
+                </label>
+              </div>
+              <!-- Disable Withdrawals Toggle -->
+              <div
+                class="flex items-center justify-between p-4 bg-gray-50 border border-gray-100 rounded-xl"
+              >
+                <div class="flex-1">
+                  <label class="block text-sm font-semibold text-gray-900 mb-1"
+                    >Disable Withdrawals</label
+                  >
+                  <p class="text-xs text-gray-600">
+                    Prevents user from withdrawing funds from their account
+                  </p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    id="withdrawalsDisabledToggle"
+                    class="sr-only peer"
+                    onchange="toggleWithdrawalsDisabled()"
+                  />
+                  <div
+                    class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"
+                  ></div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Account Status History -->
+          <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Account Status History</h3>
+            <div class="relative border-l border-gray-200 ml-3" id="statusHistoryTimeline">
+              <!-- Timeline items populated by JS -->
+              <p class="text-sm text-gray-500 pl-4">Loading history...</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="content-wallets" class="tab-content hidden space-y-6">
+          <!-- Crypto Wallets Card -->
+          <div class="bg-white rounded-2xl border border-gray-100 p-6">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h2 class="text-xl font-bold text-gray-900">Crypto Wallets</h2>
+                <p class="text-sm text-gray-500 mt-1">
+                  Manage user's digital asset wallets
+                </p>
+              </div>
+            </div>
+            <div
+              id="cryptoWalletsList"
+              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            >
+              <div class="text-center py-8 text-gray-500 col-span-full">
+                Loading wallets...
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+
+        <!-- Invoices Tab -->
+        <div id="content-invoices" class="tab-content hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-xl font-bold text-gray-900">Invoices</h2>
+              <div class="relative w-64">
+                <input
+                  type="text"
+                  id="invoiceSearch"
+                  class="w-full bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block pl-10 p-2.5"
+                  placeholder="Search invoices..."
+                  onkeyup="debounceInvoiceSearch()"
+                />
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                  <svg class="w-4 h-4 text-gray-500" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left text-gray-500">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-50 rounded-t-lg">
+                  <tr>
+                    <th scope="col" class="px-6 py-3 rounded-tl-lg">ID</th>
+                    <th scope="col" class="px-6 py-3">Customer</th>
+                    <th scope="col" class="px-6 py-3">Amount</th>
+                    <th scope="col" class="px-6 py-3">Status</th>
+                    <th scope="col" class="px-6 py-3">Type</th>
+                    <th scope="col" class="px-6 py-3 rounded-tr-lg">Date</th>
+                  </tr>
+                </thead>
+                <tbody id="invoiceTableBody">
+                  <tr>
+                    <td colspan="6" class="px-6 py-4 text-center">Loading invoices...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-gray-200 pt-4 mt-4" id="invoicePagination">
+              <!-- Pagination goes here -->
+            </div>
+          </div>
+        </div>
+
+        <div id="content-transactions" class="tab-content hidden space-y-6">
+          <!-- Recent Transactions Card -->
+          <div class="bg-white rounded-2xl border border-gray-100 p-6">
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-xl font-semibold text-gray-900">
+                Recent Transactions
+              </h2>
+              <a
+                id="viewAllTransactions"
+                href="/admin/transactions/"
+                class="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
+                >View All</a
+              >
+            </div>
+            <div id="transactionsList" class="space-y-3">
+              <div class="text-center py-8 text-gray-500">
+                Loading transactions...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const userId = "{{ user_id }}";
+
+      async function loadUserDetails() {
+        const loadingState = document.getElementById("loadingState");
+        const errorState = document.getElementById("errorState");
+        const userDetailsContent =
+          document.getElementById("userDetailsContent");
+        const actionButtons = document.getElementById("actionButtons");
+
+        try {
+          const response = await fetch(`/admin/api/users/${userId}`, {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          if (result.status) {
+            const user = result.data;
+
+            // Populate basic information
+            const userCurrency = user.currency || "NGN";
+            const currencyFormatter = new Intl.NumberFormat("en-US", {
+              style: "currency",
+              currency: userCurrency,
+            });
+            const balanceEl = document.getElementById("fiatWalletBalance");
+            if (user.wallet_balance !== undefined) {
+              balanceEl.textContent = currencyFormatter.format(
+                parseFloat(user.wallet_balance),
+              );
+            }
+
+            document.getElementById("userId").textContent = user.id || "-";
+            document.getElementById("userEmail").textContent =
+              user.email || "-";
+            document.getElementById("userPhone").textContent =
+              user.phone || "-";
+            document.getElementById("userName").textContent =
+              `${user.first_name || ""} ${user.last_name || ""}`.trim() || "-";
+            document.getElementById("userCountry").textContent =
+              user.country || "-";
+
+            // Account type badge
+            const accountTypeEl = document.getElementById("accountType");
+            accountTypeEl.textContent = user.account_type || "N/A";
+            accountTypeEl.className = `inline-block px-3 py-1 rounded-full text-sm font-semibold ${
+              user.account_type === "business"
+                ? "bg-purple-100 text-purple-800"
+                : "bg-blue-100 text-blue-800"
+            }`;
+
+            // Status badges
+
+            const verificationStatusEl =
+              document.getElementById("verificationStatus");
+            verificationStatusEl.textContent = user.is_verified
+              ? "Verified"
+              : "Not Verified";
+            verificationStatusEl.className = `inline-block px-3 py-1 rounded-full text-sm font-semibold ${
+              user.is_verified
+                ? "bg-indigo-100 text-indigo-800"
+                : "bg-gray-100 text-gray-800"
+            }`;
+
+            // Date created
+            if (user.date_created) {
+              const date = new Date(user.date_created * 1000);
+              document.getElementById("dateCreated").textContent =
+                date.toLocaleDateString() + " " + date.toLocaleTimeString();
+            } else {
+              document.getElementById("dateCreated").textContent = "-";
+            }
+
+            document.getElementById("paystackUserId").textContent =
+              user.paystack_user_id || "-";
+
+            // Set emergency control toggles
+            document.getElementById("transfersDisabledToggle").checked =
+              user.transfers_disabled || false;
+            document.getElementById("withdrawalsDisabledToggle").checked =
+              user.withdrawals_disabled || false;
+              
+            // Status badges
+            const accountStatusEl = document.getElementById("accountStatus");
+            if (accountStatusEl) {
+              accountStatusEl.textContent = user.is_active ? "Active" : "Inactive";
+              accountStatusEl.className = `inline-block px-3 py-1 rounded-full text-sm font-semibold ${
+                user.is_active
+                  ? "bg-green-100 text-green-800"
+                  : "bg-red-100 text-red-800"
+              }`;
+            }
+
+            // Set account status switch
+            const userStatusToggle = document.getElementById("userStatusToggle");
+            const accountStatusText = document.getElementById("accountStatusText");
+            if (userStatusToggle) userStatusToggle.checked = user.is_active;
+            if (accountStatusText) {
+              accountStatusText.textContent = user.is_active ? "Active" : "Inactive";
+              accountStatusText.className = user.is_active ? "text-sm font-semibold text-green-700" : "text-sm font-semibold text-gray-500";
+            }
+
+            // Action buttons (Top Banner)
+            let buttonsHtml = "";
+
+            // Add verification details button
+            buttonsHtml += `
+                        <button onclick="loadVerificationDetails()" 
+                                class="px-3 py-1.5 text-sm bg-white border border-blue-200 text-blue-700 rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                            ${user.is_verified ? "View" : "View/Approve"} Verification
+                        </button>
+                    `;
+
+            // Add business details button if user is business
+            if (user.account_type === "business") {
+              buttonsHtml += `
+                            <a href="/admin/users/${user.id}/business/" 
+                               class="px-3 py-1.5 text-sm bg-white border border-blue-200 text-blue-700 rounded-lg font-medium hover:bg-blue-50 transition-colors">
+                                View Business Details
+                            </a>
+                        `;
+            }
+
+            buttonsHtml += `
+                        <button onclick="deleteUser()" 
+                                class="px-3 py-1.5 text-sm bg-white border border-red-200 text-red-600 rounded-lg font-medium hover:bg-red-50 transition-colors ml-0 sm:ml-2">
+                            Delete User
+                        </button>
+                    `;
+
+            const topActionButtons = document.getElementById("topActionButtons");
+            if (topActionButtons) topActionButtons.innerHTML = buttonsHtml;
+
+            // Update view all transactions link
+            document.getElementById("viewAllTransactions").href =
+              `/admin/transactions/?search=${user.id}`;
+
+            // Populate Store & Business details
+            if (user.store && Object.keys(user.store).length > 0) {
+              const storeCard = document.getElementById("storeBusinessCard");
+              if (storeCard) storeCard.classList.remove("hidden");
+              
+              const storeSetupEl = document.getElementById("storeSetup");
+              if (storeSetupEl) {
+                storeSetupEl.textContent = user.store.store_setup ? "Complete" : "Incomplete";
+                storeSetupEl.className = `inline-block px-3 py-1 rounded-full text-sm font-semibold ${user.store.store_setup ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`;
+              }
+              const businessNameEl = document.getElementById("businessName");
+              if (businessNameEl) businessNameEl.textContent = user.store.business_name || "-";
+              
+              const storeNameEl = document.getElementById("storeName");
+              if (storeNameEl) storeNameEl.textContent = user.store.store_name || "-";
+              
+              const storeDomainEl = document.getElementById("storeDomain");
+              if (storeDomainEl) storeDomainEl.textContent = user.store.store_domain || "-";
+            }
+            
+            // Populate Invoices Overview
+            if (user.invoices && Object.keys(user.invoices).length > 0) {
+              const invoicesCard = document.getElementById("invoicesCard");
+              if (invoicesCard) invoicesCard.classList.remove("hidden");
+              
+              const totalInvoicesEl = document.getElementById("totalInvoices");
+              if (totalInvoicesEl) totalInvoicesEl.textContent = user.invoices.total_count || "0";
+              
+              const pendingInvoicesEl = document.getElementById("pendingInvoices");
+              if (pendingInvoicesEl) pendingInvoicesEl.textContent = user.invoices.pending_count || "0";
+              
+              const completedInvoicesEl = document.getElementById("completedInvoices");
+              if (completedInvoicesEl) completedInvoicesEl.textContent = user.invoices.completed_count || "0";
+            }
+
+            // Load transactions
+            loadUserTransactions();
+            loadCryptoWallets();
+            fetchUserInvoices();
+
+            // Render Status History Timeline
+            const timelineContainer = document.getElementById("statusHistoryTimeline");
+            if (timelineContainer && user.status_history && user.status_history.length > 0) {
+              timelineContainer.innerHTML = '';
+              user.status_history.forEach(item => {
+                const date = new Date(item.created_at).toLocaleString();
+                const iconColor = item.action === 'Activated' ? 'text-green-500' : 'text-red-500';
+                
+                const timelineItem = `
+                  <div class="mb-6 ml-6">
+                    <span class="absolute flex items-center justify-center w-6 h-6 bg-white rounded-full -left-3 ring-4 ring-white border border-gray-200">
+                      <svg class="w-3 h-3 ${iconColor}" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/>
+                      </svg>
+                    </span>
+                    <h4 class="mb-1 text-sm font-semibold text-gray-900">Account ${item.action}</h4>
+                    <p class="text-xs font-normal text-gray-500 mb-2">By ${item.admin_email} on ${date}</p>
+                    <p class="text-sm font-normal text-gray-600 bg-gray-50 p-2 rounded-lg inline-block border border-gray-100">${item.reason}</p>
+                  </div>
+                `;
+                timelineContainer.innerHTML += timelineItem;
+              });
+            } else if (timelineContainer) {
+              timelineContainer.innerHTML = '<p class="text-sm text-gray-500 pl-4">No history available.</p>';
+            }
+
+            loadingState.classList.add("hidden");
+            errorState.classList.add("hidden");
+            userDetailsContent.classList.remove("hidden");
+          } else {
+            loadingState.classList.add("hidden");
+            errorState.classList.remove("hidden");
+            document.getElementById("errorMessage").textContent =
+              result.message || "Failed to load user details";
+          }
+        } catch (error) {
+          console.error("Error loading user details:", error);
+          loadingState.classList.add("hidden");
+          errorState.classList.remove("hidden");
+          document.getElementById("errorMessage").textContent =
+            "An error occurred while loading user details";
+        }
+      }
+
+      async function toggleTransfersDisabled() {
+        const toggle = document.getElementById("transfersDisabledToggle");
+        const isDisabled = toggle.checked;
+        const action = isDisabled ? "disable" : "enable";
+
+        const result = await Swal.fire({
+          title: `${action.charAt(0).toUpperCase() + action.slice(1)} Transfers?`,
+          text: `Are you sure you want to ${action} transfers for this user? This action will ${isDisabled ? "prevent" : "allow"} the user from transferring funds via FlezPay ID.`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: `Yes, ${action}`,
+        });
+
+        if (!result.isConfirmed) {
+          toggle.checked = !isDisabled; // Revert toggle
+          return;
+        }
+
+        try {
+          const response = await fetch(`/admin/api/users/${userId}/update`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken") || "",
+            },
+            credentials: "include",
+            body: JSON.stringify({ transfers_disabled: isDisabled }),
+          });
+
+          const result = await response.json();
+
+          if (result.status) {
+            Swal.fire({
+              icon: "success",
+              title: "Success!",
+              text: `Transfers ${action}d successfully!`,
+              confirmButtonColor: "#4f46e5",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+          } else {
+            toggle.checked = !isDisabled; // Revert toggle on error
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: result.message || "Failed to update transfer status",
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error updating transfer status:", error);
+          toggle.checked = !isDisabled; // Revert toggle on error
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "An error occurred. Please try again.",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      async function toggleWithdrawalsDisabled() {
+        const toggle = document.getElementById("withdrawalsDisabledToggle");
+        const isDisabled = toggle.checked;
+        const action = isDisabled ? "disable" : "enable";
+
+        const result = await Swal.fire({
+          title: `${action.charAt(0).toUpperCase() + action.slice(1)} Withdrawals?`,
+          text: `Are you sure you want to ${action} withdrawals for this user? This action will ${isDisabled ? "prevent" : "allow"} the user from withdrawing funds from their account.`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: `Yes, ${action}`,
+        });
+
+        if (!result.isConfirmed) {
+          toggle.checked = !isDisabled; // Revert toggle
+          return;
+        }
+
+        try {
+          const response = await fetch(`/admin/api/users/${userId}/update`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken") || "",
+            },
+            credentials: "include",
+            body: JSON.stringify({ withdrawals_disabled: isDisabled }),
+          });
+
+          const result = await response.json();
+
+          if (result.status) {
+            Swal.fire({
+              icon: "success",
+              title: "Success!",
+              text: `Withdrawals ${action}d successfully!`,
+              confirmButtonColor: "#4f46e5",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+          } else {
+            toggle.checked = !isDisabled; // Revert toggle on error
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: result.message || "Failed to update withdrawal status",
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error updating withdrawal status:", error);
+          toggle.checked = !isDisabled; // Revert toggle on error
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "An error occurred. Please try again.",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      async function deleteUser() {
+        const result = await Swal.fire({
+          title: "Delete User?",
+          text: "Are you sure you want to permanently delete this user? This action cannot be undone.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, delete user",
+        });
+
+        if (!result.isConfirmed) {
+          return;
+        }
+
+        try {
+          const response = await fetch(`/admin/api/users/${userId}/update`, {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken") || "",
+            },
+            credentials: "include",
+          });
+
+          const result = await response.json();
+
+          if (result.status) {
+            await Swal.fire({
+              icon: "success",
+              title: "Deleted!",
+              text: "User deleted successfully!",
+              confirmButtonColor: "#4f46e5",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+            window.location.href = "/admin/users/";
+          } else {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: result.message || "Failed to delete user",
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error deleting user:", error);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "An error occurred. Please try again.",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      async function toggleUserStatusSwitch(element) {
+        const newStatus = element.checked;
+        const action = newStatus ? "activate" : "deactivate";
+        
+        // Revert immediately visually so that we wait for confirmation
+        element.checked = !newStatus;
+
+        const result = await Swal.fire({
+          title: `${action.charAt(0).toUpperCase() + action.slice(1)} User?`,
+          text: `Are you sure you want to ${action} this user?`,
+          icon: "warning",
+          input: "text",
+          inputPlaceholder: "Reason (Optional) - This will be recorded in the audit log",
+          showCancelButton: true,
+          confirmButtonColor: newStatus ? "#10b981" : "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: `Yes, ${action}`,
+        });
+
+        if (!result.isConfirmed) {
+          return;
+        }
+        
+        const reason = result.value || '';
+
+        try {
+          const response = await fetch(`/admin/api/users/${userId}/update`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken") || "",
+            },
+            credentials: "include",
+            body: JSON.stringify({ is_active: newStatus, reason: reason }),
+          });
+
+          const resResult = await response.json();
+
+          if (resResult.status) {
+            Swal.fire({
+              icon: "success",
+              title: "Success!",
+              text: `User ${action}d successfully!`,
+              confirmButtonColor: "#4f46e5",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+            loadUserDetails(); // Reload to update the UI
+          } else {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: resResult.message || "Failed to update user status",
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error updating user status:", error);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "An error occurred. Please try again.",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      function logout() {
+        Swal.fire({
+          title: "Logout?",
+          text: "Are you sure you want to logout?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#4f46e5",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, logout",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            fetch("/admin/api/logout", {
+              method: "POST",
+              credentials: "include",
+            })
+              .then(() => {
+                window.location.href = "/admin/login/";
+              })
+              .catch(() => {
+                window.location.href = "/admin/login/";
+              });
+          }
+        });
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(
+                cookie.substring(name.length + 1),
+              );
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      let currentNotificationTab = "unread";
+
+      function switchNotificationTab(tab) {
+        currentNotificationTab = tab;
+        const unreadTab = document.getElementById("tabUnread");
+        const readTab = document.getElementById("tabRead");
+
+        if (tab === "unread") {
+          unreadTab.classList.add(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+          unreadTab.classList.remove("border-transparent", "text-gray-500");
+          readTab.classList.add("border-transparent", "text-gray-500");
+          readTab.classList.remove(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+        } else {
+          readTab.classList.add(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+          readTab.classList.remove("border-transparent", "text-gray-500");
+          unreadTab.classList.add("border-transparent", "text-gray-500");
+          unreadTab.classList.remove(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+        }
+
+        loadNotifications();
+      }
+
+      async function markNotificationRead(notificationId) {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/notifications/mark-read",
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+              body: JSON.stringify({ notification_id: notificationId }),
+            },
+          );
+
+          const result = await response.json();
+          if (result.status) {
+            loadNotifications();
+            updateNotificationBadge();
+          }
+        } catch (error) {
+          console.error("Error marking notification as read:", error);
+        }
+      }
+
+      async function markAllNotificationsRead() {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/notifications/mark-read",
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+              body: JSON.stringify({}),
+            },
+          );
+
+          const result = await response.json();
+          if (result.status) {
+            loadNotifications();
+            updateNotificationBadge();
+          }
+        } catch (error) {
+          console.error("Error marking all notifications as read:", error);
+        }
+      }
+
+      async function updateNotificationBadge() {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/notifications?limit=1&filter=unread",
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const badge = document.getElementById("notificationBadge");
+          const unreadCountBadge = document.getElementById("unreadCount");
+
+          if (result.status && result.unread_count > 0) {
+            if (badge) badge.classList.remove("hidden");
+            if (unreadCountBadge) {
+              unreadCountBadge.textContent = result.unread_count;
+              unreadCountBadge.classList.remove("hidden");
+            }
+          } else {
+            if (badge) badge.classList.add("hidden");
+            if (unreadCountBadge) {
+              unreadCountBadge.textContent = "0";
+            }
+          }
+        } catch (error) {
+          console.error("Error updating notification badge:", error);
+        }
+      }
+
+      async function loadPendingVerificationsCount() {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/pending-verifications-count",
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const badge = document.getElementById("pendingVerificationsBadge");
+          if (result.status && result.count > 0) {
+            if (badge) {
+              badge.textContent = result.count;
+              badge.classList.remove("hidden");
+            }
+          } else {
+            if (badge) {
+              badge.classList.add("hidden");
+            }
+          }
+        } catch (error) {
+          console.error("Error loading pending verifications count:", error);
+        }
+      }
+
+      function toggleNotifications() {
+        const overlay = document.getElementById("notificationsOverlay");
+        overlay.classList.toggle("hidden");
+
+        if (!overlay.classList.contains("hidden")) {
+          loadNotifications();
+          updateNotificationBadge();
+        }
+      }
+
+      // Crypto Wallets Management
+      async function loadCryptoWallets() {
+        try {
+          const response = await fetch(`/admin/api/users/${userId}/wallets`, {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          const walletsList = document.getElementById("cryptoWalletsList");
+
+          if (result.status && result.data && result.data.length > 0) {
+            walletsList.innerHTML = result.data
+              .map(
+                (wallet) => `
+                        <div class="relative overflow-hidden bg-white border border-gray-200 rounded p-5 text-gray-800 group">
+                            
+                            
+                            <div class="relative z-10 flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="px-2.5 py-1 bg-gray-100 rounded-lg text-xs font-semibold uppercase tracking-wider">${wallet.asset}</span>
+                                    <span class="ml-2 text-xs text-gray-500">${wallet.asset_chain}</span>
+                                </div>
+                                <button onclick="deleteCryptoWallet('${wallet.id}')" class="p-1.5 bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-gray-900 rounded-lg transition-all opacity-0 group-hover:opacity-100" title="Delete Wallet">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                            
+                            <div class="relative z-10 mb-4">
+                                <p class="text-xs text-gray-500 mb-1">Balance</p>
+                                <h3 class="text-2xl font-bold tracking-tight">${parseFloat(wallet.balance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 7 })} ${wallet.asset}</h3>
+                            </div>
+                            
+                            <div class="relative z-10 bg-gray-50 rounded-lg p-2.5 mt-2 overflow-hidden flex items-center justify-between">
+                                <p class="text-xs font-mono text-gray-600 truncate mr-2">${wallet.public_key}</p>
+                                <button onclick="navigator.clipboard.writeText('${wallet.public_key}')" class="text-gray-500 hover:text-gray-900" title="Copy Address">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `,
+              )
+              .join("");
+          } else {
+            walletsList.innerHTML =
+              '<div class="text-center py-8 text-gray-500 col-span-full bg-white/50 rounded-xl border border-dashed border-gray-300">No crypto wallets found for this user.</div>';
+          }
+        } catch (error) {
+          console.error("Error loading crypto wallets:", error);
+          document.getElementById("cryptoWalletsList").innerHTML =
+            '<div class="text-center py-8 text-red-500 col-span-full">Error loading crypto wallets</div>';
+        }
+      }
+
+      async function deleteCryptoWallet(walletId) {
+        const result = await Swal.fire({
+          title: "Delete Wallet?",
+          text: "Are you sure you want to delete this crypto wallet? This action cannot be undone.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, delete wallet",
+        });
+
+        if (!result.isConfirmed) {
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `/admin/api/users/${userId}/wallets/${walletId}`,
+            {
+              method: "DELETE",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken") || "",
+              },
+              credentials: "include",
+            },
+          );
+
+          const result = await response.json();
+
+          if (result.status) {
+            Swal.fire({
+              icon: "success",
+              title: "Deleted!",
+              text: "Wallet deleted successfully!",
+              confirmButtonColor: "#4f46e5",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+            loadCryptoWallets(); // Reload wallets
+          } else {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: result.message || "Failed to delete wallet",
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error deleting wallet:", error);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "An error occurred. Please try again.",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      function switchUserDetailTab(tabId) {
+        // Hide all tab contents
+        document
+          .querySelectorAll(".tab-content")
+          .forEach((el) => el.classList.add("hidden"));
+
+        // Remove active classes from all tabs and add inactive
+        document.querySelectorAll(".tab-btn").forEach((el) => {
+          el.classList.remove("bg-white", "text-gray-900", "shadow-sm");
+          el.classList.add("text-gray-500", "hover:text-gray-700");
+        });
+
+        // Show selected tab content
+        document.getElementById(`content-${tabId}`).classList.remove("hidden");
+
+        // Add active classes to selected tab
+        const activeTabBtn = document.getElementById(`tab-${tabId}`);
+        activeTabBtn.classList.remove("text-gray-500", "hover:text-gray-700");
+        activeTabBtn.classList.add("bg-white", "text-gray-900", "shadow-sm");
+      }
+
+      // Initialize first tab styles
+      document.addEventListener("DOMContentLoaded", () => {
+        switchUserDetailTab("profile");
+      });
+
+      function formatDate(dateString) {
+        if (!dateString) return "N/A";
+        const date = new Date(dateString);
+        return date.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      async function loadNotifications() {
+        try {
+          const filter =
+            currentNotificationTab === "unread" ? "unread" : "read";
+          const response = await fetch(
+            `/admin/api/dashboard/notifications?limit=50&filter=${filter}`,
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const list = document.getElementById("notificationsList");
+          const unreadCountBadge = document.getElementById("unreadCount");
+
+          if (result.status) {
+            // Update unread count badge
+            if (unreadCountBadge && result.unread_count !== undefined) {
+              unreadCountBadge.textContent = result.unread_count;
+              if (result.unread_count === 0) {
+                unreadCountBadge.classList.add("hidden");
+              } else {
+                unreadCountBadge.classList.remove("hidden");
+              }
+            }
+
+            if (result.data.length > 0) {
+              list.innerHTML = result.data
+                .map(
+                  (notif) => `
+                            <div class="p-4 ${notif.is_read ? "bg-white" : "bg-blue-50"} rounded-lg border ${notif.is_read ? "border-gray-200" : "border-blue-200"} hover:bg-gray-100 transition-colors">
+                                <div class="flex items-start justify-between mb-2">
+                                    <h3 class="text-sm font-medium text-gray-900">${notif.title || "Notification"}</h3>
+                                    <div class="flex items-center space-x-2">
+                                        ${
+                                          !notif.is_read &&
+                                          !notif.id
+                                            .toString()
+                                            .startsWith("verification_")
+                                            ? `<button onclick="markNotificationRead(${notif.id})" class="p-1 text-gray-500 hover:text-indigo-600 rounded" title="Mark as read">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </button>`
+                                            : ""
+                                        }
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full ${
+                                          notif.type === "tranc_success"
+                                            ? "bg-green-100 text-green-700"
+                                            : notif.type === "tranc_error"
+                                              ? "bg-red-100 text-red-700"
+                                              : notif.type === "verification"
+                                                ? "bg-blue-100 text-blue-700"
+                                                : "bg-indigo-100 text-indigo-700"
+                                        }">${notif.type}</span>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">${notif.description || ""}</p>
+                                <p class="text-xs text-gray-500">${formatDate(notif.timestamp)}</p>
+                            </div>
+                        `,
+                )
+                .join("");
+            } else {
+              list.innerHTML = `<div class="text-center py-8 text-gray-500">No ${currentNotificationTab} notifications</div>`;
+            }
+          } else {
+            list.innerHTML =
+              '<div class="text-center py-8 text-gray-500">Error loading notifications</div>';
+          }
+        } catch (error) {
+          console.error("Error loading notifications:", error);
+          document.getElementById("notificationsList").innerHTML =
+            '<div class="text-center py-8 text-red-500">Error loading notifications</div>';
+        }
+      }
+
+      async function loadUserTransactions() {
+        try {
+          const response = await fetch(
+            `/admin/api/users/${userId}/transactions?limit=10`,
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const transactionsList = document.getElementById("transactionsList");
+
+          if (result.status && result.data && result.data.length > 0) {
+            transactionsList.innerHTML = result.data
+              .map((trx) => {
+                const date = trx.timestamp ? new Date(trx.timestamp) : null;
+                const statusColors = {
+                  success: "bg-green-100 text-green-800",
+                  pending: "bg-yellow-100 text-yellow-800",
+                  failed: "bg-red-100 text-red-800",
+                  cancelled: "bg-gray-100 text-gray-800",
+                };
+                const typeColors = {
+                  deposit: "text-green-600",
+                  withdrawal: "text-red-600",
+                  transfer: "text-blue-600",
+                };
+
+                return `
+                            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-1">
+                                        <span class="text-sm font-semibold ${typeColors[trx.type] || "text-gray-600"}">${trx.type || "N/A"}</span>
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full ${statusColors[trx.status] || "bg-gray-100 text-gray-800"}">${trx.status || "N/A"}</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600">${trx.description || "No description"}</p>
+                                    <p class="text-xs text-gray-500 mt-1">${date ? date.toLocaleDateString() + " " + date.toLocaleTimeString() : "N/A"}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-lg font-semibold text-gray-900">${trx.currency || ""} ${trx.amount ? parseFloat(trx.amount).toLocaleString() : "0"}</p>
+                                </div>
+                            </div>
+                        `;
+              })
+              .join("");
+          } else {
+            transactionsList.innerHTML =
+              '<div class="text-center py-8 text-gray-500">No transactions found</div>';
+          }
+        } catch (error) {
+          console.error("Error loading transactions:", error);
+          document.getElementById("transactionsList").innerHTML =
+            '<div class="text-center py-8 text-red-500">Error loading transactions</div>';
+        }
+      }
+
+      async function loadVerificationDetails() {
+        try {
+          const response = await fetch(
+            `/admin/api/users/${userId}/verification`,
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          if (result.status && result.data) {
+            showVerificationModal(result.data);
+          } else {
+            Swal.fire({
+              icon: "info",
+              title: "No Verification",
+              text:
+                result.message || "No verification details found for this user",
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error loading verification details:", error);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Failed to load verification details",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      function showVerificationModal(verification) {
+        const statusMap = {
+          0: { text: "Pending", color: "bg-yellow-100 text-yellow-800" },
+          1: { text: "Approved", color: "bg-green-100 text-green-800" },
+          2: { text: "Declined", color: "bg-red-100 text-red-800" },
+        };
+        const status =
+          statusMap[verification.verification_status] || statusMap["0"];
+        const isPending = verification.verification_status === "0";
+
+        // For pending verifications, show approve/decline form
+        if (isPending) {
+          showVerificationActionModal(verification);
+          return;
+        }
+
+        // For approved/rejected, show details in modal
+        const modalContent = `
+                <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-xl">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold text-gray-900">Verification Details</h2>
+                            <button onclick="closeVerificationModal()" class="text-gray-500 hover:text-gray-600 transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 overflow-y-auto max-h-[80vh]">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Verification Type</label>
+                                <p class="text-sm text-gray-900">${verification.verification_type || "-"}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Account Type</label>
+                                <p class="text-sm text-gray-900">${verification.account_type || "-"}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Verification ID</label>
+                                <p class="text-sm text-gray-900">${verification.verification_id || "-"}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full ${status.color}">${status.text}</span>
+                            </div>
+                            ${
+                              verification.user_address
+                                ? `
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                                <p class="text-sm text-gray-900">${verification.user_address}</p>
+                            </div>
+                            `
+                                : ""
+                            }
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Legal ID</label>
+                                <p class="text-sm text-gray-900">${verification.legal_id || "-"}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Date Submitted</label>
+                                <p class="text-sm text-gray-900">${verification.timestamp ? new Date(verification.timestamp).toLocaleString() : "-"}</p>
+                            </div>
+                            ${
+                              verification.reason
+                                ? `
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Reason</label>
+                                <p class="text-sm text-gray-900">${verification.reason}</p>
+                            </div>
+                            `
+                                : ""
+                            }
+                        </div>
+                        
+                        <div class="border-t border-gray-200 pt-6 mt-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Verification Documents</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                ${
+                                  verification.user_image
+                                    ? `
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">User Image</label>
+                                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                        <img src="${verification.user_image}" alt="User Image" class="w-full h-auto cursor-pointer hover:opacity-90" onclick="window.open('${verification.user_image}', '_blank')">
+                                    </div>
+                                </div>
+                                `
+                                    : ""
+                                }
+                                ${
+                                  verification.driver_licence
+                                    ? `
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Driver's Licence</label>
+                                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                        <img src="${verification.driver_licence}" alt="Driver's Licence" class="w-full h-auto cursor-pointer hover:opacity-90" onclick="window.open('${verification.driver_licence}', '_blank')">
+                                    </div>
+                                </div>
+                                `
+                                    : ""
+                                }
+                                ${
+                                  verification.proof_of_address
+                                    ? `
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Proof of Address</label>
+                                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                        <img src="${verification.proof_of_address}" alt="Proof of Address" class="w-full h-auto cursor-pointer hover:opacity-90" onclick="window.open('${verification.proof_of_address}', '_blank')">
+                                    </div>
+                                </div>
+                                `
+                                    : ""
+                                }
+                                ${
+                                  verification.user_video
+                                    ? `
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">User Video</label>
+                                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                                        <a href="${verification.user_video}" target="_blank" class="block px-4 py-3 bg-indigo-600 text-gray-900 rounded-lg hover:bg-indigo-700 text-center font-medium transition-colors">
+                                            View Video
+                                        </a>
+                                    </div>
+                                </div>
+                                `
+                                    : ""
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-end space-x-3 pt-6 mt-6 border-t border-gray-200">
+                            <button 
+                                onclick="closeVerificationModal()" 
+                                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+        // Create modal overlay
+        const modalOverlay = document.createElement("div");
+        modalOverlay.id = "verificationModalOverlay";
+        modalOverlay.className =
+          "fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4";
+        modalOverlay.innerHTML = modalContent;
+        modalOverlay.onclick = function (e) {
+          if (e.target === modalOverlay) {
+            closeVerificationModal();
+          }
+        };
+
+        document.body.appendChild(modalOverlay);
+        document.body.style.overflow = "hidden";
+      }
+
+      function showVerificationActionModal(verification) {
+        const modalContent = `
+                <div class="max-w-3xl mx-auto bg-white rounded-lg shadow-xl">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold text-gray-900">Review Verification</h2>
+                            <button onclick="closeVerificationModal()" class="text-gray-500 hover:text-gray-600 transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 overflow-y-auto max-h-[80vh]">
+                        <!-- Verification Details Summary -->
+                        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-3">Verification Information</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Verification Type</label>
+                                    <p class="text-sm text-gray-900">${verification.verification_type || "-"}</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Account Type</label>
+                                    <p class="text-sm text-gray-900">${verification.account_type || "-"}</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Verification ID</label>
+                                    <p class="text-sm text-gray-900">${verification.verification_id || "-"}</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Date Submitted</label>
+                                    <p class="text-sm text-gray-900">${verification.timestamp ? new Date(verification.timestamp).toLocaleString() : "-"}</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Form -->
+                        <form id="verificationActionForm">
+                            <div class="mb-6">
+                                <label for="verificationReason" class="block text-sm font-medium text-gray-700 mb-2">
+                                    Reason (Optional)
+                                </label>
+                                <textarea 
+                                    id="verificationReason" 
+                                    name="reason"
+                                    rows="4" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none resize-none"
+                                    placeholder="Enter reason for approval or rejection (optional)"
+                                ></textarea>
+                            </div>
+                            
+                            <div class="flex items-center justify-end space-x-3 pt-6 border-t border-gray-200">
+                                <button 
+                                    type="button"
+                                    onclick="closeVerificationModal()" 
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors">
+                                    Cancel
+                                </button>
+                                <button 
+                                    type="button"
+                                    onclick="updateVerificationStatus(${verification.id}, '2')" 
+                                    class="px-4 py-2 bg-red-100 text-red-700 rounded-lg font-medium hover:bg-red-200 transition-colors">
+                                    Decline
+                                </button>
+                                <button 
+                                    type="button"
+                                    onclick="updateVerificationStatus(${verification.id}, '1')" 
+                                    class="px-4 py-2 bg-green-600 text-gray-900 rounded-lg font-medium hover:bg-green-700 transition-colors">
+                                    Approve
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+
+        // Create modal overlay
+        const modalOverlay = document.createElement("div");
+        modalOverlay.id = "verificationModalOverlay";
+        modalOverlay.className =
+          "fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4";
+        modalOverlay.innerHTML = modalContent;
+        modalOverlay.onclick = function (e) {
+          if (e.target === modalOverlay) {
+            closeVerificationModal();
+          }
+        };
+
+        document.body.appendChild(modalOverlay);
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeVerificationModal() {
+        const modal = document.getElementById("verificationModalOverlay");
+        if (modal) {
+          modal.remove();
+          document.body.style.overflow = "";
+        }
+      }
+
+      async function updateVerificationStatus(verificationId, status) {
+        const action = status === "1" ? "approve" : "decline";
+        const reason =
+          document.getElementById("verificationReason")?.value || "";
+
+        const result = await Swal.fire({
+          title: `${action.charAt(0).toUpperCase() + action.slice(1)} Verification?`,
+          text: `Are you sure you want to ${action} this verification?`,
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: status === "1" ? "#10b981" : "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: `Yes, ${action}`,
+        });
+
+        if (!result.isConfirmed) {
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `/admin/api/verifications/${verificationId}/update`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken") || "",
+              },
+              credentials: "include",
+              body: JSON.stringify({
+                verification_status: status,
+                reason: reason,
+              }),
+            },
+          );
+
+          const result = await response.json();
+
+          if (result.status) {
+            closeVerificationModal();
+            Swal.fire({
+              icon: "success",
+              title: "Success!",
+              text: `Verification ${action}d successfully!`,
+              confirmButtonColor: "#4f46e5",
+              timer: 2000,
+              showConfirmButton: false,
+            });
+            loadUserDetails(); // Reload to update the UI
+          } else {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: result.message || `Failed to ${action} verification`,
+              confirmButtonColor: "#4f46e5",
+            });
+          }
+        } catch (error) {
+          console.error("Error updating verification status:", error);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "An error occurred. Please try again.",
+            confirmButtonColor: "#4f46e5",
+          });
+        }
+      }
+
+      // Close modal on Escape key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeVerificationModal();
+        }
+      });
+
+      // Load user details on page load
+      window.addEventListener("DOMContentLoaded", () => {
+        loadUserDetails();
+        updateNotificationBadge();
+        loadPendingVerificationsCount();
+      });
+
+      // Close notifications overlay on Escape key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const overlay = document.getElementById("notificationsOverlay");
+          if (overlay && !overlay.classList.contains("hidden")) {
+            toggleNotifications();
+          }
+        }
+      });
+      // --- Invoices Tab Logic ---
+      let invoiceSearchTimeout = null;
+
+      function debounceInvoiceSearch() {
+        clearTimeout(invoiceSearchTimeout);
+        invoiceSearchTimeout = setTimeout(() => {
+          fetchUserInvoices(1);
+        }, 500);
+      }
+
+      async function fetchUserInvoices(page = 1) {
+        const tbody = document.getElementById("invoiceTableBody");
+        const pagination = document.getElementById("invoicePagination");
+        const search = document.getElementById("invoiceSearch").value;
+
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center">Loading invoices...</td></tr>';
+
+        try {
+          const response = await fetch(`/admin/api/invoices?user_id=${userId}&page=${page}&search=${encodeURIComponent(search)}`, {
+            headers: { "X-CSRFToken": getCookie("csrftoken") || "" },
+            credentials: "include"
+          });
+          const result = await response.json();
+
+          if (result.status && result.data && result.data.length > 0) {
+            tbody.innerHTML = '';
+            result.data.forEach(invoice => {
+              const date = new Date(invoice.timestamp).toLocaleDateString();
+              const badgeClass = invoice.invoice_status === 'completed' 
+                ? 'bg-green-100 text-green-800' 
+                : 'bg-yellow-100 text-yellow-800';
+              
+              tbody.innerHTML += `
+                <tr class="bg-white border-b hover:bg-gray-50">
+                  <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">#${invoice.invoice_id}</td>
+                  <td class="px-6 py-4">${invoice.customer_name || 'N/A'}</td>
+                  <td class="px-6 py-4">₦${Number(invoice.total_amount).toLocaleString()}</td>
+                  <td class="px-6 py-4">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass}">
+                      ${invoice.invoice_status}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 capitalize">${invoice.invoice_type}</td>
+                  <td class="px-6 py-4">${date}</td>
+                </tr>
+              `;
+            });
+
+            // Build pagination
+            if (result.pagination) {
+              const { current_page, total_pages, total_items } = result.pagination;
+              let pagHtml = `<span class="text-sm text-gray-700">Showing page <span class="font-semibold text-gray-900">${current_page}</span> of <span class="font-semibold text-gray-900">${total_pages}</span> (${total_items} total)</span>`;
+              pagHtml += `<div class="inline-flex mt-2 xs:mt-0">`;
+              
+              if (result.pagination.has_previous) {
+                pagHtml += `<button onclick="fetchUserInvoices(${current_page - 1})" class="flex items-center justify-center px-3 h-8 text-sm font-medium text-white bg-gray-800 rounded-l hover:bg-gray-900">Prev</button>`;
+              } else {
+                pagHtml += `<button disabled class="flex items-center justify-center px-3 h-8 text-sm font-medium text-gray-400 bg-gray-200 rounded-l cursor-not-allowed">Prev</button>`;
+              }
+              
+              if (result.pagination.has_next) {
+                pagHtml += `<button onclick="fetchUserInvoices(${current_page + 1})" class="flex items-center justify-center px-3 h-8 text-sm font-medium text-white bg-gray-800 border-0 border-l border-gray-700 rounded-r hover:bg-gray-900">Next</button>`;
+              } else {
+                pagHtml += `<button disabled class="flex items-center justify-center px-3 h-8 text-sm font-medium text-gray-400 bg-gray-200 border-0 border-l border-gray-300 rounded-r cursor-not-allowed">Next</button>`;
+              }
+              
+              pagHtml += `</div>`;
+              pagination.innerHTML = pagHtml;
+            } else {
+              pagination.innerHTML = '';
+            }
+          } else {
+            tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">No invoices found.</td></tr>';
+            pagination.innerHTML = '';
+          }
+        } catch (error) {
+          console.error("Error fetching invoices:", error);
+          tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-red-500">Error loading invoices.</td></tr>';
+        }
+      }
+    </script>
+
+    <!-- Notifications Overlay -->
+    <div
+      id="notificationsOverlay"
+      class="hidden fixed inset-0 z-50 overflow-hidden"
+    >
+      <!-- Backdrop -->
+      <div
+        onclick="toggleNotifications()"
+        class="absolute inset-0 bg-black bg-opacity-50 transition-opacity"
+      ></div>
+
+      <!-- Notifications Panel -->
+      <div
+        class="absolute right-0 top-0 h-full w-96 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out"
+      >
+        <div class="flex flex-col h-full">
+          <!-- Header -->
+          <div
+            class="flex items-center justify-between p-6 border-b border-gray-200"
+          >
+            <h2 class="text-xl font-semibold text-gray-900">Notifications</h2>
+            <div class="flex items-center space-x-2">
+              <button
+                onclick="markAllNotificationsRead()"
+                class="p-2 text-gray-500 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Mark all as read"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                onclick="loadNotifications()"
+                class="p-2 text-gray-500 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Refresh"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                onclick="toggleNotifications()"
+                class="p-2 text-gray-500 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Close"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="flex border-b border-gray-200">
+            <button
+              onclick="switchNotificationTab('unread')"
+              id="tabUnread"
+              class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50"
+            >
+              Unread
+              <span
+                id="unreadCount"
+                class="ml-2 px-2 py-0.5 text-xs font-semibold bg-indigo-600 text-gray-900 rounded-full"
+                >0</span
+              >
+            </button>
+            <button
+              onclick="switchNotificationTab('read')"
+              id="tabRead"
+              class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              Read
+            </button>
+          </div>
+
+          <!-- Notifications List -->
+          <div
+            id="notificationsList"
+            class="flex-1 overflow-y-auto p-6 space-y-3"
+          >
+            <div class="text-center py-8 text-gray-500">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

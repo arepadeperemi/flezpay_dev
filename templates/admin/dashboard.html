@@ -1,0 +1,169 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Admin Dashboard - FlezPay</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-2">Users Management</h1>
+        <p class="text-gray-600">View and manage all platform users</p>
+      </div>
+
+      <!-- Search and Filters -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6"
+      >
+        <div class="flex flex-col md:flex-row gap-4">
+          <div class="flex-1">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search by email, phone, or user ID..."
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+            />
+          </div>
+          <button
+            onclick="searchUsers()"
+            class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+          >
+            Search
+          </button>
+          <button
+            onclick="resetSearch()"
+            class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Users Table -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  User ID
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Name
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Email
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Phone
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Account Type
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Status
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody
+              id="usersTableBody"
+              class="bg-white divide-y divide-gray-200"
+            >
+              <tr>
+                <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                  <div class="flex flex-col items-center">
+                    <svg
+                      class="w-12 h-12 text-gray-400 mb-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M4 16V4m0 0L9 9m-5-5v12h12"
+                      ></path>
+                    </svg>
+                    <p>Loading users...</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="mt-6 flex items-center justify-between">
+        <!-- Pagination controls will be inserted here -->
+      </div>
+    </div>
+
+    <script src="/static/admin/js/dashboard.js"></script>
+    <script>
+      async function logout() {
+        const result = await Swal.fire({
+          title: "Logout?",
+          text: "Are you sure you want to logout?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#4f46e5",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, logout",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            await fetch("/admin/api/logout", {
+              method: "POST",
+              credentials: "include",
+            });
+          } catch (e) {
+            console.error("Logout error:", e);
+          }
+          window.location.href = "/admin/login/";
+        }
+      }
+
+      // Load users on page load
+      window.addEventListener("DOMContentLoaded", () => {
+        loadUsers();
+      });
+    </script>
+  </body>
+</html>

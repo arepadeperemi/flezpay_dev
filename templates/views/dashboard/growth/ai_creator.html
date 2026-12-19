@@ -1,0 +1,404 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Growth Overview | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-screen w-full">
+    <div id="sidebar-container"></div>
+
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      <style>
+        .swup-transition-main { transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); opacity: 1; transform: translate3d(0, 0, 0); }
+        html.is-animating .swup-transition-main { opacity: 0; transform: translate3d(0, 20px, 0); }
+        /* Generate Image button — theme aware via CSS */
+        .btn-gen-image { background-color: #0f172a; color: #fff; border: 1px solid rgba(0,0,0,0.1); }
+        html.dark .btn-gen-image { background-color: #ffffff; color: #0f172a; border: 1px solid rgba(255,255,255,0.1); }
+        .btn-gen-image:hover { background-color: #1e293b; }
+        html.dark .btn-gen-image:hover { background-color: #f1f5f9; }
+        .glass-card { background: white; border: 1px solid rgba(0, 0, 0, 0.05); box-shadow: none; }
+        html.dark .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+      </style>
+
+      <!-- Dynamic Header Injection -->
+      <div id="header-mount" data-title="AI Promotion Creator" data-subtitle="Autogenerate ready-to-publish campaigns."></div>
+      <template id="header-left-template">
+          <a href="/growth" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all shrink-0">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </a>
+      </template>
+      <template id="header-actions-template">
+        <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+          <i data-lucide="sun" class="w-5 h-5"></i>
+        </button>
+        <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+        <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary shrink-0">
+          JF
+        </div>
+      </template>
+
+      <div class="flex-1 overflow-y-auto p-4 lg:px-8 pb-8">
+        <div class="max-w-4xl mx-auto space-y-8 pb-12">
+
+            <!-- STATE: Initial Options -->
+            <div id="state-initial" class="space-y-8">
+                <!-- Futuristic Header Section (Premium Black, clipped Lottie) -->
+                <div class="relative w-full rounded-2xl p-4 border border-slate-200 dark:border-white/10 bg-black overflow-hidden">
+                    <!-- Lottie Voice Animation (Contained size) -->
+                    <div class="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:block select-none opacity-80">
+                        <lottie-player src="{% static 'assets/lottie/ai_motion.json' %}" background="transparent" speed="1.2" style="width: 80px; height: 80px; object-fit: contain;" loop autoplay></lottie-player>
+                    </div>
+                    <div class="relative z-10 flex flex-col items-start gap-4 max-w-lg md:max-w-xl">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-primary/10 text-primary font-mono text-[10px] tracking-wider uppercase rounded mb-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> SYSTEM.ONLINE
+                            </div>
+                            <h2 class="text-xl font-display font-bold mb-1" style="color: #ffffff !important;">AI Promotion Engine</h2>
+                            <p class="text-xs leading-relaxed" style="color: #cbd5e1 !important;">
+                                Autogenerate ready-to-publish campaigns using live store catalog and transaction history.
+                            </p>
+                        </div>
+                        <div class="flex shrink-0 mt-2">
+                            <button onclick="window.startGeneration()" class="px-5 py-2 bg-primary text-black font-semibold rounded-lg hover:bg-primary/95 transition-all text-xs font-mono tracking-wide">
+                                GENERATE_CAMPAIGN
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- What to promote -->
+                        <div class="space-y-3">
+                            <h4 class="text-xs font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest">01 / PROMOTION_TARGET</h4>
+                            <div class="space-y-2">
+                                <div class="card-promote p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('promote', 'Let AI choose', this)">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+                                        <div>
+                                            <div class="font-bold text-slate-900 dark:text-white text-xs">Let AI Choose</div>
+                                            <div class="text-[10px] text-slate-400">Auto-target best performing category</div>
+                                        </div>
+                                    </div>
+                                    <div class="check-indicator hidden absolute top-4 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                </div>
+                                <div class="card-promote p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('promote', 'A product', this)">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400"><i data-lucide="package" class="w-4 h-4"></i></div>
+                                        <div>
+                                            <div class="font-bold text-slate-900 dark:text-white text-xs">A Product</div>
+                                            <div class="text-[10px] text-slate-400">Focus on individual store inventory</div>
+                                        </div>
+                                    </div>
+                                    <div class="check-indicator hidden absolute top-4 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                </div>
+                                <div class="card-promote p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('promote', 'My whole store', this)">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400"><i data-lucide="store" class="w-4 h-4"></i></div>
+                                        <div>
+                                            <div class="font-bold text-slate-900 dark:text-white text-xs">Whole Store</div>
+                                            <div class="text-[10px] text-slate-400">Drive traffic to main storefront</div>
+                                        </div>
+                                    </div>
+                                    <div class="check-indicator hidden absolute top-4 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                </div>
+                                <div class="card-promote p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('promote', 'A sale', this)">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-lg bg-slate-50 dark:bg-white/5 flex items-center justify-center text-slate-400"><i data-lucide="tag" class="w-4 h-4"></i></div>
+                                        <div>
+                                            <div class="font-bold text-slate-900 dark:text-white text-xs">Active Sale</div>
+                                            <div class="text-[10px] text-slate-400">Highlight discount or ongoing campaign</div>
+                                        </div>
+                                    </div>
+                                    <div class="check-indicator hidden absolute top-4 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- What people to do -->
+                        <div class="space-y-6">
+                            <div class="space-y-3">
+                                <h4 class="text-xs font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest">02 / CAMPAIGN_GOAL</h4>
+                                <div class="grid grid-cols-1 gap-2">
+                                    <div class="card-goal p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('goal', 'Get more sales', this)">
+                                        <div class="font-bold text-slate-900 dark:text-white text-xs"><i data-lucide="shopping-cart" class="w-3.5 h-3.5 inline-block mr-2 text-slate-400"></i> Get More Sales</div>
+                                        <div class="check-indicator hidden absolute top-3.5 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                    </div>
+                                    <div class="card-goal p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('goal', 'Get more visitors', this)">
+                                        <div class="font-bold text-slate-900 dark:text-white text-xs"><i data-lucide="eye" class="w-3.5 h-3.5 inline-block mr-2 text-slate-400"></i> Get More Visitors</div>
+                                        <div class="check-indicator hidden absolute top-3.5 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                    </div>
+                                    <div class="card-goal p-3.5 rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 relative" onclick="window.selectCard('goal', 'Receive more messages', this)">
+                                        <div class="font-bold text-slate-900 dark:text-white text-xs"><i data-lucide="message-square" class="w-3.5 h-3.5 inline-block mr-2 text-slate-400"></i> Receive Messages</div>
+                                        <div class="check-indicator hidden absolute top-3.5 right-4 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-black"><i data-lucide="check" class="w-2.5 h-2.5"></i></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Style -->
+                            <div class="space-y-3">
+                                <h4 class="text-xs font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest">03 / TONE_STYLE</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    <div class="card-style px-3 py-1.5 rounded-lg cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 text-xs font-medium" onclick="window.selectCard('style', 'Friendly', this)">Friendly</div>
+                                    <div class="card-style px-3 py-1.5 rounded-lg cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 text-xs font-medium" onclick="window.selectCard('style', 'Professional', this)">Professional</div>
+                                    <div class="card-style px-3 py-1.5 rounded-lg cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 text-xs font-medium" onclick="window.selectCard('style', 'Premium', this)">Premium</div>
+                                    <div class="card-style px-3 py-1.5 rounded-lg cursor-pointer hover:bg-slate-100 dark:hover:bg-white/5 transition-colors border border-slate-200 dark:border-white/5 text-xs font-medium" onclick="window.selectCard('style', 'Exciting', this)">Exciting</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATE: Generating -->
+            <div id="state-generating" class="hidden flex flex-col items-center justify-center py-16">
+                <div class="mb-6 flex justify-center w-full max-w-xl px-4">
+                    <lottie-player src="{% static 'assets/lottie/ai_automation.json' %}" background="transparent" speed="1" style="width: 100%; max-height: 200px;" loop autoplay></lottie-player>
+                </div>
+                <h3 class="text-sm font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">ENGINE_PROCESSING</h3>
+                <p class="text-xs text-slate-400 dark:text-slate-500 text-center mb-6 max-w-xs mx-auto">You can safely leave this page. We'll send you an email when your campaign plan is ready.</p>
+                
+                <div class="w-full max-w-xs space-y-3 font-mono text-xs text-slate-500">
+                    <div class="gen-step opacity-30 transition-opacity duration-300 flex items-center gap-3"><i data-lucide="circle" class="w-4 h-4 text-slate-300 shrink-0"></i> Fetching context...</div>
+                    <div class="gen-step opacity-30 transition-opacity duration-300 flex items-center gap-3"><i data-lucide="circle" class="w-4 h-4 text-slate-300 shrink-0"></i> Analyzing store catalogs...</div>
+                    <div class="gen-step opacity-30 transition-opacity duration-300 flex items-center gap-3"><i data-lucide="circle" class="w-4 h-4 text-slate-300 shrink-0"></i> Processing sales history...</div>
+                    <div class="gen-step opacity-30 transition-opacity duration-300 flex items-center gap-3"><i data-lucide="circle" class="w-4 h-4 text-slate-300 shrink-0"></i> Writing plan matrix...</div>
+                    <div class="gen-step opacity-30 transition-opacity duration-300 flex items-center gap-3"><i data-lucide="circle" class="w-4 h-4 text-slate-300 shrink-0"></i> Finalizing details...</div>
+                </div>
+                
+                <div class="mt-8 flex justify-center w-full">
+                    <button class="px-5 py-2 text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 font-mono text-xs font-bold tracking-widest transition-colors border border-rose-100 dark:border-rose-500/20 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20" onclick="window.cancelAiCreator()">CANCEL GENERATION</button>
+                </div>
+            </div>
+
+            <!-- STATE: Review Generated Promotion -->
+            <div id="state-review" class="hidden space-y-6">
+                <!-- AI Insight Card -->
+                <div class="p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-start gap-4">
+                    <div class="w-8 h-8 rounded-lg bg-primary/20 flex-shrink-0 flex items-center justify-center text-primary">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-900 dark:text-white text-xs mb-0.5">GENERATION_LOG_INSIGHT</h4>
+                        <p class="text-xs text-slate-700 dark:text-slate-300" id="ai-insight-text">Default suggestion payload description.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Left Col -->
+                    <div class="space-y-6">
+                        <!-- Summary -->
+                        <div class="p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-bg-card/40">
+                            <h3 class="text-xs font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4">01 / PARAMETERS</h3>
+                            <div class="space-y-3 text-xs">
+                                <div class="flex justify-between items-center"><span class="text-slate-400">Target Type</span> <span class="font-mono text-slate-900 dark:text-white" id="rev-product">Loading...</span></div>
+                                <div class="flex justify-between items-center"><span class="text-slate-400">Goal Type</span> <span class="font-mono text-slate-900 dark:text-white capitalize" id="rev-goal">Loading...</span></div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-400">Audience</span>
+                                    <div class="flex items-center gap-2">
+                                        <select id="rev-audience-select" class="bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/5 rounded px-2 py-0.5 font-mono text-xs focus:outline-none focus:border-primary text-slate-900 dark:text-white" onchange="window.handleAudienceChange()">
+                                            <option value="near">Near (Local)</option>
+                                            <option value="past">Past Customers</option>
+                                            <option value="similar">Similar Interests</option>
+                                            <option value="custom">Custom Location</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <!-- Inline Map Container for Custom Location -->
+                                <div id="inline-map-container" class="hidden mt-3 p-3 bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/5 rounded-lg">
+                                    <div class="mb-2 flex gap-2">
+                                        <input type="text" id="map-search-input" placeholder="Search a city..." class="flex-1 bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded px-2 py-1 text-[10px] focus:outline-none focus:border-primary">
+                                        <button onclick="window.searchMap()" class="px-2 py-1 bg-slate-200 dark:bg-white/10 rounded"><i data-lucide="search" class="w-3 h-3"></i></button>
+                                    </div>
+                                    <div id="leaflet-map" class="w-full h-48 bg-slate-100 dark:bg-white/5 rounded border border-slate-200 dark:border-white/10 relative z-0"></div>
+                                    <div class="flex justify-between items-center mt-2">
+                                        <p class="text-[9px] text-slate-500 font-mono truncate max-w-[200px]" id="selected-location-text">Click map to drop pins</p>
+                                        <button onclick="window.clearMapMarkers()" class="text-[9px] text-red-500 hover:text-red-700 font-bold px-2 py-1 rounded bg-red-50 dark:bg-red-500/10">Clear</button>
+                                    </div>
+                                    <input type="hidden" id="selected-custom-location">
+                                </div>
+                                <div class="flex flex-col gap-1 w-full mt-2">
+                                    <div class="flex justify-between items-center w-full">
+                                        <span class="text-slate-400">Daily Budget</span>
+                                        <span class="font-mono text-primary font-bold text-xs"><span id="rev-budget-currency">{{ user_currency_symbol|default:'$' }}</span><span id="rev-budget-display">5</span></span>
+                                    </div>
+                                    <input type="range" id="rev-budget-range" class="w-full accent-primary" oninput="document.getElementById('rev-budget-display').innerText = parseInt(this.value).toLocaleString(); window.updateReach()">
+                                </div>
+                                <div class="flex flex-col gap-1 w-full mt-2">
+                                    <div class="flex justify-between items-center w-full">
+                                        <span class="text-slate-400">Duration</span>
+                                        <span class="font-mono text-primary font-bold text-xs"><span id="rev-duration-display">7</span> days</span>
+                                    </div>
+                                    <input type="range" id="rev-duration-input" class="w-full accent-primary" min="1" max="30" step="1" oninput="document.getElementById('rev-duration-display').innerText = this.value; window.updateReach()">
+                                </div>
+                                <div class="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-white/5"><span class="text-slate-400">Est. Reach</span> <span class="font-mono text-primary font-bold" id="rev-reach">0 people</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Media -->
+                        <div class="p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-bg-card/40">
+                            <h3 class="text-xs font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4">02 / CREATIVE_MEDIA</h3>
+                            
+                            <!-- Media Upload Block -->
+                            <div class="grid grid-cols-3 gap-2 mb-4" id="media-options-grid">
+                                <div class="border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center cursor-pointer hover:border-primary/50 hover:bg-slate-50 dark:hover:bg-white/5 transition-all" onclick="window.triggerMediaUpload()">
+                                    <i data-lucide="upload-cloud" class="w-5 h-5 text-slate-400 mx-auto mb-1"></i>
+                                    <div class="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">Upload</div>
+                                    <div class="text-[8px] text-slate-400">Image/Video</div>
+                                </div>
+                                <div class="border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center cursor-pointer hover:border-primary/50 hover:bg-slate-50 dark:hover:bg-white/5 transition-all" onclick="window.toggleAiGenerator('image')">
+                                    <i data-lucide="sparkles" class="w-5 h-5 text-slate-400 mx-auto mb-1"></i>
+                                    <div class="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">AI Image</div>
+                                    <div class="text-[8px] text-primary">Imagen</div>
+                                </div>
+                                <div class="border border-slate-200 dark:border-white/10 rounded-xl p-3 text-center cursor-pointer hover:border-primary/50 hover:bg-slate-50 dark:hover:bg-white/5 transition-all" onclick="window.toggleAiGenerator('video')">
+                                    <i data-lucide="video" class="w-5 h-5 text-slate-400 mx-auto mb-1"></i>
+                                    <div class="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">AI Video</div>
+                                    <div class="text-[8px] text-primary">Veo 2.0</div>
+                                </div>
+                            </div>
+                            
+                            <!-- AI Generator Pane -->
+                            <div id="ai-generator-pane" class="hidden border border-slate-200 dark:border-white/10 rounded-xl p-4 mb-4 bg-slate-50 dark:bg-bg-dark">
+                                <!-- Type Selector -->
+                                <div class="flex items-center justify-between mb-3 border-b border-slate-200 dark:border-white/10 pb-2">
+                                    <div class="flex gap-2">
+                                        <button id="ai-type-image-btn" type="button" onclick="window.switchAiMediaType('image')" class="px-3 py-1 text-xs rounded-lg font-bold transition-all bg-primary text-black">
+                                            <i data-lucide="image" class="w-3 h-3 inline mr-1"></i> Image
+                                        </button>
+                                        <button id="ai-type-video-btn" type="button" onclick="window.switchAiMediaType('video')" class="px-3 py-1 text-xs rounded-lg font-bold transition-all bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                                            <i data-lucide="video" class="w-3 h-3 inline mr-1"></i> Video
+                                        </button>
+                                    </div>
+                                    <span id="ai-media-badge" class="text-[9px] font-mono text-slate-400 uppercase tracking-wider">AI Imagen</span>
+                                </div>
+
+                                <textarea id="ai-img-prompt" rows="2" placeholder="Describe the image (e.g. 'A sleek product shot...')" class="w-full bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-primary mb-2 resize-none"></textarea>
+                                
+                                <button id="btn-gen-ai-img" onclick="window.triggerAiMediaGeneration()" class="btn-gen-image w-full py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-2 shadow-sm">
+                                    <i data-lucide="wand-2" class="w-3 h-3"></i> <span id="btn-gen-ai-label">Generate Image</span>
+                                </button>
+                                <div id="ai-img-loading" class="hidden mt-2 text-center text-[10px] text-primary flex items-center justify-center gap-1 font-medium">
+                                    <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> <span id="ai-img-loading-text">Generating...</span>
+                                </div>
+                            </div>
+                            <input type="file" id="media-upload-input" class="hidden" accept="image/*,video/*" onchange="window.handleMediaUpload(this)">
+                            
+                            <div id="media-loading" class="hidden text-center p-4 text-xs text-slate-500">
+                                <i data-lucide="loader-2" class="w-4 h-4 animate-spin mx-auto mb-2 text-primary"></i> Uploading asset...
+                            </div>
+                            <div id="media-preview-container" class="hidden mt-4 relative group">
+                                <!-- Image or video goes here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Col -->
+                    <div class="space-y-6">
+                        <!-- Message -->
+                        <div class="p-4 rounded-xl border border-slate-200 dark:border-white/5 bg-white dark:bg-bg-card/40">
+                            <h3 class="text-xs font-bold font-mono text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4">03 / COPYWRITING</h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-[10px] font-bold font-mono text-slate-400 dark:text-slate-500 mb-1">HEADLINE</label>
+                                    <input type="text" id="promo-headline" class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/5 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-primary font-medium">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold font-mono text-slate-400 dark:text-slate-500 mb-1">BODY_COPY</label>
+                                    <textarea id="promo-message" rows="4" class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/5 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-primary resize-none"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Summary Card -->
+                        <div class="p-4 rounded-xl border border-primary/20 bg-primary/5 mt-4">
+                            <h4 class="font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                                <i data-lucide="receipt" class="w-4 h-4 text-primary"></i> Summary
+                            </h4>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 space-y-2 mb-3">
+                                <div class="flex justify-between"><span>Audience:</span> <span id="summary-audience" class="font-medium text-slate-700 dark:text-slate-300 capitalize">Near Store</span></div>
+                                <div class="flex justify-between" id="summary-location-row" class="hidden"><span>Location:</span> <span id="summary-location" class="font-medium text-slate-700 dark:text-slate-300 max-w-[150px] truncate">None</span></div>
+                                <div class="flex justify-between"><span>Est. Reach:</span> <span id="summary-reach" class="font-medium text-slate-700 dark:text-slate-300">Calculating...</span></div>
+                                <div class="flex justify-between font-bold text-sm text-slate-900 dark:text-white pt-2 border-t border-primary/10">
+                                    <span>Total Upfront Debit:</span> 
+                                    <span>{{ user_currency_symbol|default:'$' }}<span id="summary-total-debit">0</span></span>
+                                </div>
+                            </div>
+                            <div class="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 p-2 rounded text-[10px] flex gap-2 items-start">
+                                <i data-lucide="info" class="w-3 h-3 mt-0.5 shrink-0"></i>
+                                <span>This amount will be deducted immediately. Any unused budget will be automatically refunded to your wallet if you revert the campaign from the details page.</span>
+                            </div>
+                        </div>
+                        
+                    </div> <!-- Closes Right Col -->
+                </div> <!-- Closes Grid -->
+                
+                <!-- Action Bar -->
+                <div class="flex justify-end gap-3 pt-6 border-t border-slate-200 dark:border-white/5">
+                    <button class="px-4 py-2 text-slate-500 hover:text-slate-700 dark:hover:text-white font-mono text-xs transition-colors" onclick="window.cancelAiCreator()">CANCEL</button>
+                    <button id="btn-publish" class="px-5 py-2 bg-primary text-black font-semibold rounded-lg hover:bg-primary/95 transition-all text-xs font-mono tracking-wide" onclick="window.publishPromotion()">
+                        PUBLISH_CAMPAIGN
+                    </button>
+                </div>
+            </div>
+
+
+
+        </div>
+      </div>
+      <script>
+          window.usdExchangeRate = parseFloat('{{ usd_exchange_rate|default:"1.0" }}') || 1.0;
+          if (document.readyState !== "loading" && typeof window.initAiCreator === 'function') {
+              window.initAiCreator();
+          }
+      </script>
+    </main>
+  </div>
+  {% include "partials/scripts.html" %}
+</body>
+</html>

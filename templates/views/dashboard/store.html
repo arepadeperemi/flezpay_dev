@@ -1,0 +1,611 @@
+{% load static store_url %}
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=4"></script>
+  <script>
+    checkAuth();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>My Store | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
+</head>
+
+<body class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-screen w-full">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content -->
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      {% if not is_online_store_supported %}
+      {% include 'views/dashboard/partials/subscription_overlay.html' %}
+      {% endif %}
+      <style>
+        .swup-transition-main {
+          transition-duration: 400ms;
+          transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+          transition-property: opacity, transform;
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+
+        html.is-animating .swup-transition-main {
+          opacity: 0;
+          transform: translate3d(0, 20px, 0);
+        }
+
+
+        .glass-card {
+          background: rgba(255, 255, 255, 0.03);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        html.light .divide-slate-300 > * + *,
+        html.light .divide-slate-200 > * + * {
+          border-color: rgba(0, 0, 0, 0.12) !important;
+        }
+
+        ::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.1);
+          border-radius: 10px;
+        }
+
+        .switch {
+          position: relative;
+          display: inline-flex;
+          height: 1.25rem;
+          width: 2.25rem;
+          flex-shrink: 0;
+          cursor: pointer;
+          align-items: center;
+          border-radius: 9999px;
+          border: 2px solid rgba(255, 255, 255, 0.35);
+          background-color: rgba(255, 255, 255, 0.08);
+          box-sizing: border-box;
+          outline: none;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        html.light .switch,
+        .light .switch {
+          border-color: #94a3b8;
+          background-color: #cbd5e1;
+        }
+
+        .switch[aria-checked="true"] {
+          background-color: #cfff45 !important;
+          border-color: #a3e635 !important;
+        }
+
+        html.light .switch[aria-checked="true"],
+        .light .switch[aria-checked="true"] {
+          background-color: #29594b !important;
+          border-color: #1e3f35 !important;
+        }
+
+        .switch-thumb,
+        .switch span:not(.sr-only) {
+          pointer-events: none;
+          display: block;
+          height: 0.875rem !important;
+          width: 0.875rem !important;
+          border-radius: 9999px;
+          background-color: #ffffff !important;
+          box-shadow:
+            0 1px 3px 0 rgba(0, 0, 0, 0.25),
+            0 1px 2px 0 rgba(0, 0, 0, 0.1);
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          transform: translateX(0.0625rem);
+        }
+
+        .switch[aria-checked="true"] .switch-thumb,
+        .switch[aria-checked="true"] span:not(.sr-only) {
+          transform: translateX(1.0625rem) !important;
+        }
+
+        .dropdown-menu {
+          display: none;
+        }
+        .dropdown-menu.show {
+          display: block;
+        }
+        #store-list-view {
+          min-height: 280px;
+        }
+      </style>
+      <!-- Dynamic Header Injection -->
+      <div id="header-mount" data-title="Online Store" data-subtitle="Manage your storefront and digital presence."></div>
+      <template id="header-actions-template">
+          <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+            <i data-lucide="sun" class="w-5 h-5"></i>
+          </button>
+        <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+          <!-- Notification Bell injected by notifications.js -->
+
+          <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary">
+            JF
+          </div>
+      </template>
+
+      <!-- Content Area -->
+      <div class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8">
+        <div class="flex flex-col justify-between gap-4">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-3 mb-1">
+                <h1 id="store-display-name" class="text-3xl font-display font-bold text-white leading-tight">
+                  My Store
+                </h1>
+              </div>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-2 truncate">Manage your storefront and digital presence.</p>
+            </div>
+
+            <div class="flex flex-row items-center justify-between md:justify-end gap-2 sm:gap-4 w-full md:w-auto mt-2 md:mt-0">
+              <!-- Search Input -->
+              <div class="relative flex-1 md:flex-none md:w-80">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"></i>
+                <input type="text" id="store-item-search" placeholder="Search store items..."
+                  class="bg-white/5 border border-white/10 rounded-xl pl-9 pr-3 sm:pl-10 sm:pr-4 py-2.5 text-sm focus:outline-none focus:border-primary/50 w-full transition-all">
+              </div>
+
+              <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                <!-- Store Options Dropdown -->
+                <div class="relative group" id="store-options-container">
+                  <button type="button" id="store-options-btn"
+                    class="flex items-center gap-2 p-2.5 bg-white/5 border border-white/10 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-all"
+                    title="Store Options">
+                    <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                  </button>
+                  <div id="store-options-dropdown"
+                    class="absolute right-0 mt-2 w-48 bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded-xl shadow-xl hidden group-hover:block before:content-[''] before:absolute before:-top-2 before:left-0 before:right-0 before:h-2 z-50">
+                    <a href="{% if business and business.store_slug %}{% store_url business.store_slug %}{% else %}#{% endif %}" id="preview-store-btn" target="_blank"
+                      class="flex items-center gap-2 px-4 py-3 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors rounded-t-xl">
+                      <i data-lucide="external-link" class="w-4 h-4"></i> Preview Store
+                    </a>
+                    <a href="/store-settings"
+                      class="flex items-center gap-2 px-4 py-3 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors border-t border-slate-100 dark:border-white/5">
+                      <i data-lucide="settings" class="w-4 h-4"></i> Store Settings
+                    </a>
+                    <button id="dropdown-add-items" type="button" onclick="window.openAddStoreModal ? window.openAddStoreModal() : null"
+                      class="w-full flex items-center gap-2 px-4 py-3 text-sm text-primary hover:bg-primary/5 transition-colors text-left font-bold rounded-b-xl border-t border-slate-100 dark:border-white/5">
+                      <i data-lucide="plus" class="w-4 h-4"></i> Add Items
+                    </button>
+                  </div>
+                </div>
+
+                <!-- View Toggles -->
+                <div class="flex items-center bg-white/5 border border-white/10 p-1 rounded-xl">
+                  <button id="view-grid" onclick="switchStoreView('grid')"
+                    class="p-2 rounded-lg text-primary bg-primary/10 transition-all" title="Grid View">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                  </button>
+                  <button id="view-list" onclick="switchStoreView('list')"
+                    class="p-2 rounded-lg text-slate-400 hover:text-white transition-all" title="List View">
+                    <i data-lucide="list" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Domain Banner (Shown if custom domain is not connected) -->
+        <div id="customDomainBanner"
+          class="{% if business and business.store_custom_domain %}hidden {% endif %}bg-primary border-2 border-black rounded-2xl p-4 sm:px-6 sm:py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 transition-colors">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <img src="{% static 'assets/icons/connected-connect-svgrepo-com.svg' %}" alt="Connect Domain" class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 object-contain" />
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-black leading-tight">
+                Connect your custom domain
+              </h3>
+              <p class="text-xs text-black mt-0.5 leading-normal">
+                Make your online storefront truly yours with your own web address.
+              </p>
+            </div>
+          </div>
+          <a href="/domain-management"
+            class="w-full sm:w-auto px-4 py-2 border-2 border-black hover:bg-black hover:text-primary text-black text-xs font-bold rounded-xl bg-transparent transition-all flex items-center justify-center whitespace-nowrap shrink-0">
+            Connect Domain
+          </a>
+        </div>
+
+        <!-- Store Stats -->
+        <div class="glass-card p-6 rounded-[2rem]">
+          <div class="grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-white/10 gap-y-4 md:gap-y-0">
+            <!-- Live Items -->
+            <div class="flex items-center gap-4 pb-4 md:pb-0 md:pr-6">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0">
+                <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
+                  Live Items
+                </p>
+                <h3 class="text-2xl font-display font-bold text-white" id="live-items-count">
+                  0
+                </h3>
+              </div>
+            </div>
+
+            <!-- Store Views -->
+            <div class="flex items-center gap-4 py-4 md:py-0 md:px-6">
+              <div class="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <i data-lucide="eye" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
+                  Store Views
+                </p>
+                <h3 class="text-2xl font-display font-bold text-white" id="store-views-count">
+                  -
+                </h3>
+              </div>
+            </div>
+
+            <!-- Featured Items -->
+            <div class="flex items-center gap-4 py-4 md:py-0 md:px-6">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 shrink-0">
+                <i data-lucide="star" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-bold uppercase tracking-wider truncate">
+                  Featured Items
+                </p>
+                <h3 class="text-2xl font-display font-bold text-white" id="featured-items-count">
+                  0
+                </h3>
+              </div>
+            </div>
+
+            <!-- Pending Orders -->
+            <a href="{% url 'online_orders' %}"
+              class="flex items-center justify-between gap-3 pt-4 md:pt-0 md:pl-6 hover:opacity-80 transition-all group cursor-pointer">
+              <div class="flex items-center gap-4 min-w-0">
+                <div
+                  class="w-12 h-12 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-500 group-hover:scale-110 transition-transform shrink-0">
+                  <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <p
+                    class="text-xs text-slate-500 font-bold uppercase tracking-wider group-hover:text-white transition-colors truncate mb-1">
+                    Pending Orders
+                  </p>
+                  <div class="flex items-center">
+                    <h3 class="inline-flex items-center justify-center min-w-[36px] h-9 px-3 text-lg font-display font-bold text-white bg-rose-500 rounded-full shadow-[0_0_15px_rgba(244,63,94,0.4)] ring-4 ring-rose-500/10 group-hover:bg-rose-400 group-hover:shadow-[0_0_20px_rgba(244,63,94,0.6)] transition-all" id="pending-orders-count">
+                      0
+                    </h3>
+                  </div>
+                </div>
+              </div>
+              <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-rose-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 ml-auto"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Store Inventory Grid -->
+        <div id="store-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <!-- Skeletons -->
+          <div class="glass-card p-3 sm:p-4 rounded-2xl sm:rounded-3xl animate-pulse">
+            <div class="w-full h-40 bg-white/5 rounded-2xl mb-4"></div>
+            <div class="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
+            <div class="h-3 bg-white/5 rounded w-1/2 mb-4"></div>
+            <div class="flex justify-between items-center mt-4">
+              <div class="h-5 bg-white/5 rounded w-1/3"></div>
+              <div class="h-8 bg-white/5 rounded-xl w-1/4"></div>
+            </div>
+          </div>
+          <div class="glass-card p-3 sm:p-4 rounded-2xl sm:rounded-3xl animate-pulse">
+            <div class="w-full h-40 bg-white/5 rounded-2xl mb-4"></div>
+            <div class="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
+            <div class="h-3 bg-white/5 rounded w-1/2 mb-4"></div>
+            <div class="flex justify-between items-center mt-4">
+              <div class="h-5 bg-white/5 rounded w-1/3"></div>
+              <div class="h-8 bg-white/5 rounded-xl w-1/4"></div>
+            </div>
+          </div>
+          <div class="glass-card p-3 sm:p-4 rounded-2xl sm:rounded-3xl animate-pulse hidden sm:block">
+            <div class="w-full h-40 bg-white/5 rounded-2xl mb-4"></div>
+            <div class="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
+            <div class="h-3 bg-white/5 rounded w-1/2 mb-4"></div>
+            <div class="flex justify-between items-center mt-4">
+              <div class="h-5 bg-white/5 rounded w-1/3"></div>
+              <div class="h-8 bg-white/5 rounded-xl w-1/4"></div>
+            </div>
+          </div>
+          <div class="glass-card p-3 sm:p-4 rounded-2xl sm:rounded-3xl animate-pulse hidden md:block">
+            <div class="w-full h-40 bg-white/5 rounded-2xl mb-4"></div>
+            <div class="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
+            <div class="h-3 bg-white/5 rounded w-1/2 mb-4"></div>
+            <div class="flex justify-between items-center mt-4">
+              <div class="h-5 bg-white/5 rounded w-1/3"></div>
+              <div class="h-8 bg-white/5 rounded-xl w-1/4"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Store Inventory List View (Hidden by default) -->
+        <div id="store-list-view" class="hidden glass-card rounded-3xl overflow-x-auto border-white/5">
+          <table class="w-full min-w-[768px] text-left border-collapse">
+            <thead>
+              <tr class="bg-white/5 border-b border-white/5">
+                <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest">
+                  Product
+                </th>
+                <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-center">
+                  Featured
+                </th>
+                <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest">
+                  Price
+                </th>
+                <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest">
+                  Stock
+                </th>
+                <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-right">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody id="store-list-tbody" class="divide-y divide-white/5">
+              <!-- Skeletons -->
+              <tr class="animate-pulse">
+                <td class="px-6 py-4">
+                  <div class="h-8 w-8 bg-white/5 rounded-lg"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-24"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-16"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-12"></div>
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <div class="h-4 bg-white/5 rounded w-16 ml-auto"></div>
+                </td>
+              </tr>
+              <tr class="animate-pulse">
+                <td class="px-6 py-4">
+                  <div class="h-8 w-8 bg-white/5 rounded-lg"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-24"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-16"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-12"></div>
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <div class="h-4 bg-white/5 rounded w-16 ml-auto"></div>
+                </td>
+              </tr>
+              <tr class="animate-pulse">
+                <td class="px-6 py-4">
+                  <div class="h-8 w-8 bg-white/5 rounded-lg"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-24"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-16"></div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="h-4 bg-white/5 rounded w-12"></div>
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <div class="h-4 bg-white/5 rounded w-16 ml-auto"></div>
+                </td>
+              </tr>
+              <!-- Items will be rendered here via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State (Hidden) -->
+        <div id="store-empty-state" class="hidden flex flex-col items-center justify-center py-20 text-center">
+          <div class="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-6">
+            <i data-lucide="store" class="w-10 h-10 text-slate-600"></i>
+          </div>
+          <h3 class="text-xl font-bold text-white mb-2">
+            Your store is empty
+          </h3>
+          <p class="text-slate-400 max-w-sm mb-6 text-sm">
+            Start adding items from your products list to showcase them in
+            your public store.
+          </p>
+          <button id="add-first-product-btn" type="button" onclick="window.openAddStoreModal ? window.openAddStoreModal() : null" class="px-6 py-2.5 bg-primary text-black font-bold rounded-xl shadow-lg hover:bg-primary/90 transition-all inline-flex items-center gap-2 cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add First Product
+          </button>
+        </div>
+      </div>
+      <div id="add-items-modal"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+        <div
+          class="bg-white dark:bg-bg-sidebar border border-black/10 dark:border-white/10 rounded-[2rem] md:rounded-[2.5rem] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+          <!-- Modal Header -->
+          <div
+            class="p-6 md:p-8 border-b border-black/10 dark:border-white/5 flex items-center justify-between bg-slate-50 dark:bg-bg-card/50">
+            <div>
+              <h2 class="text-xl md:text-2xl font-display font-bold text-slate-900 dark:text-white">
+                Add Items to Store
+              </h2>
+              <p class="text-[10px] md:text-xs text-slate-500 mt-1 truncate">
+                Select products to feature in your store.
+              </p>
+            </div>
+            <button class="closeModal p-2 md:p-3 hover:bg-black/5 dark:hover:bg-white/5 rounded-2xl transition-all">
+              <i data-lucide="x" class="w-5 h-5 md:w-6 md:h-6 text-slate-500 dark:text-slate-400"></i>
+            </button>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="p-6 md:p-8 overflow-hidden flex flex-col flex-1 bg-white dark:bg-bg-sidebar">
+            <div class="relative mb-6">
+              <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"></i>
+              <input type="text" id="product-search" placeholder="Search products..."
+                class="w-full bg-slate-100 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl pl-12 pr-4 py-3 md:py-4 text-sm text-slate-900 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-primary/50 transition-all" />
+            </div>
+
+            <div id="product-selection-list" class="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
+              <!-- Products will be listed here -->
+              <div class="text-center py-10 text-slate-500">
+                <p class="text-sm">Type to search products...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div
+            class="p-6 md:p-8 border-t border-black/10 dark:border-white/5 bg-slate-50 dark:bg-bg-card/30 flex flex-wrap items-center justify-between gap-3 md:gap-4 shrink-0">
+            <!-- Go to Products shortcut -->
+            <a href="/add-product"
+              class="flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary/80 transition-colors">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Add a new product
+            </a>
+
+            <div class="flex items-center gap-3">
+              <button
+                class="closeModal px-6 md:px-8 py-2 md:py-3 rounded-2xl font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all text-sm md:text-base">
+                Cancel
+              </button>
+              <button id="add-selected-items"
+                class="px-6 md:px-8 py-2 md:py-3 bg-primary text-black rounded-2xl font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all text-sm md:text-base">
+                Add to Store
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    function setupStoreOptionsAndTutorial() {
+      const btn = document.getElementById('store-options-btn');
+      const dropdown = document.getElementById('store-options-dropdown');
+      const container = document.getElementById('store-options-container');
+
+      if (btn && dropdown && container) {
+        btn.onclick = function (e) {
+          e.stopPropagation();
+          dropdown.classList.toggle('hidden');
+        };
+
+        document.addEventListener('click', function (e) {
+          if (!container.contains(e.target)) {
+            dropdown.classList.add('hidden');
+          }
+        });
+
+        if (localStorage.getItem('show_store_tutorial') === 'true') {
+          localStorage.removeItem('show_store_tutorial');
+          setTimeout(() => {
+            if (window.driver && window.driver.js) {
+                const driver = window.driver.js.driver;
+                const driverObj = driver({
+                  showProgress: true,
+                  animate: true,
+                  allowClose: true,
+                  steps: [
+                    { 
+                        element: '#store-options-btn', 
+                        popover: { title: 'Store Options', description: 'Click here to access your store options, including adding products and editing settings.', side: 'bottom', align: 'end' } 
+                    },
+                    { 
+                        element: '#dropdown-add-items', 
+                        popover: { 
+                            title: 'Add Products', 
+                            description: `<div class="mb-3 rounded-xl overflow-hidden flex justify-center bg-slate-50 dark:bg-white/5"><lottie-player src="{% static 'assets/lottie/add_to_product.json' %}" background="transparent" speed="1" style="width: 200px; height: 150px;" loop autoplay></lottie-player></div><p>Click here to add products to your online store so your customers can start shopping.</p>`, 
+                            side: 'left', align: 'start' 
+                        }, 
+                        onHighlightStarted: () => { dropdown.classList.remove('hidden'); } 
+                    },
+                    { 
+                        element: 'a[href="/store-settings"]', 
+                        popover: { 
+                            title: 'Store Settings', 
+                            description: `<div class="mb-3 rounded-xl overflow-hidden flex justify-center bg-slate-50 dark:bg-white/5"><lottie-player src="{% static 'assets/lottie/store_settings.json' %}" background="transparent" speed="1" style="width: 200px; height: 150px;" loop autoplay></lottie-player></div><p>Click here to make changes to your store, like pickup locations or delivery fees.</p>`, 
+                            side: 'left', align: 'start' 
+                        }, 
+                        onHighlightStarted: () => { dropdown.classList.remove('hidden'); } 
+                    },
+                    { 
+                        element: '#preview-store-btn', 
+                        popover: { 
+                            title: 'Preview Store', 
+                            description: `<div class="mb-3 rounded-xl overflow-hidden flex justify-center bg-slate-50 dark:bg-white/5"><lottie-player src="{% static 'assets/lottie/browse_store.json' %}" background="transparent" speed="1" style="width: 200px; height: 150px;" loop autoplay></lottie-player></div><p>Click here to visit your live store and see how it looks to your customers.</p>`, 
+                            side: 'left', align: 'start' 
+                        }, 
+                        onDeselected: () => { dropdown.classList.add('hidden'); } 
+                    }
+                  ]
+                });
+                driverObj.drive();
+            }
+          }, 800);
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setupStoreOptionsAndTutorial);
+    } else {
+      setupStoreOptionsAndTutorial();
+    }
+  </script>
+  {% include "partials/scripts.html" %}
+</body>
+
+</html>

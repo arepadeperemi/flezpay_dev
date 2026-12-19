@@ -1,0 +1,81 @@
+{% load static %}
+{% if not request.user.business_details.first.store_setup %}
+<!-- Store Promo Modal -->
+<div id="store-promo-modal" class="fixed inset-0 z-[999999] hidden items-center justify-center pointer-events-auto">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="dismissStorePromo()"></div>
+    
+    <!-- Modal Container -->
+    <div class="relative w-full max-w-[540px] mx-4 flex flex-col rounded-[24px] overflow-hidden shadow-2xl transform transition-all scale-95 opacity-0 duration-300" id="store-promo-content">
+        <!-- Top Dark Section -->
+        <div class="bg-[#111827] dark:bg-[#0f172a] p-8 pb-10 flex items-center justify-center shrink-0">
+            <img src="{% static 'assets/image/woman_in_store.jpg' %}" alt="Setup Online Store" class="w-full h-auto rounded-xl object-cover shadow-xl max-h-[220px]">
+        </div>
+        
+        <!-- Bottom White Section -->
+        <div class="bg-white dark:bg-bg-card px-10 pt-8 pb-10 flex flex-col items-start text-left relative">
+            <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                <img src="{% static 'assets/icons/chart-pie-chart-svgrepo-com.svg' %}" alt="Chart Icon" class="w-6 h-6 object-contain">
+            </div>
+            <h3 class="text-[22px] font-bold text-slate-900 dark:text-white mb-3">Launch your free online.store in minutes</h3>
+            <p class="text-[15px] text-slate-500 dark:text-slate-400 mb-8 leading-relaxed max-w-sm">
+                Set up your online store quickly and start selling your products online to reach more customers and streamline operations.
+            </p>
+            
+            <div class="flex items-center justify-end w-full gap-3">
+                <button onclick="dismissStorePromo()" class="px-6 py-2.5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                    Maybe later
+                </button>
+                <a href="/store" onclick="dismissStorePromo()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-bold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20">
+                    Get started
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showStorePromo() {
+        // Do not show if dismissed, or if we are already on the store page
+        if (localStorage.getItem('flezpay_store_promo_dismissed') || window.location.pathname.includes('/store')) {
+            return;
+        }
+        
+        const modal = document.getElementById('store-promo-modal');
+        const content = document.getElementById('store-promo-content');
+        
+        if (modal && content) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // Trigger animation
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 50);
+        }
+    }
+
+    window.dismissStorePromo = function() {
+        localStorage.setItem('flezpay_store_promo_dismissed', 'true');
+        const modal = document.getElementById('store-promo-modal');
+        const content = document.getElementById('store-promo-content');
+        
+        if (modal && content) {
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+    }
+
+    // Show after a slight delay
+    // Note: since Swup replaces content, we might need to hook into Swup or just run this once on initial load.
+    document.addEventListener("DOMContentLoaded", () => {
+        setTimeout(showStorePromo, 1200);
+    });
+</script>
+{% endif %}

@@ -1,0 +1,401 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script><script>checkAuth();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Add Payroll | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { DEFAULT: "#cfff45", dark: "#b8ee30" },
+                        bg: { dark: 'hsl(220, 15%, 8%)', sidebar: 'hsl(220, 15%, 12%)', card: 'hsl(220, 15%, 15%)' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Outfit', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+    <div class="flex h-screen w-full">
+        <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+        <!-- Main Content -->
+        <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+            <style>
+                /* Transition Styles */
+                .swup-transition-main {
+                    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+                    opacity: 1;
+                    transform: translate3d(0, 0, 0);
+                }
+                html.is-animating .swup-transition-main {
+                    opacity: 0;
+                    transform: translate3d(0, 20px, 0);
+                }
+                
+                /* Localized Overrides in case of style leakage */
+                .glass-card {
+                    background: white;
+                    border: 1px solid rgba(0, 0, 0, 0.05);
+                    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+                }
+                html.dark .glass-card {
+                    background: rgba(255, 255, 255, 0.03);
+                    backdrop-filter: blur(10px);
+                    border: 1px solid rgba(255, 255, 255, 0.05);
+                    box-shadow: none;
+                }
+                
+                html.dark body {
+                    background-color: hsl(220, 15%, 8%) !important;
+                }
+
+                .swal2-cuperino {
+                    border-radius: 24px !important;
+                    background: var(--swal-bg) !important;
+                    backdrop-filter: blur(20px) !important;
+                    border: 1px solid rgba(255,255,255,0.1) !important;
+                    color: var(--swal-text) !important;
+                    font-family: 'Inter', sans-serif !important;
+                }
+                .swal2-cuperino .swal2-title {
+                    color: var(--swal-text) !important;
+                    font-weight: 700 !important;
+                    font-size: 1.25rem !important;
+                }
+                .swal2-cuperino .swal2-html-container {
+                    color: var(--swal-text) !important;
+                    opacity: 0.7;
+                    font-size: 0.9rem !important;
+                }
+                .swal2-cuperino .swal2-confirm {
+                    background-color: #10b981 !important;
+                    border-radius: 12px !important;
+                    padding: 12px 24px !important;
+                    font-weight: 600 !important;
+                    font-size: 0.875rem !important;
+                    transition: all 0.2s ease !important;
+                }
+                .swal2-cuperino .swal2-confirm:hover {
+                    background-color: #059669 !important;
+                    transform: translateY(-1px);
+                    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3) !important;
+                }
+                .swal2-cuperino .swal2-cancel {
+                    background-color: transparent !important;
+                    color: #ef4444 !important;
+                    font-weight: 600 !important;
+                    font-size: 0.875rem !important;
+                }
+                .swal2-cuperino .swal2-actions {
+                    gap: 20px !important;
+                    flex-direction: row-reverse !important;
+                }
+                .pinput-container {
+                    display: flex !important;
+                    justify-content: center !important;
+                    gap: 8px !important;
+                    margin: 20px 0 !important;
+                }
+                .pinput-digit {
+                    width: 40px !important;
+                    height: 50px !important;
+                    background: rgba(0,0,0,0.05) !important;
+                    border: 1px solid rgba(0,0,0,0.1) !important;
+                    border-radius: 12px !important;
+                    text-align: center !important;
+                    font-size: 1.25rem !important;
+                    font-weight: 700 !important;
+                    color: inherit !important;
+                    transition: all 0.2s ease !important;
+                }
+                html.dark .pinput-digit {
+                    background: rgba(255,255,255,0.05) !important;
+                    border-color: rgba(255,255,255,0.1) !important;
+                    color: #fff !important;
+                }
+                .pinput-digit:focus {
+                    border-color: #3b82f6 !important;
+                    background: rgba(59, 130, 246, 0.1) !important;
+                    outline: none !important;
+                    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+                }
+            </style>
+            <header class="h-20 border-b border-slate-200 dark:border-white/5 flex items-center justify-between px-4 lg:px-8 bg-white/50 dark:bg-bg-dark/50 backdrop-blur-md shrink-0 z-50 sticky top-0 relative">
+                <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+                    <button id="sidebar-toggle" class="p-2 hover:bg-slate-100 dark:bg-white/5 rounded-lg lg:hidden text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    
+                    <a href="/payroll" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all shrink-0" title="Back to Payroll">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
+                    <div class="min-w-0 flex-1 hidden sm:block">
+                        <h2 id="payroll-header-title" class="text-base sm:text-xl font-display font-bold text-slate-900 dark:text-white leading-tight truncate">{% if 'edit-payroll' in request.path %}Edit Employee Payroll{% else %}Add New Payroll{% endif %}</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Manage employee compensation and disbursement schedules</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 sm:gap-4 shrink-0">
+                    <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+                        <i data-lucide="sun" class="w-5 h-5"></i>
+                    </button>
+                    <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+                    <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary shrink-0 overflow-hidden">
+                        {% if request.user.is_authenticated and request.user.details.first.user_avatar and 'placeholder' not in request.user.details.first.user_avatar.url %}
+                          <img src="{{ request.user.details.first.user_avatar.url }}" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                        {% else %}
+                          {% if request.user.is_authenticated %}
+                            <img src="https://ui-avatars.com/api/?name={{ request.user.details.first.first_name|default:'J'|slice:':1'|upper }}+{{ request.user.details.first.last_name|default:'F'|slice:':1'|upper }}&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                          {% else %}
+                            <img src="https://ui-avatars.com/api/?name=JF&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                          {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </header>
+
+            <div class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8">
+                <!-- Mobile In-Page Heading (<sm viewports) -->
+                <div class="sm:hidden">
+                    <h1 id="payroll-mobile-title" class="text-xl font-display font-bold text-slate-900 dark:text-white leading-tight">{% if 'edit-payroll' in request.path %}Edit Employee Payroll{% else %}Add New Payroll{% endif %}</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Manage employee compensation and disbursement schedules</p>
+                </div>
+
+                <!-- Verification Notice (Tier 2 Required) -->
+                <div
+                    id="payroll-verification-notice"
+                    class="hidden p-4 sm:p-5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-amber-950 dark:text-amber-200 shadow-sm transition-all animate-in fade-in slide-in-from-top-2 duration-300"
+                >
+                    <div class="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center shrink-0 text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-0">
+                            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="text-sm font-bold text-amber-950 dark:text-amber-300">Account Verification Required</h4>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 text-[10px] font-bold uppercase tracking-wider border border-amber-200 dark:border-amber-500/30">Tier 2 Required</span>
+                            </div>
+                            <p class="text-xs text-amber-800 dark:text-amber-200/80 mt-0.5 leading-relaxed">
+                                To add or edit employee payroll and schedule automated disbursements, your account must complete Tier 2 verification.
+                            </p>
+                            <!-- Mobile button aligned with text -->
+                            <div class="mt-3 sm:hidden">
+                                <a href="/verification" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 text-white dark:text-amber-300 text-xs font-bold transition-all shadow-sm border border-transparent dark:border-amber-500/30">
+                                    <span>Verify Account</span>
+                                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Desktop button (right side) -->
+                    <div class="hidden sm:block shrink-0">
+                        <a href="/verification" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 text-white dark:text-amber-300 text-xs font-bold transition-all shrink-0 shadow-sm border border-transparent dark:border-amber-500/30">
+                            <span>Verify Account</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Left: Form -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div id="payroll-form" class="glass-card p-10 rounded-3xl space-y-8 relative z-[20]">
+                        
+                        <div class="flex justify-between items-center mb-2 border-b border-white/10 pb-2">
+                            <h3 class="text-sm font-bold text-white uppercase tracking-wider">Employee Information</h3>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-bold text-slate-400">Select Existing</span>
+                                <button type="button" id="toggle-staff-search" class="switch" aria-checked="false" onclick="toggleStaffSearch(this)">
+                                    <span class="sr-only">Toggle existing staff</span>
+                                    <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg transform ring-0 transition duration-200 ease-in-out" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Searchable Staff Dropdown (Hidden by default) -->
+                        <div id="staff-search-container" class="hidden space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+                            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Search Staff or Managers</label>
+                            <div class="relative">
+                                <input type="text" id="staff-search-input" placeholder="Type name or email to search..." class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white border-slate-200 dark:border-white/10">
+                                <i data-lucide="search" class="absolute right-4 top-3 w-4 h-4 text-slate-500"></i>
+                                <!-- Virtualized Search Results -->
+                                <div id="staff-search-results" class="hidden absolute top-full left-0 right-0 mt-2 bg-bg-card border border-white/10 rounded-2xl shadow-2xl z-[100] max-h-[200px] overflow-y-auto backdrop-blur-xl">
+                                    <div class="p-2 border-b border-white/5 hover:bg-white/5 cursor-pointer transition-all" onclick="selectStaff('Sarah Doe', 'Sales Lead', 'Retail Ops')">
+                                        <p class="text-sm font-bold text-white">Sarah Doe</p>
+                                        <p class="text-[10px] text-slate-500">sarah@flezpay.com • Sales Lead</p>
+                                    </div>
+                                    <div class="p-2 border-b border-white/5 hover:bg-white/5 cursor-pointer transition-all" onclick="selectStaff('Adewale Musa', 'Lead Inventory Manager', 'Inventory Control')">
+                                        <p class="text-sm font-bold text-white">Adewale Musa</p>
+                                        <p class="text-[10px] text-slate-500">adewale@flezpay.com • Manager</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="manual-employee-fields" class="space-y-8">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-4">
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Beneficiary Name</label>
+                                    <input type="text" id="beneficiary-name" placeholder="e.g. Blessing Okon" class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Department</label>
+                                    <select id="department" class="w-full px-4 py-3 rounded-xl text-sm transition-all cursor-pointer text-slate-800 dark:text-white">
+                                        <option>Retail Ops</option>
+                                        <option>Sales & Marketing</option>
+                                        <option>Finance</option>
+                                        <option>Engineering</option>
+                                        <option>Human Resources</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Job Title</label>
+                                <input type="text" id="job-title" placeholder="e.g. Senior Store Manager" class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white">
+                            </div>
+                        </div>
+
+                        <h3 class="text-sm font-bold text-white uppercase tracking-wider mb-2 border-b border-white/10 pb-2 pt-4">Compensation Structure</h3>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-4">
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Base Salary ({{ user_currency_symbol|default:'₦' }})</label>
+                                <input type="number" id="base-salary" value="100000" placeholder="100000" class="w-full px-4 py-3 rounded-xl text-sm transition-all focus:border-primary text-slate-800 dark:text-white border-2">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Disbursement Date</label>
+                                <input type="date" id="disbursement-date" class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white border-slate-200 dark:border-white/10 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-8 mt-4">
+                            <div class="flex items-center gap-3">
+                                <button type="button" id="recurring-toggle" class="switch" aria-checked="false" onclick="toggleRecurring(this)">
+                                    <span class="sr-only">Toggle recurring</span>
+                                    <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg transform ring-0 transition duration-200 ease-in-out" aria-hidden="true"></span>
+                                </button>
+                                <div>
+                                    <span class="block text-sm font-bold text-white">Recurring Payment</span>
+                                    <span class="block text-[10px] text-slate-500">Automate this payout on a schedule</span>
+                                </div>
+                            </div>
+                            
+                            <div id="frequency-container" class="hidden flex-1 max-w-[200px] animate-in slide-in-from-right-4 duration-300">
+                                <select id="payment-frequency" class="w-full px-4 py-3 rounded-xl text-sm transition-all cursor-pointer text-slate-800 dark:text-white">
+                                    <option value="daily">Daily</option>
+                                    <option value="weekly">Weekly</option>
+                                    <option value="monthly" selected>Monthly</option>
+                                    <option value="quarterly">Quarterly</option>
+                                    <option value="annually">Annually</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Fixed Allowances ({{ user_currency_symbol|default:'₦' }})</label>
+                                <input type="number" id="allowances" value="25000" placeholder="25000" class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white border-slate-200 dark:border-white/10">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Standard Deductions ({{ user_currency_symbol|default:'₦' }})</label>
+                                <input type="number" id="deductions" value="5000" placeholder="5000" class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white border-slate-200 dark:border-white/10">
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center gap-3 py-4">
+                           <button aria-checked="true" class="switch hours-switch" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); this.classList.toggle('bg-primary', this.getAttribute('aria-checked') === 'true')">
+                             <span class="sr-only">Toggle</span>
+                             <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-lg transform ring-0 transition duration-200 ease-in-out" aria-hidden="true"></span>
+                           </button>
+                           <div>
+                             <span class="block text-sm font-bold text-slate-800 dark:text-white">Activate Disbursement</span>
+                             <span class="block text-xs text-slate-500">Automatically include this employee in the next batch payout</span>
+                           </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">Direct Deposit Details</label>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <select id="bank-select" class="w-full px-4 py-3 rounded-xl text-sm transition-all cursor-pointer text-slate-800 dark:text-white border-slate-200 dark:border-white/10">
+                                    <option value="" disabled selected>Loading banks...</option>
+                                </select>
+                                <input type="text" id="account-number" placeholder="Account Number" class="w-full px-4 py-3 rounded-xl text-sm transition-all text-slate-800 dark:text-white border-slate-200 dark:border-white/10">
+                            </div>
+                        </div>
+
+                    </div>
+                    </div>
+                    
+                    <!-- Right: Summary -->
+                    <div class="space-y-6">
+                        <div class="glass-card rounded-3xl p-6 border-white/5 sticky top-8">
+                            <h3 class="text-lg font-bold text-white mb-6">Payroll Summary</h3>
+                            <div class="space-y-4 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Base Salary</span>
+                                    <span class="text-white font-bold" id="summary-base">{{ user_currency_symbol }}100,000.00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Allowances</span>
+                                    <span class="text-emerald-500 font-bold" id="summary-allowances">+ {{ user_currency_symbol }}25,000.00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Deductions</span>
+                                    <span class="text-rose-500 font-bold" id="summary-deductions">- {{ user_currency_symbol }}5,000.00</span>
+                                </div>
+                                <div class="flex justify-between hidden" id="summary-beneficiary-row">
+                                    <span class="text-slate-500">Beneficiary</span>
+                                    <span class="text-white font-bold text-right" id="summary-beneficiary-name">-</span>
+                                </div>
+                                <div class="border-t border-white/5 pt-4 flex justify-between items-center">
+                                    <span class="text-base font-bold text-white">Disbursement</span>
+                                    <span class="text-xl font-bold text-primary" id="summary-total">{{ user_currency_symbol }}120,000.00</span>
+                                </div>
+                                
+                                <div class="bg-primary/10 border border-primary/20 rounded-xl p-3 flex gap-3 mt-4">
+                                     <i data-lucide="info" class="w-4 h-4 text-primary shrink-0 mt-0.5"></i>
+                                     <div class="flex flex-col">
+                                         <p class="text-xs font-bold text-primary">Disbursement Date</p>
+                                         <p class="text-[10px] text-primary/80" id="summary-date-info">Not Scheduled. Select a date.</p>
+                                     </div>
+                                </div>
+                            </div>
+                            <div class="mt-8 space-y-3">
+                                <button id="save-payroll-btn" class="w-full py-4 bg-primary text-black rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all">
+                                    Validate Account
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                </button>
+                                <a href="/payroll" class="w-full py-4 bg-white/5 text-slate-400 rounded-2xl font-bold hover:text-white transition-all text-center block">
+                                    Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                <!-- Logic moved to /js/payroll.js -->
+            </div>
+        </main>
+    </div>
+    {% include 'partials/scripts.html' %}
+  </body>
+</html>

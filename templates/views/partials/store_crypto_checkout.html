@@ -188,7 +188,7 @@
             <!-- Top Amount Section (Soft Mint Tint) -->
             <div class="bg-[#f0fbf6] dark:bg-emerald-950/25 px-5 py-3.5 flex items-start justify-between border-b border-slate-200/80 dark:border-zinc-800">
               <div>
-                <span class="text-xs text-slate-500 dark:text-zinc-400 font-medium block">Send exactly</span>
+                <span id="pay-amount-label" class="text-xs text-slate-500 dark:text-zinc-400 font-medium block">Send exactly</span>
                 <div class="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tracking-tight leading-tight mt-0.5" id="pay-display-fiat">$50.00</div>
                 <div class="text-xs font-mono text-slate-500 dark:text-zinc-400 mt-0.5" id="pay-display-crypto">(49.98 USDT)</div>
               </div>
@@ -201,6 +201,9 @@
               >
                 <svg id="copy-amount-svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
               </button>
+            </div>
+            <div id="crypto-underpaid-notice" class="hidden px-5 py-3 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200">
+              Partial payment received. Remaining amount: <strong id="crypto-underpaid-amount"></strong>. Pay this amount to the same wallet to complete your order.
             </div>
 
             <!-- Middle QR Code & Address Section -->
@@ -404,6 +407,7 @@ const _CRYPTO = {
   allRoutes: [],
   invoiceId: null,
   cryptoPaymentId: null,
+  isUnderpaid: false,
   depositAddress: '',
   qrCode: '',
   orderCurrency: '',
@@ -882,6 +886,12 @@ function _cryptoRefreshPaymentPanel() {
   const cryptoEl = document.getElementById('pay-display-crypto');
   if (fiatEl) fiatEl.textContent = `${Number(_CRYPTO.fiatAmount).toFixed(2)} ${_CRYPTO.orderCurrency}`;
   if (cryptoEl) cryptoEl.textContent = `(${_CRYPTO.cryptoAmount} ${_CRYPTO.asset})`;
+  const pendingNotice = document.getElementById('crypto-underpaid-notice');
+  const pendingAmount = document.getElementById('crypto-underpaid-amount');
+  if (pendingNotice) pendingNotice.classList.toggle('hidden', !_CRYPTO.isUnderpaid);
+  if (pendingAmount) pendingAmount.textContent = `${_CRYPTO.cryptoAmount} ${_CRYPTO.asset}`;
+  const amountLabel = document.getElementById('pay-amount-label');
+  if (amountLabel) amountLabel.textContent = _CRYPTO.isUnderpaid ? 'Remaining amount due' : 'Send exactly';
 
   // 3. Wallet Address & Label
   const address = _CRYPTO.depositAddress || '';
@@ -1045,6 +1055,13 @@ async function refreshOrVerifyPayment() {
       const hash = document.getElementById('success-tx-hash');
       if (hash && data.tx_hash) hash.textContent = data.tx_hash;
       goToCryptoStep(4);
+    } else if (status === 'underpaid') {
+      _CRYPTO.cryptoAmount = data.amount_remaining || '0';
+      if (data.amount_remaining_fiat) _CRYPTO.fiatAmount = Number(data.amount_remaining_fiat);
+      _CRYPTO.isUnderpaid = true;
+      if (data.expires_at) _CRYPTO.expiresAt = data.expires_at;
+      _cryptoRefreshPaymentPanel();
+      if (btn) btn.textContent = 'Remaining amount shown above';
     } else if (status === 'expired' || status === 'quarantine_pending' || status === 'quarantined' || status === 'failed' || status === 'cancelled') {
       goToCryptoStep(5);
     } else if (btn) {
@@ -1195,6 +1212,7 @@ async function createCryptoPaymentForCheckout(triggerButton = null) {
     }
 
     _CRYPTO.cryptoPaymentId = cryptoData.payment_id;
+    _CRYPTO.isUnderpaid = false;
     _CRYPTO.depositAddress = cryptoData.deposit_address;
     _CRYPTO.qrCode = cryptoData.qr_code;
     _CRYPTO.cryptoAmount = cryptoData.amount;
@@ -1243,5 +1261,70 @@ function retryCryptoPayment() {
     }
   });
 }
+
+async function resumeUnderpaidCryptoCheckout() {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('crypto_resume');
+  if (!token) return;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  try {
+    const response = await fetch('/api/v1/store/checkout/crypto/resume/', {
+      method: 'POST',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }), cache: 'no-store'
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'This payment link is no longer active.');
+
+    const routesResponse = await fetch('/api/v1/crypto-payments/routes/', {
+      headers: { 'Accept': 'application/json' }, cache: 'no-store'
+    });
+    const routesData = await routesResponse.json();
+    if (routesResponse.ok && routesData.success) {
+      _CRYPTO.allRoutes = routesData.routes || [];
+      for (const route of _CRYPTO.allRoutes) {
+        if (!_CRYPTO.assets[route.asset]) {
+          _CRYPTO.assets[route.asset] = {
+            name: route.asset_name || route.asset,
+            shortName: route.asset_name || route.asset,
+            logo: route.asset_icon || ''
+          };
+        }
+      }
+    }
+
+    _CRYPTO.cryptoPaymentId = data.payment_id;
+    _CRYPTO.asset = data.asset;
+    _CRYPTO.network = data.network;
+    _CRYPTO.availableRoutes = _CRYPTO.allRoutes.filter(route => route.asset === data.asset);
+    _CRYPTO.selectedRoute = _CRYPTO.availableRoutes.find(route => route.network === data.network) || {
+      asset: data.asset, network: data.network, name: data.network, shortName: data.network,
+      network_icon: '', asset_name: data.asset, asset_icon: ''
+    };
+    _CRYPTO.depositAddress = data.deposit_address;
+    _CRYPTO.qrCode = data.qr_code;
+    _CRYPTO.cryptoAmount = data.amount_remaining;
+    _CRYPTO.fiatAmount = Number(data.amount_remaining_fiat);
+    _CRYPTO.orderCurrency = data.order_currency;
+    _CRYPTO.expiresAt = data.expires_at;
+    _CRYPTO.isUnderpaid = true;
+    _CRYPTO.assets[data.asset] = _CRYPTO.assets[data.asset] || {
+      name: data.asset, shortName: data.asset, logo: ''
+    };
+
+    const modal = document.getElementById('crypto-payment-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+    goToCryptoStep(3);
+    _showCryptoCheckoutToast(`Payment received in part. Complete the remaining ${data.amount_remaining} ${data.asset} to the same wallet.`);
+  } catch (error) {
+    console.error('Could not resume underpaid crypto checkout:', error);
+    _showCryptoCheckoutToast(error.message || 'This payment link is invalid or expired.');
+  }
+}
+
+resumeUnderpaidCryptoCheckout();
 
 </script>

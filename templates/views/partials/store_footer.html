@@ -1,0 +1,63 @@
+    {% load store_url %}
+<footer class="mt-20 border-t border-white/5 py-20 bg-bg-dark">
+        <div class="max-w-7xl mx-auto px-8 md:px-16 flex flex-col md:flex-row items-start justify-between gap-16">
+            <div class="max-w-xs">
+                <div class="flex items-center gap-4 mb-8">
+                    {% if business.business_image %}
+                        <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-10 w-auto max-w-[120px] mix-blend-multiply dark:invert dark:mix-blend-screen object-contain">
+                    {% else %}
+                        <div class="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary">
+                            {{ business.store_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                </div>
+                <p class="text-slate-500 text-sm leading-relaxed mb-8">
+                    Powered by FlezPay. Secure, fast, and modern commerce for the next generation of merchants.
+                </p>
+                <div class="flex items-center gap-4">
+                    {% if business.store_social_instagram %}
+                    <a href="{{ business.store_social_instagram }}" target="_blank" class="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg></a>
+                    {% endif %}
+                    {% if business.store_social_twitter %}
+                    <a href="{{ business.store_social_twitter }}" target="_blank" class="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg></a>
+                    {% endif %}
+                    {% if business.store_social_facebook %}
+                    <a href="{{ business.store_social_facebook }}" target="_blank" class="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-12 md:gap-24">
+                <div class="space-y-6">
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Shop</h4>
+                    <ul class="space-y-4 text-sm font-medium text-white/60">
+                        <li><a href="/page/new-arrivals" class="hover:text-primary transition-colors">New Arrivals</a></li>
+                        <li><a href="/page/best-sellers" class="hover:text-primary transition-colors">Best Sellers</a></li>
+                    </ul>
+                </div>
+                <div class="space-y-6">
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Support</h4>
+                    <ul class="space-y-4 text-sm font-medium text-white/60">
+                        <li><a href="{% platform_url 'help_center' %}" class="hover:text-primary transition-colors">Help Center</a></li>
+                        <li><a href="/page/contact" class="hover:text-primary transition-colors">Contact Us</a></li>
+                        <li><a href="/page/returns" class="hover:text-primary transition-colors">Returns</a></li>
+                    </ul>
+                </div>
+                <div class="space-y-6 col-span-2 sm:col-span-1">
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Subscribe</h4>
+                    <p class="text-sm text-slate-500 mb-4">Join our newsletter for exclusive offers.</p>
+                    <div class="relative">
+                        <input type="email" placeholder="Email address" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50">
+                        <button class="absolute right-2 top-2 p-1.5 bg-primary rounded-lg text-bg-dark"><i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-8 md:px-16 mt-20 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-[10px] font-bold text-slate-600 uppercase tracking-widest">© 2026 <span data-store-name>{{ business.store_name }}</span>. All Rights Reserved.</p>
+            <div class="flex items-center gap-8 text-[10px] font-bold text-slate-600 uppercase tracking-widest">
+                <a href="/page/privacy" class="hover:text-white transition-colors">Privacy</a>
+                <a href="/page/terms" class="hover:text-white transition-colors">Terms</a>
+            </div>
+        </div>
+    </footer>

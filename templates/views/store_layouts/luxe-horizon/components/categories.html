@@ -1,0 +1,28 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="categories" class="py-12 px-8 md:px-16 max-w-7xl mx-auto w-full border-t border-amber-500/10 dark:border-amber-500/15 transition-all" style="{% if not sec.visible %}display: none !important;            {% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <h2 data-field="title" class="text-2xl sm:text-3xl font-display font-extrabold text-stone-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'Signature Collections' }}</h2>
+                            <p data-field="subtitle" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">{{ sec.settings.subtitle|default:'Browse by bespoke curated discipline and style' }}</p>
+                        </div>
+                        <a href="#product-grid" class="text-xs font-serif italic text-amber-500 hover:text-amber-300 uppercase tracking-widest flex items-center gap-2" style="{% if not sec.settings.show_view_all %}display: none !important;{% endif %}">
+                            <span>View All</span> <span class="text-lg leading-none">&rarr;</span>
+                        </a>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                        {% regroup all_items|dictsort:"item_category" by item_category as cat_showcase_list %}
+                        {% for category in cat_showcase_list %}
+                            {% if category.grouper %}
+                            <a href="?category={{ category.grouper|lower }}" class="p-4 rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-white/60 dark:bg-stone-900/60 hover:border-amber-400 hover:bg-white dark:bg-stone-900 transition-all group flex flex-col justify-between">
+                                <div>
+                                    <span class="w-2 h-2 rounded-full bg-amber-400 inline-block mb-3"></span>
+                                    <h4 class="font-display font-bold text-xs sm:text-sm text-stone-900 dark:text-white group-hover:text-amber-300 transition-colors truncate">{{ category.grouper|title }}</h4>
+                                </div>
+                            </a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </section>
+

@@ -1,0 +1,909 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="keywords"
+      content="Online store, digital storefront, retail storefront, ecommerce sync, store layouts builder, custom domain, multi-currency"
+    />
+    <meta
+      name="description"
+      content="Deploy your physical store inventory to an online storefront in minutes. Connect custom domains, accept multiple currencies, and drag-and-drop to customize layouts."
+    />
+    <meta property="og:site_name" content="FlezPay" />
+    <meta property="og:url" content="https://flezpay.com/public/online-store" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Online Storefronts | FlezPay Unified Retail OS"
+    />
+    <meta name="og:image" content="images/assets/ogg.png" />
+    <!-- For IE -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- For Responsive Device -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- For Window Tab Color -->
+    <meta name="theme-color" content="#1A4137" />
+    <meta name="msapplication-navbutton-color" content="#1A4137" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="#1A4137" />
+    <title>Online Store | FlezPay</title>
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="56x56"
+      href="/static/images/fav-icon/favicon.ico"
+    />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/bootstrap.min.css"
+      media="all"
+    />
+    <!-- Main style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/style.min.css?v=2"
+      media="all"
+    />
+    <!-- responsive style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/responsive.css"
+      media="all"
+    />
+
+    <!-- Fix Internet Explorer ______________________________________-->
+    <!--[if lt IE 9]>
+      <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+      <script src="/static/vendor/html5shiv.js"></script>
+      <script src="/static/vendor/respond.js"></script>
+    <![endif]-->
+    <style>
+      .main-page-wrapper {
+        overflow: visible !important;
+        overflow-x: clip !important;
+      }
+      @media (min-width: 992px) {
+        .service-details .order-lg-first aside,
+        .service-details aside,
+        .sticky-sidebar {
+          position: -webkit-sticky !important;
+          position: sticky !important;
+          top: 110px !important;
+          z-index: 10 !important;
+          max-height: calc(100vh - 130px);
+          overflow-y: auto;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .service-details .order-lg-first aside::-webkit-scrollbar,
+        .service-details aside::-webkit-scrollbar,
+        .sticky-sidebar::-webkit-scrollbar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="main-page-wrapper">
+      <!-- ===================================================
+				Loading Transition
+			==================================================== -->
+      <div id="preloader">
+        <div id="ctn-preloader" class="ctn-preloader">
+          <div class="icon">
+            <img
+              src="/static/images/loader.svg"
+              alt=""
+              class="m-auto d-block"
+              width="60"
+            />
+          </div>
+          <div class="txt-loading">
+            <span data-text-preloader="F" class="letters-loading">F</span>
+            <span data-text-preloader="l" class="letters-loading">l</span>
+            <span data-text-preloader="e" class="letters-loading">e</span>
+            <span data-text-preloader="z" class="letters-loading">z</span>
+            <span data-text-preloader="P" class="letters-loading">P</span>
+            <span data-text-preloader="a" class="letters-loading">a</span>
+            <span data-text-preloader="y" class="letters-loading">y</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 
+		=============================================
+				Theme Main Menu
+		============================================== 
+		-->
+      {% include "partials/public_header.html" %}
+      <!-- /.theme-main-menu -->
+
+      <!-- 
+		=============================================
+			Inner Banner
+		============================================== 
+		-->
+      <div
+        class="inner-banner-one pt-225 lg-pt-200 md-pt-150 pb-100 md-pb-70 position-relative"
+        style="background-image: url(/static/images/media/online_store.jpg)"
+      >
+        <div class="container position-relative">
+          <div class="row align-items-center">
+            <div class="col-lg-7">
+              <h1 class="hero-heading d-inline-block position-relative">
+                Launch Your Online Store
+                <img src="/static/images/shape/shape_26.svg" alt="" />
+              </h1>
+            </div>
+            <div class="col-xl-4 col-lg-5 ms-auto">
+              <p class="text-white text-lg mb-70 lg-mb-40">
+                Publish physical inventory, connect custom domains, design
+                layouts, and sell across borders.
+              </p>
+              <ul class="style-none d-inline-flex pager">
+                <li><a href="/">Home</a></li>
+                <li>/</li>
+                <li><a href="/public/features">Features</a></li>
+                <li>/</li>
+                <li>Online Store</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.inner-banner-one -->
+
+      <!-- 
+		=============================================
+			Pillar Strip (Inspired by Landing Page)
+		============================================== 
+		-->
+      <div class="block-feature-one position-relative pt-70 pb-30">
+        <div class="upper-wrapper">
+          <div class="container">
+            <div class="row">
+              <div class="col-lg-4 wow fadeInUp">
+                <div class="card-style-one d-flex w-100 mb-35">
+                  <div
+                    class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <img
+                      src="/static/images/lazy.svg"
+                      data-src="/static/images/icon/icon_04.svg"
+                      alt=""
+                      class="lazy-img"
+                    />
+                  </div>
+                  <div class="text ps-4">
+                    <h4 class="fw-bold">5-Minute Setup</h4>
+                    <p class="pe-xl-4">
+                      Export existing POS stock to an active web storefront in
+                      minutes.
+                    </p>
+                  </div>
+                </div>
+                <!-- /.card-style-one -->
+              </div>
+              <div class="col-lg-4 wow fadeInUp" data-wow-delay="0.1s">
+                <div class="card-style-one d-flex w-100 mb-35">
+                  <div
+                    class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <img
+                      src="/static/images/lazy.svg"
+                      data-src="/static/images/icon/icon_05.svg"
+                      alt=""
+                      class="lazy-img"
+                    />
+                  </div>
+                  <div class="text ps-4">
+                    <h4 class="fw-bold">Live Inventory Sync</h4>
+                    <p class="pe-xl-4">
+                      Counter checkouts and online orders balance stock in real
+                      time.
+                    </p>
+                  </div>
+                </div>
+                <!-- /.card-style-one -->
+              </div>
+              <div class="col-lg-4 wow fadeInUp" data-wow-delay="0.2s">
+                <div class="card-style-one d-flex w-100 mb-35">
+                  <div
+                    class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"
+                  >
+                    <img
+                      src="/static/images/lazy.svg"
+                      data-src="/static/images/icon/icon_03.svg"
+                      alt=""
+                      class="lazy-img"
+                    />
+                  </div>
+                  <div class="text ps-4">
+                    <h4 class="fw-bold">Cross-Border Checkout</h4>
+                    <p class="pe-xl-4">
+                      Accept cards and local currencies with automated
+                      settlement.
+                    </p>
+                  </div>
+                </div>
+                <!-- /.card-style-one -->
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- /.upper-wrapper -->
+      </div>
+      <!-- /.block-feature-one -->
+
+      <!--
+		=====================================================
+			Service Details (Inspired by POS System)
+		=====================================================
+		-->
+      <div class="service-details mt-50 mb-100 lg-mb-60">
+        <div class="container">
+          <div class="row">
+            <div class="col-xxl-9 col-lg-8 order-lg-last">
+              <div class="details-meta ps-xxl-5 ps-xl-3">
+                <h2>Turn Physical Shelves Into a 24/7 Global Storefront.</h2>
+                <p>
+                  FlezPay empowers physical retail merchants to launch dedicated
+                  online storefronts in minutes directly from their in-store
+                  inventory. No manual product re-entry, no complex coding, and
+                  no disconnected spreadsheets.
+                </p>
+                <p>
+                  Connect your business domain, share your direct store link
+                  across social channels, and customize layouts with a visual
+                  drag-and-drop builder. Customers browse and checkout in
+                  multiple currencies while all orders, payments, and stock stay
+                  unified with your store POS.
+                </p>
+
+                <!-- Large Builder Showcase Image -->
+                <div
+                  class="img-meta mb-60 lg-mb-40 position-relative p-2 rounded-4 shadow-sm"
+                  style="
+                    background: #ffffff;
+                    border: 1px solid rgba(0, 0, 0, 0.06);
+                  "
+                >
+                  <img
+                    src="/static/images/media/store-layouts-builder.png"
+                    alt="FlezPay Store Layouts Builder"
+                    class="lazy-img w-100 rounded-3 d-block"
+                    style="box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08)"
+                  />
+                </div>
+
+                <h3>How It Works in 3 Simple Steps.</h3>
+                <p>
+                  From physical stock selection to global cross-border sales,
+                  launching your storefront is built for retail speed.
+                </p>
+                <div class="line-wrapper pb-30 mt-60 lg-mt-40 mb-70 lg-mb-40">
+                  <div class="row">
+                    <div class="col-md-4 wow fadeInUp">
+                      <div class="card-style-sixteen text-center mt-40">
+                        <div
+                          class="icon m-auto tran3s rounded-circle d-flex align-items-center justify-content-center"
+                        >
+                          <img
+                            src="/static/images/lazy.svg"
+                            data-src="/static/images/icon/icon_81.svg"
+                            alt=""
+                            class="lazy-img"
+                          />
+                        </div>
+                        <h4 class="fw-bold mt-35 lg-mt-30 mb-15">
+                          Select POS Stock
+                        </h4>
+                        <p class="m0">
+                          Choose products directly from your existing counter
+                          catalog.
+                        </p>
+                      </div>
+                      <!-- /.card-style-sixteen -->
+                    </div>
+                    <div class="col-md-4 wow fadeInUp" data-wow-delay="0.1s">
+                      <div class="card-style-sixteen text-center mt-40">
+                        <div
+                          class="icon m-auto tran3s rounded-circle d-flex align-items-center justify-content-center"
+                        >
+                          <img
+                            src="/static/images/lazy.svg"
+                            data-src="/static/images/icon/icon_82.svg"
+                            alt=""
+                            class="lazy-img"
+                          />
+                        </div>
+                        <h4 class="fw-bold mt-35 lg-mt-30 mb-15">
+                          Drag & Drop Builder
+                        </h4>
+                        <p class="m0">
+                          Customize banners, item grids, and styling without
+                          coding.
+                        </p>
+                      </div>
+                      <!-- /.card-style-sixteen -->
+                    </div>
+                    <div class="col-md-4 wow fadeInUp" data-wow-delay="0.2s">
+                      <div class="card-style-sixteen text-center mt-40">
+                        <div
+                          class="icon m-auto tran3s rounded-circle d-flex align-items-center justify-content-center"
+                        >
+                          <img
+                            src="/static/images/lazy.svg"
+                            data-src="/static/images/icon/icon_83.svg"
+                            alt=""
+                            class="lazy-img"
+                          />
+                        </div>
+                        <h4 class="fw-bold mt-35 lg-mt-30 mb-15">
+                          Publish & Sell
+                        </h4>
+                        <p class="m0">
+                          Attach your custom domain and accept global payments.
+                        </p>
+                      </div>
+                      <!-- /.card-style-sixteen -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Quote / Testimonial Box -->
+                <div
+                  class="light-bg-deep quote-wrapper position-relative mb-60 lg-mb-40"
+                >
+                  <div class="d-xl-flex align-items-start">
+                    <img
+                      src="/static/images/lazy.svg"
+                      data-src="/static/images/icon/icon_84.svg"
+                      alt=""
+                      class="lazy-img icon"
+                    />
+                    <div class="ps-xl-5">
+                      <blockquote>
+                        "We launched our online storefront from in-store stock
+                        in under ten minutes. Connecting our domain and sharing
+                        links on WhatsApp brought customers from across
+                        borders."
+                      </blockquote>
+                      <div>
+                        <span class="fw-bold">Desse Store</span> - Fashion &
+                        Accessories Merchant
+                      </div>
+                    </div>
+                  </div>
+                  <img
+                    src="/static/images/lazy.svg"
+                    data-src="/static/images/assets/ils_03.svg"
+                    alt=""
+                    class="lazy-img shapes shape_01"
+                  />
+                </div>
+
+                <h3>Key Storefront Capabilities</h3>
+                <p>
+                  Everything merchants need to sell products online, deliver
+                  orders, and maintain zero inventory discrepancies.
+                </p>
+                <ul class="style-none list-item pb-20">
+                  <li>
+                    Custom domain connection (e.g. yourstore.com) with automated
+                    SSL.
+                  </li>
+                  <li>
+                    Branded link sharing for WhatsApp, Instagram bios, and
+                    marketing campaigns.
+                  </li>
+                  <li>
+                    Drag-and-drop store layout builder with live mobile and web
+                    preview.
+                  </li>
+                  <li>
+                    Multi-currency checkout with local card, transfer, and
+                    mobile money options.
+                  </li>
+                  <li>
+                    Real-time stock sync: online sales immediately update
+                    counter POS inventory.
+                  </li>
+                </ul>
+                <p>
+                  Scale your retail business from a physical storefront to a
+                  borderless digital commerce brand effortlessly.
+                </p>
+              </div>
+            </div>
+
+            <div class="col-xxl-3 col-lg-4 order-lg-first">
+              <aside class="md-mt-40 sticky-sidebar">
+                <div class="service-nav-item">
+                  <ul class="style-none">
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100 active"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_73.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Drag & Drop Builder</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_74.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Physical POS Sync</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_76.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Custom Domain Setup</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_79.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Multi-Currency Pay</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_72.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Direct Store Links</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/pos-system"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_75.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Order & Pickup Tracking</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div class="contact-banner text-center mt-40 lg-mt-20">
+                  <h3 class="mb-20">Need Custom Store Setup? Let’s Talk</h3>
+                  <a href="/public/contact" class="tran3s fw-500">Contact Us</a>
+                </div>
+                <!-- /.contact-banner -->
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.service-details -->
+
+      <!--
+		=====================================================
+			Metrics & Values (Inspired by Landing Page)
+		=====================================================
+		-->
+      <div class="block-feature-two mt-40 mb-80">
+        <div class="container">
+          <div class="wrapper">
+            <div class="row align-items-center">
+              <div class="col-md-4">
+                <div class="card-style-three pt-45 md-pt-30 pb-35 sm-pb-30">
+                  <img
+                    src="/static/images/lazy.svg"
+                    data-src="/static/images/icon/icon_10.svg"
+                    alt=""
+                    class="lazy-img icon"
+                  />
+                  <h4 class="fw-bold mt-40 sm-mt-20 mb-20">5-Minute Launch</h4>
+                  <p>
+                    Publish a high-converting digital storefront from your
+                    physical POS in minutes.
+                  </p>
+                </div>
+                <!-- /.card-style-three -->
+              </div>
+              <div class="col-md-5">
+                <div class="border-line h-100 ps-lg-5 pe-lg-5 ps-md-3 pe-md-3">
+                  <div class="card-style-three pt-45 md-pt-30 pb-35 sm-pb-30">
+                    <img
+                      src="/static/images/lazy.svg"
+                      data-src="/static/images/icon/icon_11.svg"
+                      alt=""
+                      class="lazy-img icon"
+                    />
+                    <h4 class="fw-bold mt-40 sm-mt-20 mb-20">Live Syncing.</h4>
+                    <p>
+                      Eliminate double data entry. Stock deducts in-store and
+                      online at the exact same moment.
+                    </p>
+                  </div>
+                  <!-- /.card-style-three -->
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="ps-lg-5 sm-pb-30 sm-pt-30">
+                  <div class="numb fw-500">
+                    <span class="counter">10</span>+
+                  </div>
+                  <p class="m0">
+                    Supported Currencies & <br />
+                    Cross-Border Payouts.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.block-feature-two -->
+
+      <!--
+		=====================================================
+			Customer Stores Carousel (Portfolio Two)
+		=====================================================
+		-->
+      <div
+        class="portfolio-two position-relative mt-120 lg-mt-80 pb-50"
+        style="overflow: hidden"
+      >
+        <div class="container">
+          <div class="position-relative mb-60 lg-mb-40">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="title-one wow fadeInUp">
+                <h2 class="m0">Customer Stores.</h2>
+                <p class="text-lg m0 pt-2 text-muted">
+                  Explore live online stores powered by FlezPay storefront
+                  infrastructure.
+                </p>
+              </div>
+              <!-- /.title-one -->
+              <ul
+                class="slider-arrows slick-arrow-one d-flex justify-content-center style-none wow fadeInUp"
+              >
+                <li
+                  class="prev_b slick-arrow"
+                  title="Previous Store"
+                  style="border: 1px solid rgba(26, 65, 55, 0.25)"
+                >
+                  <i class="bi bi-arrow-left"></i>
+                </li>
+                <li
+                  class="next_b slick-arrow"
+                  title="Next Store"
+                  style="border: 1px solid rgba(26, 65, 55, 0.25)"
+                >
+                  <i class="bi bi-arrow-right"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="slider-wrapper">
+          <div class="project-slider-one">
+            <div class="item">
+              <div class="portfolio-block-two">
+                <div
+                  class="img-wrapper shadow-sm border"
+                  style="background: #f7f9f8"
+                >
+                  <a
+                    href="https://read.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="d-block"
+                    title="Visit read.flezpay.com"
+                  >
+                    <img
+                      src="/static/stores/store_1.png"
+                      alt="Read Store"
+                      class="w-100 d-block"
+                      style="border-radius: 30px"
+                    />
+                  </a>
+                </div>
+                <!-- /.img-wrapper -->
+                <div
+                  class="caption d-flex align-items-center justify-content-between flex-wrap"
+                >
+                  <div>
+                    <span
+                      class="fw-bold"
+                      style="
+                        letter-spacing: 0.5px;
+                        color: #6c757d;
+                        font-size: 13px;
+                      "
+                      >read.flezpay.com</span
+                    >
+                    <h3>
+                      <a
+                        href="https://read.flezpay.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Read Store</a
+                      >
+                    </h3>
+                  </div>
+                  <a
+                    href="https://read.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"
+                    title="Visit Store"
+                    ><i class="bi bi-arrow-up-right"></i
+                  ></a>
+                </div>
+                <!-- /.caption -->
+              </div>
+              <!-- /.portfolio-block-two -->
+            </div>
+
+            <div class="item">
+              <div class="portfolio-block-two">
+                <div
+                  class="img-wrapper shadow-sm border"
+                  style="background: #f7f9f8"
+                >
+                  <a
+                    href="https://slimbeesfoodsandconfectioneries.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="d-block"
+                    title="Visit slimbeesfoodsandconfectioneries.flezpay.com"
+                  >
+                    <img
+                      src="/static/stores/store_2.png"
+                      alt="Slim bee's"
+                      class="w-100 d-block"
+                      style="border-radius: 30px"
+                    />
+                  </a>
+                </div>
+                <!-- /.img-wrapper -->
+                <div
+                  class="caption d-flex align-items-center justify-content-between flex-wrap"
+                >
+                  <div>
+                    <span
+                      class="fw-bold"
+                      style="
+                        letter-spacing: 0.5px;
+                        color: #6c757d;
+                        font-size: 13px;
+                      "
+                      >slimbeesfoodsandconfectioneries.flezpay.com</span
+                    >
+                    <h3>
+                      <a
+                        href="https://slimbeesfoodsandconfectioneries.flezpay.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Slim bee's</a
+                      >
+                    </h3>
+                  </div>
+                  <a
+                    href="https://slimbeesfoodsandconfectioneries.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"
+                    title="Visit Store"
+                    ><i class="bi bi-arrow-up-right"></i
+                  ></a>
+                </div>
+                <!-- /.caption -->
+              </div>
+              <!-- /.portfolio-block-two -->
+            </div>
+
+            <div class="item">
+              <div class="portfolio-block-two">
+                <div
+                  class="img-wrapper shadow-sm border"
+                  style="background: #f7f9f8"
+                >
+                  <a
+                    href="https://dessestore.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="d-block"
+                    title="Visit dessestore.flezpay.com"
+                  >
+                    <img
+                      src="/static/stores/store_3.png"
+                      alt="Desse Store"
+                      class="w-100 d-block"
+                      style="border-radius: 30px"
+                    />
+                  </a>
+                </div>
+                <!-- /.img-wrapper -->
+                <div
+                  class="caption d-flex align-items-center justify-content-between flex-wrap"
+                >
+                  <div>
+                    <span
+                      class="fw-bold"
+                      style="
+                        letter-spacing: 0.5px;
+                        color: #6c757d;
+                        font-size: 13px;
+                      "
+                      >dessestore.flezpay.com</span
+                    >
+                    <h3>
+                      <a
+                        href="https://dessestore.flezpay.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Desse Store</a
+                      >
+                    </h3>
+                  </div>
+                  <a
+                    href="https://dessestore.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"
+                    title="Visit Store"
+                    ><i class="bi bi-arrow-up-right"></i
+                  ></a>
+                </div>
+                <!-- /.caption -->
+              </div>
+              <!-- /.portfolio-block-two -->
+            </div>
+
+            <div class="item">
+              <div class="portfolio-block-two">
+                <div
+                  class="img-wrapper shadow-sm border"
+                  style="background: #f7f9f8"
+                >
+                  <a
+                    href="https://aliesfashionaccessories.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="d-block"
+                    title="Visit aliesfashionaccessories.flezpay.com"
+                  >
+                    <img
+                      src="/static/stores/store_4.png"
+                      alt="Alies Fashion Accessories"
+                      class="w-100 d-block"
+                      style="border-radius: 30px"
+                    />
+                  </a>
+                </div>
+                <!-- /.img-wrapper -->
+                <div
+                  class="caption d-flex align-items-center justify-content-between flex-wrap"
+                >
+                  <div>
+                    <span
+                      class="fw-bold"
+                      style="
+                        letter-spacing: 0.5px;
+                        color: #6c757d;
+                        font-size: 13px;
+                      "
+                      >aliesfashionaccessories.flezpay.com</span
+                    >
+                    <h3>
+                      <a
+                        href="https://aliesfashionaccessories.flezpay.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >Alies Fashion</a
+                      >
+                    </h3>
+                  </div>
+                  <a
+                    href="https://aliesfashionaccessories.flezpay.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"
+                    title="Visit Store"
+                    ><i class="bi bi-arrow-up-right"></i
+                  ></a>
+                </div>
+                <!-- /.caption -->
+              </div>
+              <!-- /.portfolio-block-two -->
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.portfolio-two -->
+
+      <!--
+		=====================================================
+			Fancy Banner Three
+		=====================================================
+		-->
+      <div class="fancy-banner-three position-relative wow fadeInUp">
+        <div class="container">
+          <div class="row align-content-center">
+            <div class="col-lg-8 col-md-9">
+              <div class="title-one mb-20 lg-mb-10">
+                <h2 class="text-white">
+                  Ready to Deploy Your Online Storefront?
+                </h2>
+              </div>
+              <!-- /.title-one -->
+              <p class="text-lg m0 text-white opacity-75">
+                Connect with our team to launch your store in minutes.
+              </p>
+            </div>
+            <div class="col-lg-4 col-md-3">
+              <a
+                href="/public/contact"
+                class="quote-btn tran5s rounded-circle d-flex align-items-center justify-content-center ms-auto"
+              >
+                <img
+                  src="/static/images/lazy.svg"
+                  data-src="/static/images/icon/icon_30.svg"
+                  alt=""
+                  class="lazy-img"
+                />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.fancy-banner-three -->
+
+      {% include "partials/public_footer.html" %} {% include "partials/public_scripts.html" %}
+    </div>
+    <!-- /.main-page-wrapper -->
+  </body>
+</html>

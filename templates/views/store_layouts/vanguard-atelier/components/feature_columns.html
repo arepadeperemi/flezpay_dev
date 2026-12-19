@@ -1,0 +1,45 @@
+{% load store_url static currency_tags %}
+                <!-- 3-Column Luxury Features -->
+                <section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="feature_columns" class="py-16 md:py-20 px-8 md:px-16 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/10 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    {% if sec.settings.title %}
+                    <h2 data-field="title" class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white uppercase tracking-tight text-center mb-12">
+                        {{ sec.settings.title|default:'Architectural Philosophy' }}
+                    </h2>
+                    {% endif %}
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="p-8  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60 flex flex-col justify-between space-y-4">
+                            <span class="text-xs font-serif italic text-primary tracking-widest uppercase">// 01</span>
+                            <div>
+                                <h3 data-field="col_1_title" class="text-lg font-bold font-display text-slate-900 dark:text-white uppercase mb-2">
+                                    {{ sec.settings.col_1_title|default:'Brutalist Purity' }}
+                                </h3>
+                                <p data-field="col_1_desc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                                    {{ sec.settings.col_1_desc|default:'Stripped of excess ornamentation for eternal relevance' }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="p-8  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60 flex flex-col justify-between space-y-4">
+                            <span class="text-xs font-serif italic text-primary tracking-widest uppercase">// 02</span>
+                            <div>
+                                <h3 data-field="col_2_title" class="text-lg font-bold font-display text-slate-900 dark:text-white uppercase mb-2">
+                                    {{ sec.settings.col_2_title|default:'Tactile Materials' }}
+                                </h3>
+                                <p data-field="col_2_desc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                                    {{ sec.settings.col_2_desc|default:'Selected for touch, patina, and sensory resonance' }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="p-8  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60 flex flex-col justify-between space-y-4">
+                            <span class="text-xs font-serif italic text-primary tracking-widest uppercase">// 03</span>
+                            <div>
+                                <h3 data-field="col_3_title" class="text-lg font-bold font-display text-slate-900 dark:text-white uppercase mb-2">
+                                    {{ sec.settings.col_3_title|default:'Precision Fit' }}
+                                </h3>
+                                <p data-field="col_3_desc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                                    {{ sec.settings.col_3_desc|default:'Laser-measured tolerances for daily utility' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+

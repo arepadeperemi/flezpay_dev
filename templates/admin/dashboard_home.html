@@ -1,0 +1,539 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Dashboard - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/static/admin/js/utils.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+        <!-- Header with Notifications Toggle -->
+        <div class="flex items-center justify-between mb-8">
+            <h1 class="text-3xl font-bold text-gray-900" data-translate>Dashboard</h1>
+            <button onclick="toggleNotifications()" class="relative p-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                </svg>
+                <span id="notificationBadge" class="hidden absolute top-1 right-1 w-3 h-3 bg-red-500 rounded-full"></span>
+            </button>
+        </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Total Deposits -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 mb-1">Total Deposits</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalDeposits">₦0.00</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Withdrawals -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 mb-1">Total Withdrawals</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalWithdrawals">₦0.00</p>
+                        </div>
+                        <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Margin -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-indigo-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 mb-1">Total Margin</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalMargin">₦0.00</p>
+                        </div>
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Users -->
+                <a href="/admin/users/" class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-yellow-500 hover:shadow-xl transition-shadow cursor-pointer">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 mb-1" data-translate>Total Users</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalUsers">0</p>
+                        </div>
+                        <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold text-gray-900" data-translate>Recent Transactions</h2>
+                    <a href="/admin/transactions/" class="text-indigo-600 hover:text-indigo-700 font-medium">View All</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-700">User</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-700">Type</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-700">Amount</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-700">Status</th>
+                                <th class="text-left py-3 px-4 text-sm font-medium text-gray-700">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTransactionsTable">
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-gray-500">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Overlay -->
+    <div id="notificationsOverlay" class="hidden fixed inset-0 z-50 overflow-hidden">
+        <!-- Backdrop -->
+        <div onclick="toggleNotifications()" class="absolute inset-0 bg-black bg-opacity-50 transition-opacity"></div>
+        
+        <!-- Notifications Panel -->
+        <div class="absolute right-0 top-0 h-full w-96 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out">
+            <div class="flex flex-col h-full">
+                <!-- Header -->
+                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                    <h2 class="text-xl font-semibold text-gray-900">Notifications</h2>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="markAllNotificationsRead()" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Mark all as read">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </button>
+                        <button onclick="loadNotifications()" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Refresh">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                            </svg>
+                        </button>
+                        <button onclick="toggleNotifications()" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Close">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Tabs -->
+                <div class="flex border-b border-gray-200">
+                    <button onclick="switchNotificationTab('unread')" id="tabUnread" class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50">
+                        Unread
+                        <span id="unreadCount" class="ml-2 px-2 py-0.5 text-xs font-semibold bg-indigo-600 text-white rounded-full">0</span>
+                    </button>
+                    <button onclick="switchNotificationTab('read')" id="tabRead" class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        Read
+                    </button>
+                </div>
+                
+                <!-- Notifications List -->
+                <div id="notificationsList" class="flex-1 overflow-y-auto p-6 space-y-3">
+                    <div class="text-center py-8 text-gray-500">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Use global formatCurrency from utils.js
+        // If utils.js is not loaded, create a fallback
+        if (!window.formatCurrency) {
+            window.formatCurrency = function(amount, currency) {
+                const symbol = currency === 'USD' ? '$' : currency === 'EUR' ? '€' : '₦';
+                const formatted = new Intl.NumberFormat('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(amount);
+                return `${symbol}${formatted}`;
+            };
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        async function loadDashboardStats() {
+            try {
+                const response = await fetch('/admin/api/dashboard/stats', {
+                    credentials: 'include'
+                });
+                const result = await response.json();
+                
+                if (result.status) {
+                    const currency = await (window.getCurrentCurrency ? window.getCurrentCurrency() : Promise.resolve('NGN'));
+                    
+                    // Pre-fetch rates once to avoid multiple API calls
+                    if (window.fetchCurrencyRates && currency !== 'NGN') {
+                        await window.fetchCurrencyRates('NGN');
+                    }
+                    
+                    // Batch convert all amounts using the same rate
+                    const baseAmount = result.data.total_deposits;
+                    const convertedDeposits = await (window.convertCurrency ? window.convertCurrency(baseAmount, 'NGN', currency) : Promise.resolve(baseAmount));
+                    document.getElementById('totalDeposits').textContent = window.formatCurrency(convertedDeposits, currency);
+                    document.getElementById('totalDeposits').setAttribute('data-currency', currency);
+                    document.getElementById('totalDeposits').setAttribute('data-currency-amount', baseAmount);
+                    document.getElementById('totalDeposits').setAttribute('data-original-currency', 'NGN');
+                    
+                    const convertedWithdrawals = await (window.convertCurrency ? window.convertCurrency(result.data.total_withdrawals, 'NGN', currency) : Promise.resolve(result.data.total_withdrawals));
+                    document.getElementById('totalWithdrawals').textContent = window.formatCurrency(convertedWithdrawals, currency);
+                    document.getElementById('totalWithdrawals').setAttribute('data-currency', currency);
+                    document.getElementById('totalWithdrawals').setAttribute('data-currency-amount', result.data.total_withdrawals);
+                    document.getElementById('totalWithdrawals').setAttribute('data-original-currency', 'NGN');
+                    
+                    const convertedMargin = await (window.convertCurrency ? window.convertCurrency(result.data.total_margin, 'NGN', currency) : Promise.resolve(result.data.total_margin));
+                    document.getElementById('totalMargin').textContent = window.formatCurrency(convertedMargin, currency);
+                    document.getElementById('totalMargin').setAttribute('data-currency', currency);
+                    document.getElementById('totalMargin').setAttribute('data-currency-amount', result.data.total_margin);
+                    document.getElementById('totalMargin').setAttribute('data-original-currency', 'NGN');
+                    
+                    document.getElementById('totalUsers').textContent = result.data.total_users;
+                }
+            } catch (error) {
+                console.error('Error loading dashboard stats:', error);
+            }
+        }
+
+        async function loadRecentTransactions() {
+            try {
+                const response = await fetch('/admin/api/dashboard/recent-transactions?limit=10', {
+                    credentials: 'include'
+                });
+                const result = await response.json();
+                
+                const tbody = document.getElementById('recentTransactionsTable');
+                
+                if (result.status && result.data.length > 0) {
+                    tbody.innerHTML = result.data.map(trx => `
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
+                            <td class="py-3 px-4">
+                                <div>
+                                    <p class="font-medium text-gray-900">${trx.user_email || trx.user_id}</p>
+                                    <p class="text-xs text-gray-500">${trx.user_id}</p>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full ${
+                                    trx.type === 'credit' ? 'bg-green-100 text-green-700' :
+                                    trx.type === 'withdrawal' ? 'bg-red-100 text-red-700' :
+                                    'bg-blue-100 text-blue-700'
+                                }">${trx.type}</span>
+                            </td>
+                            <td class="py-3 px-4 font-medium text-gray-900">${window.formatCurrency(trx.amount, trx.currency)}</td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-1 text-xs font-medium rounded-full ${
+                                    trx.status === 'completed' ? 'bg-green-100 text-green-700' :
+                                    trx.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                                    'bg-red-100 text-red-700'
+                                }">${trx.status}</span>
+                            </td>
+                            <td class="py-3 px-4 text-sm text-gray-600">${formatDate(trx.timestamp)}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500">No transactions found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading recent transactions:', error);
+                document.getElementById('recentTransactionsTable').innerHTML = '<tr><td colspan="5" class="text-center py-8 text-red-500">Error loading transactions</td></tr>';
+            }
+        }
+
+        function toggleNotifications() {
+            const overlay = document.getElementById('notificationsOverlay');
+            overlay.classList.toggle('hidden');
+            
+            // Load notifications when opening
+            if (!overlay.classList.contains('hidden')) {
+                loadNotifications();
+                updateNotificationBadge(); // Update badge when opening
+            }
+        }
+
+        let currentNotificationTab = 'unread';
+        
+        function switchNotificationTab(tab) {
+            currentNotificationTab = tab;
+            const unreadTab = document.getElementById('tabUnread');
+            const readTab = document.getElementById('tabRead');
+            
+            if (tab === 'unread') {
+                unreadTab.classList.add('border-indigo-600', 'text-indigo-600', 'bg-indigo-50');
+                unreadTab.classList.remove('border-transparent', 'text-gray-500');
+                readTab.classList.add('border-transparent', 'text-gray-500');
+                readTab.classList.remove('border-indigo-600', 'text-indigo-600', 'bg-indigo-50');
+            } else {
+                readTab.classList.add('border-indigo-600', 'text-indigo-600', 'bg-indigo-50');
+                readTab.classList.remove('border-transparent', 'text-gray-500');
+                unreadTab.classList.add('border-transparent', 'text-gray-500');
+                unreadTab.classList.remove('border-indigo-600', 'text-indigo-600', 'bg-indigo-50');
+            }
+            
+            loadNotifications();
+        }
+        
+        async function markNotificationRead(notificationId) {
+            try {
+                const response = await fetch('/admin/api/dashboard/notifications/mark-read', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ notification_id: notificationId })
+                });
+                
+                const result = await response.json();
+                if (result.status) {
+                    loadNotifications();
+                    updateNotificationBadge();
+                }
+            } catch (error) {
+                console.error('Error marking notification as read:', error);
+            }
+        }
+        
+        async function markAllNotificationsRead() {
+            try {
+                const response = await fetch('/admin/api/dashboard/notifications/mark-read', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({})
+                });
+                
+                const result = await response.json();
+                if (result.status) {
+                    loadNotifications();
+                    updateNotificationBadge();
+                }
+            } catch (error) {
+                console.error('Error marking all notifications as read:', error);
+            }
+        }
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        async function updateNotificationBadge() {
+            try {
+                const response = await fetch('/admin/api/dashboard/notifications?limit=1&filter=unread', {
+                    credentials: 'include'
+                });
+                const result = await response.json();
+                
+                const badge = document.getElementById('notificationBadge');
+                const unreadCountBadge = document.getElementById('unreadCount');
+                
+                if (result.status && result.unread_count > 0) {
+                    badge.classList.remove('hidden');
+                    if (unreadCountBadge) {
+                        unreadCountBadge.textContent = result.unread_count;
+                        unreadCountBadge.classList.remove('hidden');
+                    }
+                } else {
+                    badge.classList.add('hidden');
+                    if (unreadCountBadge) {
+                        unreadCountBadge.textContent = '0';
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating notification badge:', error);
+            }
+        }
+        
+        async function loadPendingVerificationsCount() {
+            try {
+                const response = await fetch('/admin/api/dashboard/pending-verifications-count', {
+                    credentials: 'include'
+                });
+                const result = await response.json();
+                
+                const badge = document.getElementById('pendingVerificationsBadge');
+                if (result.status && result.count > 0) {
+                    if (badge) {
+                        badge.textContent = result.count;
+                        badge.classList.remove('hidden');
+                    }
+                } else {
+                    if (badge) {
+                        badge.classList.add('hidden');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading pending verifications count:', error);
+            }
+        }
+        
+        async function loadNotifications() {
+            try {
+                const filter = currentNotificationTab === 'unread' ? 'unread' : 'read';
+                const response = await fetch(`/admin/api/dashboard/notifications?limit=50&filter=${filter}`, {
+                    credentials: 'include'
+                });
+                const result = await response.json();
+                
+                const list = document.getElementById('notificationsList');
+                const unreadCountBadge = document.getElementById('unreadCount');
+                
+                if (result.status) {
+                    // Update unread count badge
+                    if (unreadCountBadge && result.unread_count !== undefined) {
+                        unreadCountBadge.textContent = result.unread_count;
+                        if (result.unread_count === 0) {
+                            unreadCountBadge.classList.add('hidden');
+                        } else {
+                            unreadCountBadge.classList.remove('hidden');
+                        }
+                    }
+                    
+                    if (result.data.length > 0) {
+                        list.innerHTML = result.data.map(notif => `
+                            <div class="p-4 ${notif.is_read ? 'bg-white' : 'bg-blue-50'} rounded-lg border ${notif.is_read ? 'border-gray-200' : 'border-blue-200'} hover:bg-gray-100 transition-colors">
+                                <div class="flex items-start justify-between mb-2">
+                                    <h3 class="text-sm font-medium ${notif.is_read ? 'text-gray-900' : 'text-gray-900'}">${notif.title || 'Notification'}</h3>
+                                    <div class="flex items-center space-x-2">
+                                        ${!notif.is_read && !notif.id.toString().startsWith('verification_') ? `<button onclick="markNotificationRead(${notif.id})" class="p-1 text-gray-400 hover:text-indigo-600 rounded" title="Mark as read">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </button>` : ''}
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full ${
+                                            notif.type === 'tranc_success' ? 'bg-green-100 text-green-700' :
+                                            notif.type === 'tranc_error' ? 'bg-red-100 text-red-700' :
+                                            notif.type === 'verification' ? 'bg-blue-100 text-blue-700' :
+                                            'bg-indigo-100 text-indigo-700'
+                                        }">${notif.type}</span>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">${notif.description || ''}</p>
+                                <p class="text-xs text-gray-400">${formatDate(notif.timestamp)}</p>
+                            </div>
+                        `).join('');
+                    } else {
+                        list.innerHTML = `<div class="text-center py-8 text-gray-500">No ${currentNotificationTab} notifications</div>`;
+                    }
+                } else {
+                    list.innerHTML = '<div class="text-center py-8 text-gray-500">Error loading notifications</div>';
+                }
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+                document.getElementById('notificationsList').innerHTML = '<div class="text-center py-8 text-red-500">Error loading notifications</div>';
+            }
+        }
+
+        async function logout() {
+            const result = await Swal.fire({
+                title: 'Logout?',
+                text: 'Are you sure you want to logout?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Yes, logout'
+            });
+            
+            if (result.isConfirmed) {
+                try {
+                    await fetch('/admin/api/logout', {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+                } catch (e) {
+                    console.error('Logout error:', e);
+                }
+                window.location.href = '/admin/login/';
+            }
+        }
+
+        // Load data on page load
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadDashboardStats();
+            loadRecentTransactions();
+            updateNotificationBadge(); // Update badge on load
+            loadPendingVerificationsCount(); // Load pending verifications count
+            
+            // Initialize localization (currency conversion and translation)
+            if (window.initializeAdminLocalization) {
+                await window.initializeAdminLocalization();
+            }
+            
+            // Refresh every 30 seconds
+            setInterval(() => {
+                loadDashboardStats();
+                loadRecentTransactions();
+                updateNotificationBadge(); // Refresh badge
+                loadPendingVerificationsCount(); // Refresh pending verifications count
+            }, 30000);
+        });
+
+        // Close notifications overlay on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const overlay = document.getElementById('notificationsOverlay');
+                if (!overlay.classList.contains('hidden')) {
+                    toggleNotifications();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+

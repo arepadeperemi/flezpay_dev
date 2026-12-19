@@ -1,0 +1,20 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="header" style="text-align: center; margin-bottom: 30px;">
+    <h2>{{ title }}</h2>
+</div>
+
+<div class="content" style="margin-bottom: 30px;">
+    <p style="font-size: 15px; color: #334155; margin-bottom: 20px;">Hi {{ first_name }},</p>
+    <div style="margin-bottom: 30px; font-size: 15px; color: #334155; line-height: 1.6;">
+        {{ message|safe }}
+    </div>
+    
+    <p style="font-size: 14px; color: #64748b;">
+        If you have any questions, please contact us at <a href="mailto:{{ support_email }}" style="color: #4f46e5; text-decoration: none;">{{ support_email }}</a>.
+    </p>
+</div>
+{% endblock %}

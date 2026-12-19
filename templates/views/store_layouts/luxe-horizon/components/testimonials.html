@@ -1,0 +1,77 @@
+{% load store_url static currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="testimonials" class="py-20 px-8 md:px-16 max-w-7xl mx-auto w-full border-t border-amber-500/10 dark:border-amber-500/15 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="mb-10 text-center max-w-2xl mx-auto">
+        <h2 data-field="title" class="text-3xl sm:text-4xl font-display font-bold text-stone-900 dark:text-white uppercase">{{ sec.settings.title|default:'Collector Reflections' }}</h2>
+        <p data-field="subtitle" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-2">{{ sec.settings.subtitle|default:'Personal accounts from our international patron community' }}</p>
+    </div>
+    
+    <div class="relative group">
+        <!-- Left Arrow Overlay -->
+        <button onclick="document.getElementById('testimonials-carousel-{{ sec.id }}').scrollBy({left: -300, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 w-12 h-12 bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 flex items-center justify-center text-stone-900 dark:text-white hover:bg-amber-500 hover:text-stone-950 transition-all opacity-0 group-hover:opacity-100 pointer-events-auto rounded-full shadow-lg">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        
+        <!-- Right Arrow Overlay -->
+        <button onclick="document.getElementById('testimonials-carousel-{{ sec.id }}').scrollBy({left: 300, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10 w-12 h-12 bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 flex items-center justify-center text-stone-900 dark:text-white hover:bg-amber-500 hover:text-stone-950 transition-all opacity-0 group-hover:opacity-100 pointer-events-auto rounded-full shadow-lg">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+        
+        <div id="testimonials-carousel-{{ sec.id }}" class="flex overflow-x-auto gap-4 md:gap-6 pb-4 snap-x snap-mandatory hide-scrollbar scroll-smooth">
+            
+            {% if store_reviews %}
+                {% for review in store_reviews %}
+                <div class="min-w-[300px] sm:min-w-[400px] flex-none snap-start p-6 rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-stone-50 dark:bg-stone-900/60 space-y-4 shadow-sm">
+                    <div class="flex text-amber-500 gap-1 text-xs" style="{% if not sec.settings.show_stars %}display: none !important;{% endif %}">
+                        {% for _ in "12345"|make_list %}
+                            {% if forloop.counter <= review.rating %}
+                                <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            {% else %}
+                                <i data-lucide="star" class="w-4 h-4 text-stone-600 dark:text-stone-300 dark:text-stone-700"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-light leading-relaxed">"{{ review.body }}"</p>
+                    <div class="flex items-center justify-between border-t border-stone-200 dark:border-white/10 pt-4 text-xs">
+                        <span class="font-bold text-stone-900 dark:text-white">{{ review.reviewer_name }}</span>
+                        {% if review.is_verified_buyer %}
+                        <span class="text-amber-600 dark:text-amber-400 text-[10px] font-bold tracking-wider" style="{% if not sec.settings.show_verified_badge %}display: none !important;{% endif %}">VERIFIED PATRON</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- Fallback to editable site builder reviews -->
+                <div class="min-w-[300px] sm:min-w-[400px] flex-none snap-start p-6 rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-stone-50 dark:bg-stone-900/60 space-y-4 shadow-sm">
+                    <div class="flex text-amber-500 gap-1 text-xs" style="{% if not sec.settings.show_stars %}display: none !important;{% endif %}">
+                        <i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                    </div>
+                    <p data-field="review_1_text" class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-light leading-relaxed">"{{ sec.settings.review_1_text|default:'The level of finishing surpasses traditional retail expectations. A monolithic centerpiece.' }}"</p>
+                    <div class="flex items-center justify-between border-t border-stone-200 dark:border-white/10 pt-4 text-xs">
+                        <span data-field="review_1_author" class="font-bold text-stone-900 dark:text-white">{{ sec.settings.review_1_author|default:'Lord Sterling — London' }}</span>
+                        <span class="text-amber-600 dark:text-amber-400 text-[10px] font-bold tracking-wider" style="{% if not sec.settings.show_verified_badge %}display: none !important;{% endif %}">VERIFIED PATRON</span>
+                    </div>
+                </div>
+                <div class="min-w-[300px] sm:min-w-[400px] flex-none snap-start p-6 rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-stone-50 dark:bg-stone-900/60 space-y-4 shadow-sm">
+                    <div class="flex text-amber-500 gap-1 text-xs" style="{% if not sec.settings.show_stars %}display: none !important;{% endif %}">
+                        <i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                    </div>
+                    <p data-field="review_2_text" class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-light leading-relaxed">"{{ sec.settings.review_2_text|default:'Rapid tracked courier dispatch and zero-compromise packaging. Highest possible recommendation.' }}"</p>
+                    <div class="flex items-center justify-between border-t border-stone-200 dark:border-white/10 pt-4 text-xs">
+                        <span data-field="review_2_author" class="font-bold text-stone-900 dark:text-white">{{ sec.settings.review_2_author|default:'Claire Dupont — Paris' }}</span>
+                        <span class="text-amber-600 dark:text-amber-400 text-[10px] font-bold tracking-wider" style="{% if not sec.settings.show_verified_badge %}display: none !important;{% endif %}">VERIFIED PATRON</span>
+                    </div>
+                </div>
+                <div class="min-w-[300px] sm:min-w-[400px] flex-none snap-start p-6 rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-stone-50 dark:bg-stone-900/60 space-y-4 shadow-sm">
+                    <div class="flex text-amber-500 gap-1 text-xs" style="{% if not sec.settings.show_stars %}display: none !important;{% endif %}">
+                        <i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i><i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                    </div>
+                    <p data-field="review_3_text" class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-light leading-relaxed">"{{ sec.settings.review_3_text|default:'Pure structural harmony. Exactly as previewed in the digital monograph.' }}"</p>
+                    <div class="flex items-center justify-between border-t border-stone-200 dark:border-white/10 pt-4 text-xs">
+                        <span data-field="review_3_author" class="font-bold text-stone-900 dark:text-white">{{ sec.settings.review_3_author|default:'Kenzo Takahashi — Tokyo' }}</span>
+                        <span class="text-amber-600 dark:text-amber-400 text-[10px] font-bold tracking-wider" style="{% if not sec.settings.show_verified_badge %}display: none !important;{% endif %}">VERIFIED PATRON</span>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>

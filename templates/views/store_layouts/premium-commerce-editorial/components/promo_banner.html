@@ -1,0 +1,82 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="promo_banner" class="py-8 bg-white transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <span id="deal-of-the-day" class="scroll-mt-24 block"></span>
+    
+    <!-- Full-Width Primary Banner -->
+    <div class="w-full bg-primary text-white py-4 px-4 text-center mb-8 shadow-sm">
+        <h2 data-field="headline" class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">
+            {% if sec.settings.headline and sec.settings.headline != 'Deal of the Day' %}
+                {{ sec.settings.headline }}
+            {% else %}
+                Deal of the day up to {% if max_promo_percentage and max_promo_percentage > 0 %}{{ max_promo_percentage }}{% else %}20{% endif %}% off Special offer
+            {% endif %}
+        </h2>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+        <!-- 5 Deal Products with Countdown (Only products on promo) -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-5">
+            {% for item in promo_items|slice:":5" %}
+            <div class="flex flex-col bg-white border border-[#ebebeb] p-3 sm:p-4 text-center h-full">
+                <!-- Book Card Content -->
+                <span class="text-[11px] text-slate-400 uppercase tracking-wide truncate block mb-1">
+                    {{ item.book_author|default:item.item_category|default:"Amazona" }}
+                </span>
+                
+                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="block mb-2 min-h-[36px]">
+                    <h3 class="font-medium text-xs sm:text-sm text-slate-800 line-clamp-2 hover:text-primary transition-colors leading-snug">
+                        {{ item.item_name }}
+                    </h3>
+                </a>
+
+                <div class="relative w-full aspect-[3/4] bg-[#f9f9f9] flex items-center justify-center p-2 mb-3 overflow-hidden group">
+                    {% if item.first_image %}
+                        <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-full object-contain shadow-sm group-hover:scale-105 transition-transform duration-300">
+                    {% else %}
+                        <div class="w-full h-full flex flex-col items-center justify-center text-slate-300">
+                            <i data-lucide="book-open" class="w-8 h-8 text-primary/40"></i>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Price Row (Conditional Price Slash) -->
+                <div class="flex items-center justify-center gap-1.5 mb-3">
+                    {% if item.discounted_price %}
+                        <span class="text-sm sm:text-base font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+                        <span class="text-xs text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                        {% if item.discount_percentage %}
+                        <span class="bg-[#e02b2b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none">-{{ item.discount_percentage }}%</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-sm sm:text-base font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Deal Countdown Box -->
+                <div class="mt-auto border border-[#e5e5e5] bg-[#fafafa] p-1.5 flex items-center justify-between text-slate-700">
+                    <div class="flex-1 border-r border-[#e5e5e5]">
+                        <span class="block text-xs font-bold leading-tight" id="deal-hours-{{ forloop.counter }}">12</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-tighter">Hours</span>
+                    </div>
+                    <div class="flex-1 border-r border-[#e5e5e5]">
+                        <span class="block text-xs font-bold leading-tight" id="deal-mins-{{ forloop.counter }}">45</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-tighter">Mins</span>
+                    </div>
+                    <div class="flex-1">
+                        <span class="block text-xs font-bold leading-tight" id="deal-secs-{{ forloop.counter }}">30</span>
+                        <span class="text-[9px] text-slate-400 uppercase tracking-tighter">Secs</span>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-span-full py-12 text-center border border-dashed border-slate-200 bg-slate-50/50">
+                <i data-lucide="tag" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+                <p class="text-sm font-semibold text-slate-700">No promotional deals active right now</p>
+                <p class="text-xs text-slate-400 mt-0.5">Enable "Promotional Offer" on products to feature them here.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>

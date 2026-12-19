@@ -1,0 +1,293 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>
+      Admin Dashboard - {% if post %}Edit{% else %}Add{% endif %} Blog Post
+    </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .ql-editor {
+        min-height: 400px;
+        font-size: 16px;
+      }
+      .ql-container {
+        border-bottom-left-radius: 0.5rem;
+        border-bottom-right-radius: 0.5rem;
+        background: white;
+      }
+      .ql-toolbar {
+        border-top-left-radius: 0.5rem;
+        border-top-right-radius: 0.5rem;
+        background: #f9fafb;
+      }
+      /* Toggle Switch Styling */
+      .toggle-checkbox:checked {
+        right: 0;
+        border-color: #4f46e5;
+      }
+      .toggle-checkbox:checked + .toggle-label {
+        background-color: #4f46e5;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <div class="mb-8">
+        <a
+          href="{% url 'admin_blog_posts_page' %}"
+          class="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-medium mb-4"
+        >
+          <svg
+            class="w-4 h-4 mr-1"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M10 19l-7-7m0 0l7-7m-7 7h18"
+            ></path>
+          </svg>
+          Back to Blog Posts
+        </a>
+        <div class="flex items-center justify-between">
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">
+            {% if post %}Edit Post{% else %}Add New Post{% endif %}
+          </h1>
+        </div>
+      </div>
+
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden max-w-5xl"
+      >
+        <form
+          method="POST"
+          enctype="multipart/form-data"
+          id="postForm"
+          class="flex flex-col"
+          onsubmit="syncEditor()"
+        >
+          {% csrf_token %}
+          <div class="p-8 space-y-6">
+            <div
+              class="flex items-center justify-between border-b border-gray-100 pb-6 mb-6"
+            >
+              <div class="flex flex-col">
+                <span class="text-lg font-bold text-gray-900"
+                  >Publish Status</span
+                >
+                <span class="text-sm text-gray-500"
+                  >Toggle to make this post live or save as draft.</span
+                >
+              </div>
+              <div class="flex items-center">
+                <span
+                  class="mr-3 text-sm font-semibold text-gray-700"
+                  id="publishLabel"
+                  >{% if post and not post.is_published %}Draft{% else
+                  %}Published{% endif %}</span
+                >
+                <div
+                  class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in"
+                >
+                  <input
+                    type="checkbox"
+                    name="is_published"
+                    id="postPublished"
+                    class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 border-gray-300 appearance-none cursor-pointer z-10 transition-transform duration-200"
+                    {%
+                    if
+                    not
+                    post
+                    or
+                    post.is_published
+                    %}checked{%
+                    endif
+                    %}
+                    onchange="
+                      document.getElementById('publishLabel').textContent = this
+                        .checked
+                        ? 'Published'
+                        : 'Draft'
+                    "
+                  />
+                  <label
+                    for="postPublished"
+                    class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer transition-colors duration-200"
+                  ></label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2"
+                >Post Title</label
+              >
+              <input
+                type="text"
+                name="title"
+                value="{{ post.title|default:'' }}"
+                required
+                class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >URL Slug (Optional)</label
+                >
+                <input
+                  type="text"
+                  name="slug"
+                  value="{{ post.slug|default:'' }}"
+                  placeholder="auto-generated if empty"
+                  class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Category</label
+                >
+                <select
+                  name="category_id"
+                  class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all appearance-none cursor-pointer"
+                >
+                  <option value="">Select Category...</option>
+                  {% for cat in categories %}
+                  <option
+                    value="{{ cat.id }}"
+                    {%
+                    if
+                    post.category_id=""
+                    ="cat.id"
+                    %}selected{%
+                    endif
+                    %}
+                  >
+                    {{ cat.name }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Cover Image Upload</label
+                >
+                <input
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+                />
+                {% if post and post.image %}
+                <p class="mt-2 text-xs text-gray-500 flex items-center">
+                  <svg
+                    class="w-4 h-4 mr-1 text-green-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 13l4 4L19 7"
+                    ></path>
+                  </svg>
+                  Current:
+                  <a
+                    href="{{ post.image.url }}"
+                    target="_blank"
+                    class="text-indigo-600 hover:underline ml-1"
+                    >View Image</a
+                  >
+                </p>
+                {% endif %}
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2"
+                  >Short Summary (SEO / Card)</label
+                >
+                <input
+                  type="text"
+                  name="summary"
+                  value="{{ post.summary|default:'' }}"
+                  class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2"
+                >Content</label
+              >
+              <input type="hidden" name="content" id="postContentInput" />
+              <textarea id="editor-container" name="tinymce_content">
+{% if post %}{{ post.content|safe }}{% elif article %}{{ article.content|safe }}{% endif %}</textarea
+              >
+            </div>
+          </div>
+
+          <div
+            class="px-8 py-5 bg-gray-50 border-t border-gray-100 flex justify-end gap-3"
+          >
+            <a
+              href="{% url 'admin_blog_posts_page' %}"
+              class="px-6 py-2.5 text-gray-700 font-medium hover:bg-gray-200 rounded-lg transition-colors"
+              >Cancel</a
+            >
+            <button
+              type="submit"
+              class="px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+            >
+              Save Post
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js"></script>
+    <script>
+      tinymce.init({
+        selector: "#editor-container",
+        plugins: "table code lists link image media",
+        toolbar:
+          "undo redo | blocks | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table code | link image media",
+        menubar: false,
+        height: 500,
+        setup: function (editor) {
+          editor.on("change", function () {
+            editor.save(); // Updates the hidden textarea
+            document.getElementById("postContentInput").value =
+              editor.getContent();
+          });
+        },
+      });
+
+      function syncEditor() {
+        var content = tinymce.get("editor-container").getContent();
+        document.getElementById("postContentInput").value = content;
+      }
+    </script>
+  </body>
+</html>

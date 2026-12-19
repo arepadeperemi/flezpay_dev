@@ -1,0 +1,34 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="brand_story" class="py-12 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div class="space-y-5">
+            <span data-field="eyebrow" class="inline-block text-xs font-bold text-primary uppercase tracking-widest">{{ sec.settings.eyebrow|default:'Our Story' }}</span>
+            <h2 data-field="headline" class="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white leading-tight tracking-tight">{{ sec.settings.headline|default:'Built for Shoppers Who Demand More' }}</h2>
+            <p data-field="story_text" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg">{{ sec.settings.story_text|default:'We curate the best products from trusted sellers and deliver them straight to your door with unmatched speed and reliability.' }}</p>
+            <div class="border-l-2 border-primary/40 pl-4" style="{% if not sec.settings.show_quote %}display:none!important;{% endif %}">
+                <p class="text-xs italic text-slate-500 dark:text-slate-400">— "Your satisfaction is our only metric of success."</p>
+                <p data-field="quote_author" class="text-xs font-bold text-slate-900 dark:text-white mt-1">{{ sec.settings.quote_author|default:'Founder & CEO' }}</p>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4" style="{% if not sec.settings.show_stats %}display:none!important;{% endif %}">
+            <div class="p-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] text-center space-y-1 shadow-sm">
+                <div data-field="stat_1_value" class="text-3xl font-display font-black text-primary">{{ sec.settings.stat_1_value|default:'50K+' }}</div>
+                <div data-field="stat_1_label" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{{ sec.settings.stat_1_label|default:'Happy Customers' }}</div>
+            </div>
+            <div class="p-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] text-center space-y-1 shadow-sm">
+                <div data-field="stat_2_value" class="text-3xl font-display font-black text-primary">{{ sec.settings.stat_2_value|default:'24h' }}</div>
+                <div data-field="stat_2_label" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{{ sec.settings.stat_2_label|default:'Delivery SLA' }}</div>
+            </div>
+            <div class="p-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] text-center space-y-1 shadow-sm">
+                <div data-field="stat_3_value" class="text-3xl font-display font-black text-primary">{{ sec.settings.stat_3_value|default:'99%' }}</div>
+                <div data-field="stat_3_label" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">{{ sec.settings.stat_3_label|default:'Satisfaction Rate' }}</div>
+            </div>
+            <div class="p-5 rounded-2xl bg-primary text-center space-y-1 shadow-md shadow-primary/20">
+                <div class="text-3xl font-display font-black text-white">100%</div>
+                <div class="text-xs font-semibold text-white/80 uppercase tracking-wide">Authentic Products</div>
+            </div>
+        </div>
+    </div>
+</section>

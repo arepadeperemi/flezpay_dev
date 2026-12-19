@@ -1,0 +1,72 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="image_gallery" class="py-12 bg-white transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- #WE ON INSTAGRAM -->
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+        <div class="text-center mb-8">
+            <h2 data-field="title" class="text-xl sm:text-2xl font-extrabold text-slate-800 uppercase tracking-wider inline-block relative pb-2.5">
+                {{ sec.settings.title|default:'#WE ON INSTAGRAM' }}
+                <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-primary"></span>
+            </h2>
+            {% if instagram_gallery.configured and instagram_gallery.profile %}
+            <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 mt-2">
+                <a href="{{ instagram_gallery.profile.url }}" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors font-medium">@{{ instagram_gallery.profile.username }}</a>
+            </p>
+            {% elif sec.settings.subtitle %}
+            <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 mt-2">{{ sec.settings.subtitle }}</p>
+            {% endif %}
+        </div>
+
+        {% if instagram_gallery and instagram_gallery.posts %}
+            {# 1. Live Instagram posts #}
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+                {% for post in instagram_gallery.posts|slice:":6" %}
+                <a href="{{ post.permalink|default:instagram_gallery.profile.url }}" target="_blank" rel="noopener noreferrer" class="instagram-gallery-item aspect-square relative overflow-hidden group block shadow-sm border border-[#ebebeb] bg-slate-50">
+                    <img src="{{ post.imageUrl }}" alt="{{ post.caption|default:'Instagram post'|truncatechars:120 }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.instagram-gallery-item')?.remove();">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                        <i data-lucide="instagram" class="w-6 h-6"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        {% elif sec.settings.gallery_images %}
+            {# 2. Merchant's manually uploaded gallery images #}
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+                {% for img_url in sec.settings.gallery_images|slice:":6" %}
+                <div class="aspect-square relative overflow-hidden group block shadow-sm border border-[#ebebeb] bg-slate-50">
+                    <img src="{{ img_url }}" alt="Gallery Image" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy">
+                </div>
+                {% endfor %}
+            </div>
+        {% elif instagram_gallery.configured and instagram_gallery.profile %}
+            {# 3. Instagram is configured but posts are temporarily unavailable: no fake imagery, just a follow CTA #}
+            <div class="flex flex-col items-center justify-center gap-4 py-10 border border-dashed border-[#e0e0e0] bg-slate-50/60">
+                <span class="w-12 h-12 rounded-full bg-white border border-[#ebebeb] flex items-center justify-center text-primary shadow-sm">
+                    <i data-lucide="instagram" class="w-6 h-6"></i>
+                </span>
+                <p class="text-sm text-slate-500 text-center px-4">See our latest posts and behind-the-scenes moments on Instagram.</p>
+                <a href="{{ instagram_gallery.profile.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity">
+                    <i data-lucide="instagram" class="w-4 h-4"></i>
+                    Follow @{{ instagram_gallery.profile.username }}
+                </a>
+            </div>
+        {% else %}
+            {# 4. No Instagram configured: showcase the store's own product imagery #}
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+                {% for item in items|slice:":6" %}
+                {% if item.first_image and item.first_image.image %}
+                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="aspect-square relative overflow-hidden group block shadow-sm border border-[#ebebeb] bg-white">
+                    <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy">
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                        <i data-lucide="eye" class="w-6 h-6"></i>
+                    </div>
+                </a>
+                {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+</section>

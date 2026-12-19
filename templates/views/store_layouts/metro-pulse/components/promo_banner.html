@@ -1,0 +1,21 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="promo_banner" class="py-10 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="rounded-2xl overflow-hidden relative bg-gradient-to-br from-[#0e0e2c] via-[#16163a] to-[#0a0a1a] p-8 md:p-12 flex flex-col md:flex-row items-center justify-between gap-6">
+        <!-- Background blur elements -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <div class="absolute top-0 right-1/3 w-72 h-72 bg-primary/20 rounded-full blur-3xl"></div>
+        </div>
+        <div class="relative z-10 space-y-2">
+            <span class="inline-block text-xs font-bold text-primary uppercase tracking-widest">{{ sec.settings.badge_text|default:'Limited Time Offer' }}</span>
+            <h2 data-field="headline" class="text-2xl sm:text-3xl font-display font-black text-white leading-tight">{{ sec.settings.headline|default:'Get 20% Off Your First Order' }}</h2>
+            <p data-field="subtext" class="text-sm text-slate-300">{{ sec.settings.subtext|default:'Use code WELCOME20 at checkout. New customers only.' }}</p>
+        </div>
+        <div class="relative z-10 shrink-0">
+            <a href="{% store_url business.store_slug %}?category=all" data-field="button_text" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-lg shadow-primary/30 transition-all active:scale-95 whitespace-nowrap">
+                {{ sec.settings.button_text|default:'Shop Now' }} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </div>
+</section>

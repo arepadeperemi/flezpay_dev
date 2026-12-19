@@ -1,0 +1,794 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script><script>checkAuth();</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Settings | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .swup-transition-main {
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+          html.is-animating .swup-transition-main {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+          }
+          .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+          }
+          html.dark input:focus {
+            border-color: #cfff45;
+            outline: none;
+          }
+          html.light input:focus {
+            border-color: #29594b;
+            outline: none;
+          }
+          .tab-link {
+            transition: all 0.2s ease;
+            background: transparent !important;
+          }
+          .tab-link .tab-active-icon {
+            display: none;
+          }
+          html.dark .tab-link.active {
+            color: #ffffff !important;
+            font-weight: 600;
+            background: transparent !important;
+          }
+          html.light .tab-link.active {
+            color: #0f172a !important;
+            font-weight: 600;
+            background: transparent !important;
+          }
+          html.dark .tab-link.active .tab-active-icon,
+          html.dark .tab-link.active .tab-lead-icon {
+            color: #cfff45;
+          }
+          html.light .tab-link.active .tab-active-icon,
+          html.light .tab-link.active .tab-lead-icon {
+            color: #29594b;
+          }
+          .tab-link.active .tab-active-icon {
+            display: block;
+          }
+        </style>
+        <!-- Dynamic Header Injection -->
+        <div id="header-mount" data-title="System Settings" data-subtitle="Manage your account and preferences."></div>
+        <template id="header-actions-template">
+          <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+            <i data-lucide="sun" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </button>
+        <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+          <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary">
+            JF
+          </div>
+        </template>
+
+        <div class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto">
+          
+          <!-- Verification Banner above tabs -->
+          <a
+            href="/verification"
+            id="settings-verification-banner"
+            class="group mb-6 flex items-center justify-between p-4 sm:p-5 rounded-2xl border border-white/10 hover:border-white/20 bg-transparent transition-all cursor-pointer block"
+          >
+            <div class="flex items-center gap-4 min-w-0">
+              <img
+                src="{% static 'assets/icons/verification-badge.svg' %}"
+                alt="Verification Badge"
+                class="w-8 h-8 sm:w-9 sm:h-9 shrink-0"
+              />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <h4 class="text-sm sm:text-base font-semibold text-white tracking-tight">
+                    KYC & KYB Verification
+                  </h4>
+                  <span
+                    id="verification-status-pill"
+                    class="text-[11px] font-medium px-2 py-0.5 rounded-full border border-white/10 text-slate-400"
+                  >
+                    Verify Account
+                  </span>
+                </div>
+                <p id="verification-banner-subtext" class="text-xs text-slate-400 mt-0.5 truncate">
+                  Complete your identity and business verification to unlock full limits.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-slate-400 group-hover:text-white transition-colors shrink-0 ml-4">
+              <span class="text-xs font-medium hidden sm:inline">Verify</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+          </a>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- Dark Flat Vertical Tabs Sidebar -->
+            <div class="lg:col-span-3 lg:sticky lg:top-4 z-10 w-full">
+              <nav class="flex lg:flex-col gap-2 lg:gap-1 overflow-x-auto lg:overflow-x-visible custom-scrollbar w-full pb-2 lg:pb-0 border-b lg:border-b-0 border-white/5">
+                <div class="px-3 py-2 mb-2 border-b border-white/5 pb-3 hidden lg:block">
+                  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Settings Menu</p>
+                </div>
+
+                <button
+                  class="flex items-center gap-3 w-auto lg:w-full shrink-0 lg:shrink px-3.5 py-3 rounded-xl text-sm font-semibold transition-all text-left tab-link active text-white whitespace-nowrap"
+                  data-tab="branding"
+                >
+                  <i data-lucide="building-2" class="w-4 h-4 shrink-0 text-slate-400 tab-lead-icon"></i>
+                  <span class="truncate">Business Branding</span>
+                  <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 tab-active-icon hidden lg:block"></i>
+                </button>
+
+                <button
+                  class="flex items-center gap-3 w-auto lg:w-full shrink-0 lg:shrink px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all text-left tab-link whitespace-nowrap"
+                  data-tab="withdrawals"
+                >
+                  <i data-lucide="wallet" class="w-4 h-4 shrink-0 text-slate-400 tab-lead-icon"></i>
+                  <span class="truncate">Withdrawal Accounts</span>
+                  <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 tab-active-icon hidden lg:block"></i>
+                </button>
+
+                <button
+                  class="flex items-center gap-3 w-auto lg:w-full shrink-0 lg:shrink px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all text-left tab-link whitespace-nowrap"
+                  data-tab="security"
+                >
+                  <i data-lucide="shield-check" class="w-4 h-4 shrink-0 text-slate-400 tab-lead-icon"></i>
+                  <span class="truncate">Security & Password</span>
+                  <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 tab-active-icon hidden lg:block"></i>
+                </button>
+
+                <button
+                  class="flex items-center gap-3 w-auto lg:w-full shrink-0 lg:shrink px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all text-left tab-link whitespace-nowrap"
+                  data-tab="subscription"
+                >
+                  <i data-lucide="crown" class="w-4 h-4 shrink-0 text-slate-400 tab-lead-icon"></i>
+                  <span class="truncate">Subscription</span>
+                  <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 tab-active-icon hidden lg:block"></i>
+                </button>
+
+                <button
+                  class="flex items-center gap-3 w-auto lg:w-full shrink-0 lg:shrink px-3.5 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-all text-left tab-link whitespace-nowrap"
+                  data-tab="general"
+                >
+                  <i data-lucide="sliders" class="w-4 h-4 shrink-0 text-slate-400 tab-lead-icon"></i>
+                  <span class="truncate">General</span>
+                  <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 tab-active-icon hidden lg:block"></i>
+                </button>
+              </nav>
+            </div>
+
+            <!-- Content Area -->
+            <div class="lg:col-span-9 space-y-6 min-w-0 w-full">
+
+              <!-- Tab Content Head with Actions (Flat & Transparent) -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5 bg-transparent shadow-none px-1">
+                <div>
+                  <h3 id="tab-head-title" class="text-xl font-display font-bold text-white">
+                    Business Branding
+                  </h3>
+                  <p id="tab-head-subtitle" class="text-xs text-slate-400 mt-1">
+                    Customize your business details, logo, colors, and receipt info.
+                  </p>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <button
+                    id="cancel-settings"
+                    type="button"
+                    class="px-4 py-2.5 bg-white/5 text-slate-400 rounded-xl text-xs font-bold hover:text-white hover:bg-white/10 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    id="save-settings"
+                    type="button"
+                    class="px-5 py-2.5 bg-primary text-black rounded-xl text-xs sm:text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2"
+                  >
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    Save Changes
+                  </button>
+                </div>
+              </div>
+
+          
+          <!-- Settings Skeleton -->
+          <div id="settings-skeleton" class="space-y-8 animate-pulse">
+            <div class="glass-card rounded-3xl p-8 border-white/5">
+              <div class="flex items-center gap-6 mb-8">
+                <div class="w-24 h-24 rounded-2xl bg-white/5"></div>
+                <div class="space-y-3">
+                  <div class="h-6 w-48 bg-white/5 rounded"></div>
+                  <div class="h-4 w-32 bg-white/5 rounded"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div class="space-y-3"><div class="h-3 w-20 bg-white/5 rounded"></div><div class="h-12 w-full bg-white/5 rounded-2xl"></div></div>
+                <div class="space-y-3"><div class="h-3 w-20 bg-white/5 rounded"></div><div class="h-12 w-full bg-white/5 rounded-2xl"></div></div>
+                <div class="space-y-3"><div class="h-3 w-20 bg-white/5 rounded"></div><div class="h-12 w-full bg-white/5 rounded-2xl"></div></div>
+                <div class="space-y-3"><div class="h-3 w-20 bg-white/5 rounded"></div><div class="h-12 w-full bg-white/5 rounded-2xl"></div></div>
+              </div>
+              <div class="h-12 w-32 bg-white/5 rounded-2xl mt-4"></div>
+            </div>
+          </div>
+<div id="settings-content-container" class="hidden space-y-8">
+
+            <!-- Business Branding -->
+            <div
+              id="tab-branding"
+              class="tab-content transition-all duration-300"
+            >
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <h3 class="text-xl font-bold text-white mb-6">
+                  Store Branding
+                </h3>
+                <div class="space-y-6">
+                  <div>
+                    <label
+                      class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3"
+                      >Store Name</label
+                    >
+                    <input
+                      id="branding-store-name"
+                      type="text"
+                      placeholder="Enter business name"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all"
+                    />
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label
+                        class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3"
+                        >Store Logo</label
+                      >
+                      <div
+                        id="logo-upload-trigger"
+                        class="border-2 border-dashed border-white/10 rounded-2xl p-8 text-center hover:bg-white/5 transition-all cursor-pointer relative overflow-hidden"
+                      >
+                        <input type="file" id="logo-upload-input" class="hidden" accept="image/*" />
+                        <div id="logo-preview-container" class="absolute inset-0 flex items-center justify-center bg-bg-card hidden">
+                          <img id="logo-preview-img" class="h-12 w-auto object-contain" src="" alt="Logo Preview" />
+                        </div>
+                        <div id="logo-upload-placeholder">
+                          <i
+                            data-lucide="upload-cloud"
+                            class="w-8 h-8 text-slate-500 mx-auto mb-2"
+                          ></i>
+                          <p class="text-xs text-slate-500 truncate">
+                            Upload high-res PNG or SVG
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3"
+                        >Primary Color</label
+                      >
+                      <div class="flex gap-3">
+                        <div
+                          id="primary-color-indicator"
+                          class="w-12 h-12 rounded-xl bg-primary shadow-lg shadow-primary/20"
+                        ></div>
+                        <input
+                          id="primary-color-input"
+                          type="text"
+                          value="#cfff45"
+                          class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Withdrawal Accounts -->
+            <div
+              id="tab-withdrawals"
+              class="tab-content hidden transition-all duration-300"
+            >
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <div class="flex items-center justify-between mb-6">
+                  <h3 class="text-xl font-bold text-white leading-none">
+                    Withdrawal Methods
+                  </h3>
+                  <button
+                    id="add-account-btn"
+                    class="px-4 py-2 bg-primary/10 text-primary text-sm font-bold rounded-xl hover:bg-primary/20 transition-all border border-primary/20 flex items-center gap-2"
+                  >
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add Account
+                  </button>
+                </div>
+
+                <div>
+                  <!-- Table header - hidden on mobile -->
+                  <div class="hidden md:grid md:grid-cols-[1fr_1fr_1fr_auto] gap-4 pb-4 border-b border-white/5">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Bank / Method</span>
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Account Number</span>
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Account Name</span>
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest text-right">Action</span>
+                  </div>
+                  <!-- Rows rendered by JS -->
+                  <div id="withdrawal-accounts-list" class="divide-y divide-slate-200/10">
+                    <!-- Loaded dynamically via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Security & Password -->
+            <div
+              id="tab-security"
+              class="tab-content hidden transition-all duration-300 space-y-8"
+            >
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <h3 class="text-xl font-bold text-white mb-8">
+                  Update Password
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label
+                      class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3"
+                      >Current Password</label
+                    >
+                    <div class="relative">
+                      <input
+                        id="current-password"
+                        type="password"
+                        placeholder="••••••••"
+                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all pr-12"
+                      />
+                      <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors toggle-password" data-target="current-password">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3"
+                      >New Password</label
+                    >
+                    <div class="relative">
+                      <input
+                        id="new-password"
+                        type="password"
+                        placeholder="••••••••"
+                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all pr-12"
+                      />
+                      <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors toggle-password" data-target="new-password">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3"
+                      >Confirm New Password</label
+                    >
+                    <div class="relative">
+                      <input
+                        id="confirm-password"
+                        type="password"
+                        placeholder="••••••••"
+                        class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all pr-12"
+                      />
+                      <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors toggle-password" data-target="confirm-password">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <h3 class="text-xl font-bold text-white mb-8">
+                  Security Settings
+                </h3>
+                <div class="space-y-6">
+                  <div
+                    class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10"
+                  >
+                    <div class="flex gap-4">
+                      <div
+                        class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500"
+                      >
+                        <i data-lucide="shield-check"></i>
+                      </div>
+                      <div>
+                        <p class="text-sm font-bold text-white">
+                          Payroll OTP Requirement
+                        </p>
+                        <p class="text-xs text-slate-500 truncate">
+                          Require OTP for every payroll action (run, edit status).
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      id="toggle-payroll-otp-btn"
+                      class="w-12 h-6 bg-primary rounded-full relative transition-all"
+                      data-enabled="true"
+                    >
+                      <div
+                        class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full transition-all"
+                      ></div>
+                    </button>
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10"
+                  >
+                    <div class="flex gap-4">
+                      <div
+                        class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary"
+                      >
+                        <i data-lucide="shield"></i>
+                      </div>
+                      <div>
+                        <p class="text-sm font-bold text-white">
+                          Two-Factor Authentication (2FA)
+                        </p>
+                        <p class="text-xs text-slate-500 truncate">
+                          Add an extra layer of security to your account.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      id="toggle-2fa-btn"
+                      class="w-12 h-6 bg-slate-700 rounded-full relative transition-all"
+                    >
+                      <div
+                        id="toggle-2fa-dot"
+                        class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-all"
+                      ></div>
+                    </button>
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/10"
+                  >
+                    <div class="flex gap-4">
+                      <div
+                        class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500"
+                      >
+                        <i data-lucide="smartphone"></i>
+                      </div>
+                      <div>
+                        <p class="text-sm font-bold text-white">
+                          Biometric Login
+                        </p>
+                        <p class="text-xs text-slate-500 truncate">
+                          Use FaceID or Fingerprint on mobile devices.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      id="toggle-biometric-btn"
+                      class="w-12 h-6 bg-primary rounded-full relative transition-all"
+                    >
+                      <div
+                        class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"
+                      ></div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Danger Zone: Delete Account -->
+              <div class="glass-card rounded-3xl p-8 border-rose-500/20 bg-rose-500/5">
+                <div class="flex items-start gap-4 mb-6">
+                  <div class="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 shrink-0">
+                    <i data-lucide="triangle-alert" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-xl font-bold text-white mb-1">
+                      Danger Zone - Delete Account
+                    </h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                      Once you delete your account, your active session will be terminated and you will no longer be able to log into FlezPay Enterprise. This action cannot be undone.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-rose-500/10">
+                  <div>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Delete Account</p>
+                    <p class="text-xs text-slate-500">Requires account password verification to confirm.</p>
+                  </div>
+                  <button
+                    id="delete-account-btn"
+                    type="button"
+                    class="px-6 py-3 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 rounded-xl font-bold text-sm transition-all shrink-0 flex items-center gap-2"
+                  >
+                    <i data-lucide="user-x" class="w-4 h-4"></i>
+                    Delete Account
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subscription Settings -->
+            <div
+              id="tab-subscription"
+              class="tab-content hidden transition-all duration-300 space-y-8"
+            >
+              <!-- Current Plan -->
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <div class="flex flex-col md:flex-row gap-8 items-start">
+                  <div class="flex-1 w-full">
+                    <div class="mb-8">
+                      <p
+                        class="text-xs font-bold text-primary uppercase tracking-widest mb-2"
+                      >
+                        Current Plan
+                      </p>
+                      <h3 id="current-plan-name" class="text-3xl font-display font-bold text-white">
+                        Enterprise Pro
+                      </h3>
+                      <p id="plan-expiry-text" class="text-sm text-slate-500 mt-2 truncate">
+                        Renews on Nov 15, 2026
+                      </p>
+                    </div>
+                    <div id="current-plan-features" class="space-y-4 mb-8">
+                      <!-- Features populated by JS -->
+                    </div>
+                    <button
+                      id="renew-plan-btn"
+                      class="w-full py-4 bg-primary text-black rounded-2xl font-bold hover:bg-primary/90 transition-all"
+                    >
+                      Renew Now
+                    </button>
+                  </div>
+                  <div
+                    class="w-px h-full bg-white/5 hidden md:block self-stretch"
+                  ></div>
+                  <div class="flex-1 w-full">
+                    <h4 class="text-lg font-bold text-white mb-6">
+                      Explore Other Plans
+                    </h4>
+                    <div id="other-plans-list" class="space-y-4">
+                      <!-- Plans will be loaded here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subscription Invoices -->
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <h3 class="text-xl font-bold text-white mb-6">
+                  Subscription Invoices
+                </h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left">
+                    <thead>
+                      <tr class="border-b border-white/5">
+                        <th
+                          class="pb-4 text-xs font-bold text-slate-500 uppercase tracking-widest"
+                        >
+                          Invoice Date
+                        </th>
+                        <th
+                          class="pb-4 text-xs font-bold text-slate-500 uppercase tracking-widest"
+                        >
+                          Plan
+                        </th>
+                        <th
+                          class="pb-4 text-xs font-bold text-slate-500 uppercase tracking-widest"
+                        >
+                          Amount
+                        </th>
+                        <th
+                          class="pb-4 text-xs font-bold text-slate-500 uppercase tracking-widest"
+                        >
+                          Status
+                        </th>
+                        <th
+                          class="pb-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-right"
+                        >
+                          Action
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody id="subscription-invoices-list" class="divide-y divide-white/5">
+                      <!-- Invoices will be loaded here -->
+                    </tbody>
+                  </table>
+                </div>
+                <div id="subscription-invoices-pagination" class="mt-6 pt-4 border-t border-white/5 flex items-center justify-between"></div>
+              </div>
+            </div>
+
+            <!-- General Settings -->
+            <div
+              id="tab-general"
+              class="tab-content hidden transition-all duration-300 space-y-8"
+            >
+
+
+              <!-- Business Configuration -->
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <h3 class="text-xl font-bold text-white mb-8">
+                  Business Configuration
+                </h3>
+                <div class="space-y-6">
+                  <div class="flex items-center justify-between py-2">
+                    <div class="flex flex-col">
+                      <span class="text-sm font-medium text-slate-300">Enable Customer Loyalty Program</span>
+                      <span class="text-xs text-slate-500 mt-1">Reward customers for purchases based on points.</span>
+                    </div>
+                    <button id="toggle-loyalty" type="button" class="w-10 h-5 bg-slate-700 rounded-full relative transition-all cursor-pointer" data-enabled="false">
+                      <div class="absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-all pointer-events-none"></div>
+                    </button>
+                  </div>
+                  
+                  <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Loyalty Point Equivalent ({{ user_currency_symbol }})</label>
+                    <input id="loyalty-point-equivalent" type="number" min="0" placeholder="e.g. 100" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all" />
+                    <p class="text-xs text-slate-500 mt-2 truncate">Amount required to earn 1 loyalty point.</p>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">VAT Percentage (%)</label>
+                    <input id="vat-percentage" type="number" step="0.01" min="0" max="100" placeholder="e.g. 7.5" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-medium text-white transition-all" />
+                    <p class="text-xs text-slate-500 mt-2 truncate">Value Added Tax applied to transactions.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notification Preferences -->
+              <div class="glass-card rounded-3xl p-8 border-white/5">
+                <h3 class="text-xl font-bold text-white mb-8">
+                  Notification Preferences
+                </h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between py-2">
+                    <span class="text-sm font-medium text-slate-300"
+                      >In-app notifications for sales</span
+                    >
+                    <button id="noti-sales" type="button" class="w-10 h-5 bg-primary rounded-full relative transition-all cursor-pointer" data-enabled="true">
+                      <div
+                        class="absolute right-1 top-1 w-3 h-3 bg-white rounded-full transition-all pointer-events-none"
+                      ></div>
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between py-2">
+                    <span class="text-sm font-medium text-slate-300"
+                      >Email reports (Daily)</span
+                    >
+                    <button id="noti-email" type="button" class="w-10 h-5 bg-primary rounded-full relative transition-all cursor-pointer" data-enabled="true">
+                      <div
+                        class="absolute right-1 top-1 w-3 h-3 bg-white rounded-full transition-all pointer-events-none"
+                      ></div>
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between py-2">
+                    <span class="text-sm font-medium text-slate-300"
+                      >Low stock alerts</span
+                    >
+                    <button id="noti-stock" type="button" class="w-10 h-5 bg-slate-700 rounded-full relative transition-all cursor-pointer" data-enabled="false">
+                      <div
+                        class="absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-all pointer-events-none"
+                      ></div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subscription Plan Overlay -->
+        <div id="subscription-plan-overlay" class="fixed inset-0 z-[200] bg-white/95 dark:bg-bg-dark/95 backdrop-blur-2xl overflow-y-auto hidden">
+            <button onclick="closeSubscriptionOverlay()" class="fixed top-8 right-8 p-3 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 rounded-full z-[210] transition-all flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-2xl">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+
+            <div class="min-h-screen flex items-center justify-center py-16 px-4">
+                <div class="relative w-full max-w-5xl">
+                    <div class="flex flex-col md:flex-row gap-12 lg:gap-24">
+
+                        <!-- Left: Plan Details -->
+                        <div class="flex-1">
+                            <p class="text-xs font-bold text-primary uppercase tracking-widest mb-3" id="overlay-plan-badge">Subscription Plan</p>
+                            <h2 class="text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white tracking-tight mb-3" id="overlay-plan-name">Plan Name</h2>
+                            <p class="text-slate-500 text-sm font-medium mb-8" id="overlay-plan-description">Plan description goes here.</p>
+
+                            <div class="space-y-3 mb-8" id="overlay-plan-features">
+                                <!-- Features injected by JS -->
+                            </div>
+
+                            <div class="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-start gap-3 mt-8">
+                                <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600 dark:text-emerald-500 shrink-0"></i>
+                                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                                    Your subscription is secured and can be cancelled at any time. Renewal reminders will be sent 7 days before expiry.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Right: Checkout -->
+                        <div class="w-full md:w-[380px]">
+                            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-6">Select Duration</label>
+
+                            <div class="space-y-3" id="overlay-duration-options">
+                                <!-- Populated by JS -->
+                            </div>
+
+                            <!-- Price Summary -->
+                            <div class="mt-6 p-5 rounded-2xl bg-primary/5 border border-primary/20">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-xs font-medium text-slate-500">Total Due</span>
+                                    <span id="overlay-total-price" class="text-2xl font-display font-bold text-primary">{{ user_currency_symbol }}0</span>
+                                </div>
+                                <p id="overlay-billing-note" class="text-[10px] text-slate-500 truncate">Billed once. Renews manually.</p>
+                            </div>
+
+                            <div class="pt-6">
+                                <button onclick="confirmSubscriptionPlan()" class="w-full py-4 bg-primary text-black rounded-2xl font-bold text-lg hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all flex items-center justify-center gap-2 group">
+                                    Confirm Subscription
+                                    <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+      </main>
+    </div>
+    {% include 'partials/scripts.html' %}
+  </body>
+</html>

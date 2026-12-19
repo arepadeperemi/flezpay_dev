@@ -1,0 +1,1521 @@
+{% load store_url %} {% load static %} {% load currency_tags %}
+<!doctype html>
+<html lang="en" class="{{ business.store_theme|default:'dark' }}">
+  <head>
+    <script>
+      (function () {
+        var theme = document.documentElement.className;
+        if (theme === "system" || theme === "visitor") {
+          var slug = "{{ business.store_slug|escapejs }}";
+          var stored = localStorage.getItem("visitor_theme_" + slug);
+          if (stored) {
+            document.documentElement.className = stored;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            document.documentElement.className = "dark";
+          } else {
+            document.documentElement.className = "light";
+          }
+        }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>{{ title }} | {{ business.store_name }}</title>
+    {% if business.business_image %}
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="{{ business.business_image.url }}"
+    />
+    <meta property="og:image" content="{{ business.business_image.url }}" />
+    <meta name="twitter:image" content="{{ business.business_image.url }}" />
+    {% else %}
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="{% static 'logo/favicon.ico' %}"
+    />
+    {% endif %}
+    <meta
+      property="og:title"
+      content="{{ title }} | {{ business.store_name }}"
+    />
+    <meta
+      property="og:description"
+      content="{{ business.store_description|default:'' }}"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="{{ title }} | {{ business.store_name }}"
+    />
+    <meta
+      name="twitter:description"
+      content="{{ business.store_description|default:'' }}"
+    />
+    <script>
+      window.STORE_IS_OPEN = {{ is_store_open|yesno:"true,false" }};
+      window.STORE_CURRENCY_SYMBOL = "{{ business.user.details.first.currency|currency_symbol|default:'₦' }}";
+      window.STORE_CURRENCY_CODE = "{{ business.user.details.first.currency|default:'NGN' }}";
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: '{{ business.store_accent_color|default:"#10b981" }}',
+              "bg-dark": "#050505",
+              "bg-card": "#0f0f0f",
+            },
+            fontFamily: {
+              sans: ["Inter", "Roboto", "Plus Jakarta Sans", "sans-serif"],
+              display: ["Poppins", "Outfit", "sans-serif"],
+              inter: ["Inter", "sans-serif"],
+              poppins: ["Poppins", "sans-serif"],
+              roboto: ["Roboto", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background-color: #050505;
+        color: #e2e8f0;
+        overflow-x: hidden;
+      }
+      .glass-card {
+        background: rgba(15, 15, 15, 0.7);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      /* Light Theme Overrides */
+      html.light body,
+      html.light .bg-bg-dark {
+        background-color: #f8fafc !important;
+        color: #1e293b !important;
+      }
+      html.light .bg-bg-dark\/90 {
+        background-color: rgba(248, 250, 252, 0.9) !important;
+      }
+      html.light .bg-bg-dark\/80 {
+        background-color: rgba(248, 250, 252, 0.8) !important;
+      }
+      html.light .bg-bg-card {
+        background-color: #ffffff !important;
+        border-color: rgba(0, 0, 0, 0.05) !important;
+      }
+      html.light .glass-card {
+        background: rgba(255, 255, 255, 0.7) !important;
+        border-color: rgba(0, 0, 0, 0.05) !important;
+      }
+      html.light .text-white:not(.always-white) {
+        color: #0f172a !important;
+      }
+      html.light .always-white {
+        color: #ffffff !important;
+      }
+      html.light .text-white\/80 {
+        color: rgba(15, 23, 42, 0.8) !important;
+      }
+      html.light .text-white\/60 {
+        color: rgba(15, 23, 42, 0.6) !important;
+      }
+      html.light .text-slate-200 {
+        color: #1e293b !important;
+      }
+      html.light .text-slate-300 {
+        color: #334155 !important;
+      }
+      html.light .text-slate-400 {
+        color: #475569 !important;
+      }
+      html.light .text-slate-500 {
+        color: #64748b !important;
+      }
+      html.light .border-white\/5:not(:hover),
+      html.light .border-white\/10:not(:hover) {
+        border-color: rgba(0, 0, 0, 0.15) !important;
+      }
+      html.light nav,
+      html.light header {
+        background-color: rgba(255, 255, 255, 0.8) !important;
+        border-bottom-color: rgba(0, 0, 0, 0.08) !important;
+      }
+
+      .aura-glow {
+        position: fixed;
+        width: 800px;
+        height: 800px;
+        background: radial-gradient(
+          circle,
+          {{business.store_accent_color|default: "#10b981"}}20 0%,
+          transparent 70%
+        );
+        border-radius: 50%;
+        z-index: -1;
+        filter: blur(100px);
+      }
+
+      /* Curated Premium Layout Tokens: Horizon Luxe */
+      .luxe-horizon-glow {
+        box-shadow: 0 0 30px rgba(245, 158, 11, 0.12);
+      }
+      html.light .luxe-horizon-card {
+        background-color: #ffffff !important;
+        border-color: rgba(245, 158, 11, 0.25) !important;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+      }
+      html.light .luxe-horizon-text {
+        color: #1c1917 !important;
+      }
+      html.light .luxe-horizon-subtext {
+        color: #78716c !important;
+      }
+
+      /* Curated Premium Layout Tokens: Atelier Vanguard */
+      .vanguard-grid-pattern {
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      html.light .vanguard-grid-pattern {
+        background-image:
+          linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      html.light .vanguard-card {
+        background-color: #ffffff !important;
+        border-color: #e2e8f0 !important;
+      }
+    </style>
+    {% if business.developer_mode_enabled and business.store_head_scripts %} {{
+    business.store_head_scripts|safe }} {% endif %}
+  </head>
+  <body class="font-sans antialiased">
+    {% include "views/partials/promo_banner.html" %}
+    <!-- Visual Accents -->
+    <div class="aura-glow top-[-400px] left-[-200px]"></div>
+    <div class="aura-glow bottom-[-400px] right-[-200px]"></div>
+
+    <!-- Cart Overlay & Drawer -->
+    <div
+      id="cart-overlay"
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[105] hidden opacity-0 transition-opacity duration-300"
+      onclick="toggleCart()"
+    ></div>
+
+    <div
+      id="cart-drawer"
+      class="fixed top-0 right-0 bottom-0 w-full md:w-[400px] bg-white dark:bg-bg-card border-l border-slate-200 dark:border-white/5 shadow-2xl z-[110] transform translate-x-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col"
+    >
+      <div
+        class="p-6 border-b border-slate-200 dark:border-white/5 flex items-center justify-between"
+      >
+        <h2
+          class="text-xl font-display font-bold text-slate-900 dark:text-white flex items-center gap-2"
+        >
+          <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your
+          Bag
+        </h2>
+        <button
+          onclick="toggleCart()"
+          class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <!-- Items will be dynamically injected here -->
+      </div>
+      <div
+        class="p-6 border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-bg-dark/50"
+      >
+        <div class="flex items-center justify-between mb-6 text-sm">
+          <span class="text-slate-500 dark:text-slate-400 font-medium"
+            >Subtotal</span
+          >
+          <span
+            class="text-2xl font-display font-extrabold text-slate-900 dark:text-white"
+            id="cart-total"
+            >{{ business.user.details.first.currency|currency_symbol|default:'₦'
+            }}0.00</span
+          >
+        </div>
+        <button
+          onclick="checkoutCart()"
+          class="w-full py-4 bg-primary text-white dark:text-bg-dark rounded-2xl font-bold text-sm shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2"
+        >
+          Checkout Now <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    {% if layout == 'luxe-horizon' %}
+    <!-- Horizon Luxe: Refined Luxury Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+      <!-- Main Navbar -->
+      <nav
+        class="h-20 relative flex items-center justify-between px-4 md:px-16 border-b border-amber-500/20 bg-white/95 dark:bg-stone-950/95 backdrop-blur-2xl shadow-sm dark:shadow-xl transition-colors duration-300"
+      >
+        <!-- Left: Mobile Toggle + Desktop Logo -->
+        <div class="flex items-center gap-4 shrink-0 z-10">
+          <button
+            type="button"
+            onclick="toggleMobileMenu()"
+            class="md:hidden relative w-10 h-10 flex items-center justify-center rounded-xl border border-amber-500/30 text-amber-600 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 transition-all"
+          >
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <a
+            href="{% store_url business.store_slug %}"
+            class="hidden md:flex items-center gap-3 group"
+          >
+            {% if business.business_image %}
+            <img
+              src="{{ business.business_image.url }}"
+              alt="{{ business.store_name }}"
+              class="h-10 md:h-12 w-auto max-w-[140px] md:max-w-[170px] object-contain"
+            />
+            {% else %}
+            <div
+              class="h-10 w-10 md:h-11 md:w-11 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-bold text-amber-600 dark:text-amber-300 font-display text-base md:text-lg"
+            >
+              {{ business.store_name|slice:":1"|upper }}
+            </div>
+            <span
+              class="font-display text-lg md:text-xl font-bold tracking-tight text-stone-900 dark:text-amber-100 group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors"
+            >
+              {{ business.store_name }}
+            </span>
+            {% endif %}
+          </a>
+        </div>
+
+        <!-- Center: Navigation Links with Categories Dropdown (Desktop) -->
+        <div
+          class="hidden md:flex items-center gap-8 text-sm font-medium text-stone-700 dark:text-amber-100/90"
+        >
+          <a
+            href="{% store_url business.store_slug %}"
+            class="hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-1"
+            >Home</a
+          >
+          <!-- Categories Dropdown -->
+          <div class="relative group">
+            <button
+              type="button"
+              class="flex items-center gap-1.5 hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-2 focus:outline-none"
+            >
+              <span>Categories</span>
+              <i
+                data-lucide="chevron-down"
+                class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180 text-amber-500 dark:text-amber-400"
+              ></i>
+            </button>
+            <div
+              class="absolute left-0 top-full pt-2 w-60 hidden group-hover:block z-50"
+            >
+              <div
+                class="rounded-2xl border border-slate-200 dark:border-amber-500/25 bg-white dark:bg-stone-950/95 backdrop-blur-2xl p-2 shadow-2xl space-y-1"
+              >
+                <a
+                  href="{% store_url business.store_slug %}?category=all"
+                  class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-stone-700 dark:text-amber-100/90 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-500/10 transition-colors"
+                >
+                  <span class="flex items-center gap-2">
+                    <i
+                      data-lucide="layout-grid"
+                      class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400"
+                    ></i>
+                    <span>All Categories</span>
+                  </span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold"
+                    >{{ all_items|length }}</span
+                  >
+                </a>
+                {% regroup all_items|dictsort:"item_category" by item_category
+                as nav_categories_lh %} {% for cat in nav_categories_lh %} {% if
+                cat.grouper %}
+                <a
+                  href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}"
+                  class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-stone-700 dark:text-amber-100/90 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-500/10 transition-colors"
+                >
+                  <span class="truncate">{{ cat.grouper|title }}</span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold"
+                    >{{ cat.list|length }}</span
+                  >
+                </a>
+                {% endif %} {% endfor %}
+              </div>
+            </div>
+          </div>
+          <a
+            href="{% store_url business.store_slug 'store_blog_list' %}"
+            class="hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-1"
+            >Blog & News</a
+          >
+          <a
+            href="{% platform_url 'help_center' %}"
+            class="hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-1"
+            >Support</a
+          >
+        </div>
+
+        <!-- Right: Capsule Actions -->
+        <div class="flex items-center gap-2 md:gap-3 shrink-0">
+          {% if business.store_theme == 'visitor' %}
+          <button
+            onclick="toggleVisitorTheme()"
+            title="Toggle Theme"
+            class="relative w-10 h-10 flex items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 transition-all"
+          >
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          {% endif %}
+          <button
+            type="button"
+            onclick="openMobileSearch()"
+            class="relative w-10 h-10 flex items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 transition-all"
+          >
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+          <button
+            onclick="toggleCart()"
+            class="relative h-10 px-4 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-semibold text-xs shadow-lg shadow-amber-500/20 transition-all active:scale-95"
+          >
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span
+              class="hidden sm:inline font-medium always-white"
+              style="color: #0f172a !important"
+              >Cart</span
+            >
+            <span
+              class="cart-badge w-5 h-5 bg-slate-950 text-amber-300 always-white rounded-full text-[10px] font-bold flex items-center justify-center"
+              style="display: none"
+              >0</span
+            >
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    {% elif layout == 'vanguard-atelier' %}
+    <!-- Atelier Vanguard: Floating Navigation -->
+    <header
+      class="fixed top-3 inset-x-3 sm:inset-x-6 md:inset-x-12 z-50 transition-all duration-300"
+    >
+      <nav
+        class="h-16 relative rounded-2xl bg-white/90 dark:bg-[#07090e]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/20 shadow-lg shadow-black/5 dark:shadow-2xl flex items-center justify-between px-4 md:px-7 transition-colors duration-300"
+      >
+        <!-- Left: Mobile Toggle + Desktop Logo -->
+        <div class="flex items-center gap-3 shrink-0 z-10">
+          <button
+            type="button"
+            onclick="toggleMobileMenu()"
+            class="md:hidden w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/15 text-slate-800 dark:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+          >
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <a
+            href="{% store_url business.store_slug %}"
+            class="hidden md:flex items-center gap-3 group"
+          >
+            {% if business.business_image %}
+            <img
+              src="{{ business.business_image.url }}"
+              alt="{{ business.store_name }}"
+              class="h-9 w-auto max-w-[130px] object-contain"
+            />
+            {% else %}
+            <div
+              class="h-8 w-8 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center font-bold text-primary text-sm font-display"
+            >
+              {{ business.store_name|slice:":1"|upper }}
+            </div>
+            <span
+              class="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors"
+            >
+              {{ business.store_name }}
+            </span>
+            {% endif %}
+          </a>
+        </div>
+
+        <!-- Center: Navigation Links with Categories Dropdown (Desktop) -->
+        <div
+          class="hidden md:flex items-center gap-1.5 p-1 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs"
+        >
+          <a
+            href="{% store_url business.store_slug %}"
+            class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium"
+          >
+            Home
+          </a>
+          <!-- Categories Dropdown -->
+          <div class="relative group">
+            <button
+              type="button"
+              class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium flex items-center gap-1.5 focus:outline-none"
+            >
+              <span>Categories</span>
+              <i
+                data-lucide="chevron-down"
+                class="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180 text-primary"
+              ></i>
+            </button>
+            <div
+              class="absolute left-0 top-full pt-2 w-60 hidden group-hover:block z-50"
+            >
+              <div
+                class="rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#07090e] backdrop-blur-2xl p-2 shadow-2xl space-y-1"
+              >
+                <a
+                  href="{% store_url business.store_slug %}?category=all"
+                  class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-primary hover:bg-primary/5 dark:hover:bg-white/10 transition-colors"
+                >
+                  <span class="flex items-center gap-2">
+                    <i
+                      data-lucide="layout-grid"
+                      class="w-3.5 h-3.5 text-primary"
+                    ></i>
+                    <span>All Categories</span>
+                  </span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold"
+                    >{{ all_items|length }}</span
+                  >
+                </a>
+                {% regroup all_items|dictsort:"item_category" by item_category
+                as nav_categories_va %} {% for cat in nav_categories_va %} {% if
+                cat.grouper %}
+                <a
+                  href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}"
+                  class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-primary hover:bg-primary/5 dark:hover:bg-white/10 transition-colors"
+                >
+                  <span class="truncate">{{ cat.grouper|title }}</span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold"
+                    >{{ cat.list|length }}</span
+                  >
+                </a>
+                {% endif %} {% endfor %}
+              </div>
+            </div>
+          </div>
+          <a
+            href="{% store_url business.store_slug 'store_blog_list' %}"
+            class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium"
+          >
+            Blog & News
+          </a>
+          <a
+            href="{% platform_url 'help_center' %}"
+            class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium"
+          >
+            Support
+          </a>
+        </div>
+
+        <!-- Right: Action Capsules -->
+        <div class="flex items-center gap-2 shrink-0">
+          {% if business.store_theme == 'visitor' %}
+          <button
+            onclick="toggleVisitorTheme()"
+            title="Toggle Theme"
+            class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-all"
+          >
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          {% endif %}
+          <button
+            type="button"
+            onclick="openMobileSearch()"
+            class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-all"
+          >
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+          <button
+            onclick="toggleCart()"
+            class="relative h-9 px-3.5 sm:px-4 flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 text-white always-white font-semibold text-xs transition-all active:scale-95 shadow-md"
+          >
+            <i data-lucide="shopping-cart" class="w-3.5 h-3.5 always-white"></i>
+            <span class="hidden sm:inline always-white">Cart</span>
+            <span
+              class="cart-badge w-4 h-4 bg-white/20 text-white always-white rounded-full text-[10px] font-bold flex items-center justify-center"
+              style="display: none"
+              >0</span
+            >
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    {% else %}
+    <!-- Standard Navigation -->
+    <nav
+      class="fixed top-0 left-0 right-0 z-50 h-24 flex items-center justify-between px-4 md:px-16 border-b border-white/5 bg-bg-dark/80 backdrop-blur-xl"
+    >
+      <div class="flex items-center gap-2 md:gap-4 shrink-0 z-10">
+        <button
+          type="button"
+          onclick="toggleMobileMenu()"
+          class="md:hidden relative w-10 h-10 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+        >
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <a href="{% store_url business.store_slug %}" class="hidden md:block">
+          {% if business.business_image %}
+          <img
+            src="{{ business.business_image.url }}"
+            alt="{{ business.store_name }}"
+            class="h-10 md:h-12 w-auto max-w-[100px] md:max-w-[160px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert"
+          />
+          {% else %}
+          <div
+            class="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-base md:text-lg"
+          >
+            {{ business.store_name|slice:":1"|upper }}
+          </div>
+          {% endif %}
+        </a>
+      </div>
+      <div
+        class="md:hidden absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-auto max-w-[45vw]"
+      >
+        <a
+          href="{% store_url business.store_slug %}"
+          class="flex items-center justify-center"
+        >
+          {% if business.business_image %}
+          <img
+            src="{{ business.business_image.url }}"
+            alt="{{ business.store_name }}"
+            class="h-9 w-auto max-w-[130px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert"
+          />
+          {% else %}
+          <span
+            class="text-base font-display font-bold tracking-tight text-slate-900 dark:text-white line-clamp-1 truncate text-center"
+            >{{ business.store_name }}</span
+          >
+          {% endif %}
+        </a>
+      </div>
+      <div class="hidden md:flex items-center gap-10">
+        <a
+          href="{% store_url business.store_slug %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >Home</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >New Arrivals</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'best-sellers' %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >Best Sellers</a
+        >
+        <a
+          href="{% platform_url 'help_center' %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >Support</a
+        >
+      </div>
+      <div class="flex items-center gap-2 md:gap-4 shrink-0 z-10">
+        {% if business.store_theme == 'visitor' %}
+        <button
+          onclick="toggleVisitorTheme()"
+          title="Toggle Theme"
+          class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+        >
+          <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+          <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+        </button>
+        {% endif %}
+        <button
+          type="button"
+          onclick="openMobileSearch()"
+          class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+        >
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+        <button
+          onclick="toggleCart()"
+          class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+        >
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          <span
+            class="cart-badge absolute -top-1 -right-1 w-4 h-4 md:w-5 md:h-5 bg-primary rounded-full text-[10px] text-black font-bold flex items-center justify-center"
+            style="display: none"
+            >0</span
+          >
+        </button>
+      </div>
+    </nav>
+    {% endif %}
+
+    <!-- Mobile Menu Drawer -->
+    <div
+      id="mobile-menu-overlay"
+      onclick="toggleMobileMenu()"
+      class="fixed inset-0 bg-black/60 z-[60] hidden backdrop-blur-sm transition-opacity opacity-0"
+    ></div>
+    <div
+      id="mobile-menu-drawer"
+      class="fixed top-0 left-0 h-full w-[280px] bg-bg-card dark:bg-bg-dark border-r border-slate-200 dark:border-white/5 z-[70] transform -translate-x-full transition-transform duration-300 flex flex-col p-6 shadow-2xl"
+    >
+      <div class="flex items-center justify-between mb-8">
+        <a href="{% store_url business.store_slug %}">
+          {% if business.business_image %}
+          <img
+            src="{{ business.business_image.url }}"
+            alt="{{ business.store_name }}"
+            class="h-8 w-auto max-w-[120px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert"
+          />
+          {% else %}
+          <div
+            class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-sm"
+          >
+            {{ business.store_name|slice:":1"|upper }}
+          </div>
+          {% endif %}
+        </a>
+        <button
+          onclick="toggleMobileMenu()"
+          class="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl transition-colors"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex flex-col gap-4 overflow-y-auto">
+        <a
+          href="{% store_url business.store_slug %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Home</a
+        >
+
+        <!-- Mobile Categories Dropdown / Accordion -->
+        <div class="border-y border-slate-200 dark:border-white/10 py-3">
+          <button
+            type="button"
+            onclick="toggleMobileCategories()"
+            class="w-full flex items-center justify-between text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
+            <span class="flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-4 h-4 text-primary"></i>
+              <span>Categories</span>
+            </span>
+            <i
+              id="mobile-categories-chevron"
+              data-lucide="chevron-down"
+              class="w-4 h-4 transition-transform duration-200"
+            ></i>
+          </button>
+          <div
+            id="mobile-categories-list"
+            class="hidden flex-col gap-1 pt-3 pl-2"
+          >
+            <a
+              href="{% store_url business.store_slug %}?category=all"
+              onclick="toggleMobileMenu()"
+              class="flex items-center justify-between py-2 px-2.5 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+            >
+              <span>All Categories</span>
+              <span
+                class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold"
+                >{{ all_items|length }}</span
+              >
+            </a>
+            {% regroup all_items|dictsort:"item_category" by item_category as
+            mobile_nav_categories %} {% for cat in mobile_nav_categories %} {%
+            if cat.grouper %}
+            <a
+              href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}"
+              onclick="toggleMobileMenu()"
+              class="flex items-center justify-between py-2 px-2.5 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+            >
+              <span class="truncate">{{ cat.grouper|title }}</span>
+              <span
+                class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold"
+                >{{ cat.list|length }}</span
+              >
+            </a>
+            {% endif %} {% endfor %}
+          </div>
+        </div>
+
+        <a
+          href="{% store_url business.store_slug 'store_blog_list' %}"
+          onclick="toggleMobileMenu()"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Blog & News</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >New Arrivals</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'best-sellers' %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Best Sellers</a
+        >
+        <a
+          href="{% platform_url 'help_center' %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Support</a
+        >
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main
+      class="{% if layout == 'vanguard-atelier' %}pt-24 md:pt-28{% elif layout == 'luxe-horizon' %}pt-28 md:pt-32{% else %}pt-32{% endif %} pb-24 px-8 md:px-16 {% if page_slug == 'new-arrivals' or page_slug == 'best-sellers' %}max-w-7xl{% else %}max-w-4xl{% endif %} mx-auto min-h-[60vh]"
+    >
+      <div
+        class="{% if page_slug != 'new-arrivals' and page_slug != 'best-sellers' %}glass-card p-10 md:p-16 rounded-3xl relative overflow-hidden{% endif %}"
+      >
+        <h1
+          class="text-4xl md:text-5xl font-display font-extrabold text-white mb-8 relative z-10"
+        >
+          {{ title }}
+        </h1>
+        <div
+          class="prose prose-invert max-w-none text-slate-300 relative z-10 space-y-6"
+        >
+          {% if page_slug == 'privacy' %}
+          <p>
+            Welcome to our Privacy Policy page. Here you will find information
+            on how we collect, use, and protect your data.
+          </p>
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">
+            1. Data Collection
+          </h3>
+          <p>
+            We collect data to provide you with the best possible shopping
+            experience. This includes information you provide when making a
+            purchase or contacting support.
+          </p>
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">
+            2. Data Protection
+          </h3>
+          <p>
+            Your data is secured with industry-standard encryption protocols. We
+            do not sell your personal data to third parties.
+          </p>
+          {% elif page_slug == 'terms' %}
+          <p>
+            Welcome to our Terms of Service page. By using our store, you agree
+            to these terms.
+          </p>
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">
+            1. General Conditions
+          </h3>
+          <p>
+            We reserve the right to refuse service to anyone for any reason at
+            any time. You agree not to reproduce, duplicate, copy, sell, resell
+            or exploit any portion of the Service.
+          </p>
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">
+            2. Accuracy of Information
+          </h3>
+          <p>
+            We are not responsible if information made available on this site is
+            not accurate, complete or current. The material on this site is
+            provided for general information only.
+          </p>
+          {% elif page_slug == 'help' %}
+          <p>
+            Welcome to the Help Center. We are here to assist you with any
+            questions or concerns.
+          </p>
+          <p>
+            Please browse our FAQ or contact our support team if you need
+            further assistance with your orders, returns, or account settings.
+          </p>
+          {% elif page_slug == 'contact' %}
+          <p class="mb-8">Have a question? We'd love to hear from you.</p>
+          <form id="contact-form" class="space-y-6 max-w-xl">
+            {% csrf_token %}
+            <div class="space-y-2">
+              <label class="text-sm font-bold text-white">Your Email</label>
+              <input
+                type="email"
+                name="customer_email"
+                required
+                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-colors"
+              />
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-bold text-white"
+                >Your Phone (Optional)</label
+              >
+              <input
+                type="tel"
+                name="customer_phone"
+                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-colors"
+              />
+            </div>
+            <div class="space-y-2">
+              <label class="text-sm font-bold text-white">Message</label>
+              <textarea
+                name="message"
+                required
+                rows="5"
+                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-colors resize-none"
+              ></textarea>
+            </div>
+            <button
+              type="button"
+              onclick="submitContactForm()"
+              class="px-8 py-4 bg-primary text-bg-dark rounded-xl font-bold shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+            >
+              Send Message
+            </button>
+            <p id="contact-status" class="text-sm mt-4 hidden"></p>
+          </form>
+
+          <script>
+            function submitContactForm() {
+              const form = document.getElementById("contact-form");
+              const statusEl = document.getElementById("contact-status");
+              const formData = new FormData(form);
+
+              statusEl.className = "text-sm mt-4 text-slate-400 block";
+              statusEl.innerText = "Sending...";
+
+              fetch("{% url 'store_contact_submit' business.store_slug %}", {
+                method: "POST",
+                body: formData,
+                headers: {
+                  "X-CSRFToken": formData.get("csrfmiddlewaretoken"),
+                },
+              })
+                .then((res) => res.json())
+                .then((data) => {
+                  if (data.status) {
+                    statusEl.className =
+                      "text-sm mt-4 text-primary block font-bold";
+                    statusEl.innerText = data.message;
+                    form.reset();
+                  } else {
+                    statusEl.className =
+                      "text-sm mt-4 text-red-400 block font-bold";
+                    statusEl.innerText = data.message || "An error occurred.";
+                  }
+                })
+                .catch((err) => {
+                  statusEl.className =
+                    "text-sm mt-4 text-red-400 block font-bold";
+                  statusEl.innerText = "Network error. Please try again later.";
+                });
+            }
+          </script>
+          {% elif page_slug == 'returns' %} {% if
+          business.store_shipping_policy_type == 'custom' and
+          business.store_custom_shipping_policy %} {{
+          business.store_custom_shipping_policy|safe }} {% else %}
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">1. Returns</h3>
+          <p>
+            We accept returns within 7 days of delivery. To be eligible for a
+            return, items must be in their original, unused condition with all
+            tags and packaging intact. Certain items such as perishables,
+            personalized goods, and intimate apparel are non-returnable. Please
+            contact our support team to initiate a return. Customers are
+            responsible for return shipping costs unless the item arrived
+            damaged or incorrect.
+          </p>
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">2. Refunds</h3>
+          <p>
+            Once your returned item is received and inspected, we will notify
+            you of the approval or rejection of your refund. Approved refunds
+            will be processed back to your original payment method within 5-10
+            business days. Original delivery fees are non-refundable.
+          </p>
+          <h3 class="text-xl font-bold text-white mt-8 mb-4">
+            3. Damaged or Defective Items
+          </h3>
+          <p>
+            If your item arrives damaged or defective, please contact us within
+            48 hours of delivery with photographic evidence. We will arrange a
+            replacement or full refund at no additional cost to you.
+          </p>
+          {% endif %} {% elif page_slug == 'new-arrivals' or page_slug ==
+          'best-sellers' %}
+          <div
+            class="{% if layout == 'list' %}space-y-6 flex flex-col{% else %}grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 md:gap-10{% endif %}"
+          >
+            {% for item in items %} {% include
+            "views/components/store_item_card.html" with item=item layout=layout
+            business=business %} {% empty %}
+            <div class="col-span-full py-20 text-center text-slate-500">
+              No items found.
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Pagination -->
+          {% if paginator.num_pages > 1 %}
+          <div
+            id="pagination-container"
+            class="mt-16 flex flex-col items-center gap-6"
+          >
+            <div class="flex items-center justify-center flex-wrap gap-2">
+              {% if page_obj.has_previous %}
+              <a
+                href="?page={{ page_obj.previous_page_number }}"
+                class="w-11 h-11 shrink-0 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+              >
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </a>
+              {% else %}
+              <span
+                class="w-11 h-11 shrink-0 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-slate-700 cursor-not-allowed"
+              >
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </span>
+              {% endif %} {% for num in paginator.page_range %} {% if
+              page_obj.number == num %}
+              <span
+                class="w-11 h-11 rounded-xl bg-primary text-bg-dark flex items-center justify-center text-sm font-bold shadow-lg shadow-primary/20"
+                >{{ num }}</span
+              >
+              {% elif num > page_obj.number|add:"-3" and num <
+              page_obj.number|add:"3" %}
+              <a
+                href="?page={{ num }}"
+                class="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20 text-sm font-medium transition-all duration-300"
+                >{{ num }}</a
+              >
+              {% elif num == page_obj.number|add:"-3" or num ==
+              page_obj.number|add:"3" %}
+              <span
+                class="w-8 h-11 flex items-center justify-center text-slate-600 text-sm"
+                >…</span
+              >
+              {% endif %} {% endfor %} {% if page_obj.has_next %}
+              <a
+                href="?page={{ page_obj.next_page_number }}"
+                class="w-11 h-11 shrink-0 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+              >
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </a>
+              {% else %}
+              <span
+                class="w-11 h-11 shrink-0 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-slate-700 cursor-not-allowed"
+              >
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </span>
+              {% endif %}
+            </div>
+            <p class="text-xs text-slate-500 font-medium">
+              Showing page
+              <span class="text-slate-300">{{ page_obj.number }}</span> of
+              <span class="text-slate-300">{{ paginator.num_pages }}</span>
+              <span class="mx-2 text-slate-700">·</span>
+              <span class="text-slate-300">{{ paginator.count }}</span> products
+            </p>
+          </div>
+          {% endif %} {% else %}
+          <p>This page is currently being updated. Please check back later.</p>
+          {% endif %}
+        </div>
+
+        <!-- Decorative accents -->
+        {% if page_slug != 'new-arrivals' and page_slug != 'best-sellers' %}
+        <div
+          class="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 pointer-events-none"
+        ></div>
+        {% endif %}
+      </div>
+    </main>
+
+    <!-- Mobile Search Modal -->
+    <div
+      id="mobile-search-modal"
+      class="fixed inset-0 z-[100] flex flex-col items-center pt-24 px-4 bg-bg-dark/90 backdrop-blur-3xl hidden opacity-0 transition-all duration-300"
+    >
+      <div
+        class="w-full max-w-lg transform scale-95 opacity-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+        id="mobile-search-container"
+      >
+        <!-- Search Input -->
+        <div class="relative w-full mb-6">
+          <i
+            data-lucide="search"
+            class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"
+          ></i>
+          <input
+            type="text"
+            id="mobile-search-input"
+            placeholder="Search for products..."
+            class="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-12 text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-2xl text-lg font-medium"
+          />
+          <button
+            type="button"
+            onclick="closeMobileSearch()"
+            class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-2 bg-white/5 rounded-full transition-colors"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Suggestions Area -->
+        <div
+          id="mobile-search-suggestions"
+          class="flex flex-col gap-3 max-h-[60vh] overflow-y-auto hide-scrollbar pb-8"
+        >
+          <!-- Suggestions injected here -->
+        </div>
+      </div>
+    </div>
+
+    {% include "views/partials/store_variant_modal.html" %}
+
+    <!-- Footer -->
+    {% include "views/partials/store_footer.html" %}
+
+    <script>
+      function toggleMobileMenu() {
+          const overlay = document.getElementById('mobile-menu-overlay');
+          const drawer = document.getElementById('mobile-menu-drawer');
+            if (overlay.classList.contains('hidden')) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+                drawer.classList.remove('-translate-x-full');
+            } else {
+                overlay.classList.add('opacity-0');
+                drawer.classList.add('-translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+      }
+      lucide.createIcons();
+
+      // Mobile Search Logic
+      function openMobileSearch() {
+          const modal = document.getElementById('mobile-search-modal');
+          const container = document.getElementById('mobile-search-container');
+          const input = document.getElementById('mobile-search-input');
+
+          modal.classList.remove('hidden');
+          void modal.offsetWidth; // Force reflow
+
+          modal.classList.remove('opacity-0');
+          container.classList.remove('scale-95', 'opacity-0');
+          container.classList.add('scale-100', 'opacity-100');
+
+          setTimeout(() => {
+              input.focus();
+          }, 100);
+          document.body.style.overflow = 'hidden';
+      }
+
+      function closeMobileSearch() {
+          const modal = document.getElementById('mobile-search-modal');
+          const container = document.getElementById('mobile-search-container');
+
+          modal.classList.add('opacity-0');
+          container.classList.remove('scale-100', 'opacity-100');
+          container.classList.add('scale-95', 'opacity-0');
+
+          setTimeout(() => {
+              modal.classList.add('hidden');
+          }, 300);
+          document.body.style.overflow = '';
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+          const mobileInput = document.getElementById('mobile-search-input');
+          const suggestionsContainer = document.getElementById('mobile-search-suggestions');
+          const mainCards = Array.from(document.querySelectorAll('.product-card'));
+
+          const productsData = mainCards.map(card => {
+              const aTag = card.querySelector('a');
+              const imgTag = card.querySelector('img');
+              const nameTag = card.querySelector('h3');
+              const priceDiv = card.querySelector('.always-white');
+              return {
+                  name: nameTag ? nameTag.innerText.trim() : '',
+                  price: priceDiv ? priceDiv.innerText.trim() : '',
+                  img: imgTag ? imgTag.src : '',
+                  url: aTag ? aTag.href : '#',
+                  element: card
+              };
+          }).filter(p => p.name !== '');
+
+          if (mobileInput && suggestionsContainer) {
+              mobileInput.addEventListener('input', (e) => {
+                  const q = e.target.value.toLowerCase().trim();
+                  if (!q) {
+                      suggestionsContainer.innerHTML = '';
+                      return;
+                  }
+                  const matches = productsData.filter(p => p.name.toLowerCase().includes(q));
+                  if (matches.length === 0) {
+                      suggestionsContainer.innerHTML = `
+                          <div class="text-center py-8 text-slate-400">
+                              <i data-lucide="search-x" class="w-8 h-8 mx-auto mb-3 opacity-50"></i>
+                              <p>No products found for "${e.target.value}"</p>
+                          </div>
+                      `;
+                  } else {
+                      suggestionsContainer.innerHTML = matches.map(m => `
+                          <a href="${m.url}" class="flex items-center gap-4 p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
+                              <div class="w-12 h-12 rounded-lg bg-slate-200 dark:bg-bg-card overflow-hidden shrink-0">
+                                  <img src="${m.img}" class="w-full h-full object-cover">
+                              </div>
+                              <div>
+                                  <h4 class="text-slate-900 dark:text-white font-bold text-sm">${m.name}</h4>
+                                  <p class="text-primary text-sm">${m.price}</p>
+                              </div>
+                          </a>
+                      `).join('');
+                  }
+                  if (window.lucide) lucide.createIcons();
+              });
+          }
+      });
+
+      // Cart Logic
+      document.addEventListener('DOMContentLoaded', () => {
+          renderCart();
+      });
+
+      const storeSlug = '{{ business.store_slug|escapejs }}';
+      const cartKey = `flezpay_cart_${storeSlug}`;
+
+      function getCart() {
+          try {
+              return JSON.parse(localStorage.getItem(cartKey)) || [];
+          } catch {
+              return [];
+          }
+      }
+
+      function saveCart(cart) {
+          localStorage.setItem(cartKey, JSON.stringify(cart));
+          renderCart();
+      }
+
+      function toggleCart() {
+          const drawer = document.getElementById('cart-drawer');
+          const overlay = document.getElementById('cart-overlay');
+
+          if (drawer.classList.contains('translate-x-full')) {
+              // Open cart
+              drawer.classList.remove('translate-x-full');
+              overlay.classList.remove('hidden');
+              setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+              document.body.style.overflow = 'hidden';
+          } else {
+              // Close cart
+              drawer.classList.add('translate-x-full');
+              overlay.classList.add('opacity-0');
+              setTimeout(() => overlay.classList.add('hidden'), 300);
+              document.body.style.overflow = '';
+          }
+      }
+
+      function addToCart(id, name, price, image, qty = 1, stockLimit = null, weight = 0, variants = null, hex = null, size = null) {
+          if (window.STORE_IS_OPEN === false) {
+              Swal.fire({
+                  title: 'Store Closed',
+                  text: 'We are currently closed. Please check our operating hours and try again later.',
+                  icon: 'info',
+                  background: '#0f0f0f',
+                  color: '#fff',
+                  confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+              });
+              return;
+          }
+          if (Array.isArray(variants) && variants.length > 0) {
+              window.pendingCartItem = { id, name, price, image, qty, stockLimit, weight, variants };
+              if (typeof openVariantModal === 'function') openVariantModal();
+              return;
+          }
+          executeAddToCart(id, name, price, image, qty, stockLimit, weight, null, null, size);
+      }
+
+      function executeAddToCart(id, name, price, image, qty = 1, stockLimit = null, weight = 0, color = null, colorHex = null, size = null) {
+          if (window.STORE_IS_OPEN === false) {
+              Swal.fire({
+                  title: 'Store Closed',
+                  text: 'We are currently closed. Please check our operating hours and try again later.',
+                  icon: 'info',
+                  background: '#0f0f0f',
+                  color: '#fff',
+                  confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+              });
+              return;
+          }
+          let cartId = id;
+          let cartName = name;
+          if (color && size) {
+              cartId = `${id}_${color}_${size}`;
+              cartName = `${name} (${color} - ${size})`;
+          } else if (color) {
+              cartId = `${id}_${color}`;
+              cartName = `${name} (${color})`;
+          } else if (size) {
+              cartId = `${id}_${size}`;
+              cartName = `${name} (${size})`;
+          }
+
+          const itemMax = parseInt(stockLimit, 10);
+          if (isNaN(itemMax)) stockLimit = null;
+
+          // Out of stock check
+          if (itemMax <= 0 || qty <= 0) {
+              Swal.fire({
+                  title: 'Out of Stock',
+                  text: `${name} is currently out of stock.`,
+                  icon: 'error',
+                  toast: true,
+                  position: 'bottom-end',
+                  showConfirmButton: false,
+                  timer: 3000,
+                  background: '#0f0f0f',
+                  color: '#fff'
+              });
+              return;
+          }
+
+          const cart = getCart();
+          const existingItem = cart.find(item => item.id === cartId);
+
+          // Check max stock constraint in cart
+          const currentCartQty = existingItem ? existingItem.quantity : 0;
+          if (itemMax && currentCartQty + qty > itemMax) {
+              Swal.fire({
+                  title: 'Stock Limit',
+                  text: `You can't add more than ${itemMax} units of this item to your bag.`,
+                  icon: 'warning',
+                  toast: true,
+                  position: 'bottom-end',
+                  showConfirmButton: false,
+                  timer: 3000,
+                  background: '#0f0f0f',
+                  color: '#fff'
+              });
+              return;
+          }
+
+          if (existingItem) {
+              existingItem.quantity += qty;
+              existingItem.maxQuantity = itemMax;
+          } else {
+              cart.push({ id: cartId, original_id: id, color: color, color_name: color, color_hex: colorHex, name: cartName, price: parseFloat(price), image, quantity: qty, size: size, maxQuantity: itemMax, weight: parseFloat(weight) || 0 });
+          }
+          saveCart(cart);
+
+          // Show Toast
+          Swal.fire({
+              title: 'Added to Bag!',
+              text: `${qty}x ${cartName} was added to your bag.`,
+              icon: 'success',
+              toast: true,
+              position: 'bottom-end',
+              showConfirmButton: false,
+              timer: 3000,
+              background: '#0f0f0f',
+              color: '#fff'
+          });
+      }
+
+      function removeFromCart(id) {
+          let cart = getCart();
+          cart = cart.filter(item => item.id !== id);
+          saveCart(cart);
+      }
+
+      function updateQuantity(id, change) {
+          const cart = getCart();
+          const item = cart.find(item => item.id === id);
+          if (item) {
+              const newQty = item.quantity + change;
+              if (change > 0 && item.maxQuantity && newQty > item.maxQuantity) {
+                  Swal.fire({
+                      title: 'Stock Limit',
+                      text: `You can't add more than ${item.maxQuantity} units of this item.`,
+                      icon: 'warning',
+                      toast: true,
+                      position: 'bottom-end',
+                      showConfirmButton: false,
+                      timer: 3000,
+                      background: '#0f0f0f',
+                      color: '#fff'
+                  });
+                  return;
+              }
+
+              item.quantity = newQty;
+              if (item.quantity <= 0) {
+                  removeFromCart(id);
+              } else {
+                  saveCart(cart);
+              }
+          }
+      }
+
+      function renderCart() {
+          const cart = getCart();
+          const cartItemsContainer = document.getElementById('cart-items');
+          const cartTotalEl = document.getElementById('cart-total');
+          const cartBadges = document.querySelectorAll('.cart-badge');
+
+          if (!cartItemsContainer) return;
+
+          let total = 0;
+          let totalItems = 0;
+          cartItemsContainer.innerHTML = '';
+
+          if (cart.length === 0) {
+              cartItemsContainer.innerHTML = `
+                  <div class="h-full flex flex-col items-center justify-center text-slate-500 pb-20">
+                      <i data-lucide="shopping-bag" class="w-16 h-16 mb-4 opacity-50"></i>
+                      <p>Your bag is empty.</p>
+                  </div>
+              `;
+          } else {
+              const promoActive = {% if promo_active %}true{% else %}false{% endif %};
+              const promoPercentage = {% if promo_active %}{{ promo_percentage }}{% else %}0{% endif %};
+
+              cart.forEach(item => {
+                  let activePrice = item.price;
+                  let isDiscounted = false;
+
+                  if (promoActive && promoPercentage > 0) {
+                      activePrice = item.price * (1 - promoPercentage / 100);
+                      isDiscounted = true;
+                  }
+
+                  total += activePrice * item.quantity;
+                  totalItems += item.quantity;
+
+                  const itemEl = document.createElement('div');
+                  itemEl.className = "flex gap-4 p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 relative group shadow-sm dark:shadow-none";
+                  itemEl.innerHTML = `
+                      <div class="w-20 h-20 bg-slate-100 dark:bg-bg-dark rounded-xl overflow-hidden shrink-0">
+                          ${item.image ? `<img src="${item.image}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="image" class="w-6 h-6 text-slate-400 dark:text-slate-700"></i></div>`}
+                      </div>
+                      <div class="flex-1 flex flex-col justify-between">
+                          <div>
+                              <h4 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">${item.name}</h4>
+                              ${isDiscounted
+                                  ? `<div class="text-xs text-slate-500 dark:text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${item.price.toFixed(2)}</div><div class="text-primary font-bold text-sm">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${activePrice.toFixed(2)}</div>`
+                                  : `<div class="text-primary font-bold text-sm">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${item.price.toFixed(2)}</div>`
+                              }
+                          </div>
+                          <div class="flex items-center gap-3">
+                              <button onclick="updateQuantity('${item.id}', -1)" class="w-6 h-6 rounded-md bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                              <span class="text-sm font-bold text-slate-900 dark:text-white w-4 text-center">${item.quantity}</span>
+                              <button onclick="updateQuantity('${item.id}', 1)" class="w-6 h-6 rounded-md bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                          </div>
+                      </div>
+                      <button onclick="removeFromCart('${item.id}')" class="absolute top-2 right-2 p-2 text-slate-400 hover:text-red-500 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                  `;
+                  cartItemsContainer.appendChild(itemEl);
+              });
+          }
+
+          if (cartTotalEl) cartTotalEl.innerText = `{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${total.toFixed(2)}`;
+          if (cartBadges) {
+              cartBadges.forEach(badge => {
+                  badge.innerText = totalItems;
+                  badge.style.display = totalItems > 0 ? 'flex' : 'none';
+              });
+          }
+      }
+
+      function checkoutCart() {
+          const cart = getCart();
+          if (cart.length === 0) {
+              Swal.fire({
+                  title: 'Bag is Empty',
+                  text: 'Please add items to your bag before checking out.',
+                  icon: 'info',
+                  toast: true,
+                  position: 'bottom-end',
+                  showConfirmButton: false,
+                  timer: 3000,
+                  background: '#0f0f0f',
+                  color: '#fff'
+              });
+              return;
+          }
+          window.location.href = "{% store_url business.store_slug 'store_checkout' %}";
+      }
+
+      function toggleMobileCategories() {
+          const list = document.getElementById('mobile-categories-list');
+          const chevron = document.getElementById('mobile-categories-chevron');
+          if (list) {
+              const isHidden = list.classList.contains('hidden');
+              if (isHidden) {
+                  list.classList.remove('hidden');
+                  list.classList.add('flex');
+                  if (chevron) chevron.style.transform = 'rotate(180deg)';
+              } else {
+                  list.classList.add('hidden');
+                  list.classList.remove('flex');
+                  if (chevron) chevron.style.transform = 'rotate(0deg)';
+              }
+          }
+      }
+
+      function toggleVisitorTheme() {
+          var html = document.documentElement;
+          var slug = '{{ business.store_slug|escapejs }}';
+          if (html.classList.contains('dark')) {
+              html.classList.remove('dark');
+              html.classList.add('light');
+              localStorage.setItem('visitor_theme_' + slug, 'light');
+          } else {
+              html.classList.remove('light');
+              html.classList.add('dark');
+              localStorage.setItem('visitor_theme_' + slug, 'dark');
+          }
+      }
+
+      // Prevent stale bfcache when navigating back from checkout
+      window.addEventListener('pageshow', function(event) {
+          if (event.persisted) {
+              window.location.reload();
+          }
+      });
+    </script>
+    {% include "views/partials/store_chat_widgets.html" %}
+  </body>
+</html>

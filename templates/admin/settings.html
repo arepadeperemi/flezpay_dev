@@ -1,0 +1,2636 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Settings - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      .custom-select-wrapper {
+        position: relative;
+        display: inline-block;
+      }
+
+      .custom-select {
+        padding-right: 2.5rem;
+        transition: all 0.2s;
+      }
+
+      .custom-select:hover {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+      }
+
+      .custom-select-arrow {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        transition: transform 0.2s;
+      }
+
+      .custom-select:focus + .custom-select-arrow,
+      .custom-select-wrapper:hover .custom-select-arrow {
+        transform: translateY(-50%) rotate(180deg);
+      }
+
+      .custom-select option {
+        padding: 0.5rem;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header with Notifications Toggle -->
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2" data-translate>
+            Settings
+          </h1>
+          <p class="text-gray-600" data-translate>
+            Manage crypto assets and admin users
+          </p>
+        </div>
+        <button
+          onclick="toggleNotifications()"
+          class="relative p-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <svg
+            class="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            ></path>
+          </svg>
+          <span
+            id="notificationBadge"
+            class="hidden absolute top-1 right-1 w-3 h-3 bg-red-500 rounded-full"
+          ></span>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <div class="border-b border-gray-200">
+          <nav class="flex -mb-px">
+            <button
+              onclick="switchTab('general')"
+              id="tab-general"
+              class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600"
+            >
+              <span data-translate>General</span>
+            </button>
+            <button
+              onclick="switchTab('crypto')"
+              id="tab-crypto"
+              class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              <span data-translate>Crypto Assets</span>
+            </button>
+            <button
+              onclick="switchTab('admins')"
+              id="tab-admins"
+              class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              <span data-translate>Admin Users</span>
+            </button>
+            <button
+              onclick="switchTab('sweep-wallets')"
+              id="tab-sweep-wallets"
+              class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              <span data-translate>Sweep Wallets</span>
+            </button>
+            <button
+              onclick="switchTab('plans')"
+              id="tab-plans"
+              class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              <span data-translate>Subscription Plans</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="p-6">
+          <!-- General Tab -->
+          <div id="tab-content-general" class="tab-content">
+            <h2 class="text-xl font-semibold text-gray-900 mb-6" data-translate>
+              General Settings
+            </h2>
+
+            <div class="space-y-6">
+              <!-- Language Settings -->
+              <div class="bg-gray-50 rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900" data-translate>
+                      Language
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1" data-translate>
+                      Select your preferred language for the admin panel
+                    </p>
+                  </div>
+                  <div class="relative ml-4">
+                    <div class="custom-select-wrapper">
+                      <select
+                        id="languageSelect"
+                        onchange="updateAdminSettings()"
+                        class="custom-select appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm font-medium text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none cursor-pointer min-w-[180px]"
+                      >
+                        <option value="en">🇬🇧 English</option>
+                        <option value="fr">🇫🇷 Français</option>
+                        <option value="es">🇪🇸 Español</option>
+                        <option value="de">🇩🇪 Deutsch</option>
+                        <option value="it">🇮🇹 Italiano</option>
+                        <option value="pt">🇵🇹 Português</option>
+                      </select>
+                      <div class="custom-select-arrow">
+                        <svg
+                          class="w-5 h-5 text-gray-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M19 9l-7 7-7-7"
+                          ></path>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Email Notifications -->
+              <div class="bg-gray-50 rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900" data-translate>
+                      Email Notifications
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1" data-translate>
+                      Receive email notifications for important events
+                    </p>
+                  </div>
+                  <label
+                    class="relative inline-flex items-center cursor-pointer ml-4"
+                  >
+                    <input
+                      type="checkbox"
+                      id="emailNotificationsToggle"
+                      onchange="updateAdminSettings()"
+                      class="sr-only peer"
+                    />
+                    <div
+                      class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"
+                    ></div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Currency Settings -->
+              <div class="bg-gray-50 rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900" data-translate>
+                      Currency
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1" data-translate>
+                      Default currency for displaying amounts across the admin
+                      panel
+                    </p>
+                  </div>
+                  <div class="relative ml-4">
+                    <div class="custom-select-wrapper">
+                      <select
+                        id="currencySelect"
+                        onchange="updateAdminSettings()"
+                        class="custom-select appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-10 text-sm font-medium text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none cursor-pointer min-w-[180px]"
+                      >
+                        <option value="NGN">₦ NGN - Nigerian Naira</option>
+                        <option value="USD">$ USD - US Dollar</option>
+                        <option value="EUR">€ EUR - Euro</option>
+                      </select>
+                      <div class="custom-select-arrow">
+                        <svg
+                          class="w-5 h-5 text-gray-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M19 9l-7 7-7-7"
+                          ></path>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Crypto Sweep Fee -->
+              <div class="bg-gray-50 rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900" data-translate>
+                      Crypto Sweep Fee (USD)
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1" data-translate>
+                      Fixed fee deducted from crypto deposits when sweeping to
+                      central wallet
+                    </p>
+                  </div>
+                  <div class="ml-4">
+                    <input
+                      type="text"
+                      id="cryptoSweepFeeInput"
+                      onchange="updateAdminSettings()"
+                      class="w-32 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                      placeholder="1.00"
+                    />
+                    <span class="ml-2 text-sm text-gray-500">USD</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Delivery Markup -->
+              <div class="bg-gray-50 rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1">
+                    <p class="text-sm font-medium text-gray-900" data-translate>
+                      System Delivery Markup (NGN)
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1" data-translate>
+                      Fixed markup added to system managed delivery fees
+                    </p>
+                  </div>
+                  <div class="ml-4">
+                    <input
+                      type="number"
+                      id="systemDeliveryMarkupInput"
+                      onchange="updateAdminSettings()"
+                      class="w-32 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                      placeholder="200"
+                      min="0"
+                    />
+                    <span class="ml-2 text-sm text-gray-500">NGN</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Crypto Assets Tab -->
+          <div id="tab-content-crypto" class="tab-content hidden">
+            <!-- Add Crypto Asset Form -->
+            <div class="bg-gray-50 rounded-xl p-6 mb-6">
+              <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                Add New Crypto Asset
+              </h2>
+              <form
+                id="addAssetForm"
+                class="grid grid-cols-1 md:grid-cols-3 gap-4"
+              >
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2"
+                    >Asset ID</label
+                  >
+                  <input
+                    type="text"
+                    id="assetId"
+                    name="asset_id"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    placeholder="e.g., BTC, ETH, XLM"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2"
+                    >Asset Name</label
+                  >
+                  <input
+                    type="text"
+                    id="assetName"
+                    name="name"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    placeholder="e.g., Bitcoin, Ethereum"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2"
+                    >Icon (Optional)</label
+                  >
+                  <input
+                    type="file"
+                    id="assetIcon"
+                    name="icon"
+                    accept="image/*"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  />
+                </div>
+                <div class="md:col-span-3">
+                  <button
+                    type="submit"
+                    class="px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+                  >
+                    Add Asset
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Crypto Assets List -->
+            <div>
+              <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                Crypto Assets
+              </h2>
+              <div id="assetsList" class="divide-y divide-gray-200">
+                <div class="p-6 text-center text-gray-500">
+                  Loading assets...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Users Tab -->
+          <div id="tab-content-admins" class="tab-content hidden">
+            <!-- Change Password Section -->
+            <div class="bg-gray-50 rounded-xl p-6 mb-6">
+              <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                Change My Password
+              </h2>
+              <form
+                id="changePasswordForm"
+                class="grid grid-cols-1 md:grid-cols-3 gap-4"
+              >
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2"
+                    >Current Password</label
+                  >
+                  <input
+                    type="password"
+                    id="currentPassword"
+                    name="current_password"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    placeholder="Enter current password"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2"
+                    >New Password</label
+                  >
+                  <input
+                    type="password"
+                    id="newPassword"
+                    name="new_password"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                    placeholder="Enter new password"
+                  />
+                </div>
+                <div class="flex items-end">
+                  <button
+                    type="submit"
+                    class="px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+                  >
+                    Update Password
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Add Admin User Button -->
+            <div class="mb-6">
+              <button
+                onclick="showAddAdminModal()"
+                class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors shadow-lg hover:shadow-xl"
+              >
+                <svg
+                  class="w-5 h-5 inline mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  ></path>
+                </svg>
+                Add New Admin User
+              </button>
+            </div>
+
+            <!-- Admin Users List -->
+            <div>
+              <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                Admin Users
+              </h2>
+              <div id="adminsList" class="divide-y divide-gray-200">
+                <div class="p-6 text-center text-gray-500">
+                  Loading admins...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sweep Wallets Tab -->
+          <div id="tab-content-sweep-wallets" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-xl font-semibold text-gray-900" data-translate>
+                Sweep Wallet Configuration
+              </h2>
+              <button
+                onclick="showAddSweepWalletModal()"
+                class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors shadow-lg hover:shadow-xl"
+              >
+                <svg
+                  class="w-5 h-5 inline mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  ></path>
+                </svg>
+                Add New Sweep Wallet
+              </button>
+            </div>
+
+            <!-- Sweep Wallets List -->
+            <div>
+              <p class="text-sm text-gray-500 mb-4">
+                Configured sweep wallets for crypto fund transfers
+              </p>
+              <div id="sweepWalletsList" class="divide-y divide-gray-200">
+                <div class="p-6 text-center text-gray-500">
+                  Loading sweep wallets...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subscription Plans Tab -->
+          <div id="tab-content-plans" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-6">
+              <h2 class="text-xl font-semibold text-gray-900" data-translate>
+                Subscription Plans
+              </h2>
+              <button
+                onclick="showAddPlanModal()"
+                class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors shadow-lg hover:shadow-xl"
+              >
+                <svg
+                  class="w-5 h-5 inline mr-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  ></path>
+                </svg>
+                Add New Plan
+              </button>
+            </div>
+
+            <!-- Plans List -->
+            <div
+              id="plansList"
+              class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            >
+              <div class="col-span-full p-6 text-center text-gray-500">
+                Loading plans...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Admin Modal -->
+    <div
+      id="addAdminModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onclick="if (event.target === this) closeAddAdminModal();"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold text-gray-900">
+              Add New Admin User
+            </h2>
+            <button
+              onclick="closeAddAdminModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <form id="addAdminForm" class="p-6">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="adminEmail"
+                name="email"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="admin@example.com"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >User ID (Optional)</label
+              >
+              <input
+                type="text"
+                id="adminUserId"
+                name="user_id"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="Auto-generated if empty"
+              />
+              <p class="text-xs text-gray-500 mt-1">
+                Leave empty to auto-generate
+              </p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Password</label
+              >
+              <input
+                type="password"
+                id="adminPassword"
+                name="password"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="Enter password"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Permissions</label
+              >
+              <div class="space-y-2 bg-gray-50 p-4 rounded-lg">
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="permission_users"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">Manage Users</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="permission_transactions"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">Manage Transactions</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="permission_verifications"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700"
+                    >Manage Verifications</span
+                  >
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="permission_crypto"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700"
+                    >Manage Crypto Assets</span
+                  >
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="permission_analytics"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">View Analytics</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    name="permission_settings"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">Manage Settings</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end space-x-3">
+            <button
+              type="button"
+              onclick="closeAddAdminModal()"
+              class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+            >
+              Add Admin
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Admin Modal -->
+    <div
+      id="editAdminModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onclick="if (event.target === this) closeEditAdminModal();"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold text-gray-900">Edit Admin User</h2>
+            <button
+              onclick="closeEditAdminModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <form id="editAdminForm" class="p-6">
+          <input type="hidden" id="editAdminId" name="admin_id" />
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="editAdminEmail"
+                name="email"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="admin@example.com"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Status</label
+              >
+              <select
+                id="editAdminStatus"
+                name="is_active"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+              >
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Permissions</label
+              >
+              <div class="space-y-2 bg-gray-50 p-4 rounded-lg">
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="edit-permission_users"
+                    name="permission_users"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">Manage Users</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="edit-permission_transactions"
+                    name="permission_transactions"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">Manage Transactions</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="edit-permission_verifications"
+                    name="permission_verifications"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700"
+                    >Manage Verifications</span
+                  >
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="edit-permission_crypto"
+                    name="permission_crypto"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700"
+                    >Manage Crypto Assets</span
+                  >
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="edit-permission_analytics"
+                    name="permission_analytics"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">View Analytics</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="edit-permission_settings"
+                    name="permission_settings"
+                    value="true"
+                    class="mr-2 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span class="text-sm text-gray-700">Manage Settings</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end space-x-3">
+            <button
+              type="button"
+              onclick="closeEditAdminModal()"
+              class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+            >
+              Update Admin
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Sweep Wallet Modal -->
+    <div
+      id="editSweepWalletModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onclick="if (event.target === this) closeEditSweepWalletModal();"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold text-gray-900">
+              Edit Sweep Wallet
+            </h2>
+            <button
+              onclick="closeEditSweepWalletModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <form id="editSweepWalletForm" class="p-6">
+          <input type="hidden" id="editSweepWalletId" name="sweep_wallet_id" />
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Asset</label
+                >
+                <input
+                  type="text"
+                  id="editSweepAsset"
+                  name="asset"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  placeholder="e.g., USDC, XLM"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Asset Chain</label
+                >
+                <input
+                  type="text"
+                  id="editSweepAssetChain"
+                  name="asset_chain"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  placeholder="e.g., USDC, XLM"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Public Key / Address</label
+              >
+              <input
+                type="text"
+                id="editSweepPublicKey"
+                name="public_key"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none font-mono text-sm"
+                placeholder="Target wallet public key or address"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Description (Optional)</label
+              >
+              <input
+                type="text"
+                id="editSweepDescription"
+                name="description"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="Optional description for this sweep wallet"
+              />
+            </div>
+            <div class="flex items-center">
+              <label class="flex items-center">
+                <input
+                  type="checkbox"
+                  id="editSweepIsActive"
+                  name="is_active"
+                  class="mr-2 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                />
+                <span class="text-sm text-gray-700">Active</span>
+              </label>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end space-x-3">
+            <button
+              type="button"
+              onclick="closeEditSweepWalletModal()"
+              class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+            >
+              Update Sweep Wallet
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add Sweep Wallet Modal -->
+    <div
+      id="addSweepWalletModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onclick="if (event.target === this) closeAddSweepWalletModal();"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold text-gray-900">
+              Add New Sweep Wallet
+            </h2>
+            <button
+              onclick="closeAddSweepWalletModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <form id="addSweepWalletForm" class="p-6">
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Asset</label
+                >
+                <input
+                  type="text"
+                  id="sweepAsset"
+                  name="asset"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  placeholder="e.g., USDC, XLM"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Asset Chain</label
+                >
+                <input
+                  type="text"
+                  id="sweepAssetChain"
+                  name="asset_chain"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  placeholder="e.g., USDC, XLM"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Public Key / Address</label
+              >
+              <input
+                type="text"
+                id="sweepPublicKey"
+                name="public_key"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none font-mono text-sm"
+                placeholder="Target wallet public key or address"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Description (Optional)</label
+              >
+              <input
+                type="text"
+                id="sweepDescription"
+                name="description"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="Optional description for this sweep wallet"
+              />
+            </div>
+            <div class="flex items-center">
+              <label class="flex items-center">
+                <input
+                  type="checkbox"
+                  id="sweepIsActive"
+                  name="is_active"
+                  checked
+                  class="mr-2 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                />
+                <span class="text-sm text-gray-700">Active</span>
+              </label>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end space-x-3">
+            <button
+              type="button"
+              onclick="closeAddSweepWalletModal()"
+              class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+            >
+              Add Sweep Wallet
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add Network Modal -->
+    <div
+      id="addNetworkModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onclick="if (event.target === this) closeAddNetworkModal();"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-semibold text-gray-900">Add New Network</h2>
+            <button
+              onclick="closeAddNetworkModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <form id="addNetworkForm" class="p-6">
+          <input type="hidden" id="networkAssetId" name="asset_id" />
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Chain ID <span class="text-red-500">*</span></label
+              >
+              <input
+                type="text"
+                id="networkChainId"
+                name="chain_id"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="e.g., BTC, ETH, XLM"
+              />
+              <p class="text-xs text-gray-500 mt-1">
+                Unique identifier for the network
+              </p>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Network Name <span class="text-red-500">*</span></label
+              >
+              <input
+                type="text"
+                id="networkName"
+                name="name"
+                required
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="e.g., Bitcoin, Ethereum, Stellar"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Description</label
+              >
+              <textarea
+                id="networkDescription"
+                name="description"
+                rows="3"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                placeholder="Optional description of the network"
+              ></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2"
+                >Network Icon</label
+              >
+              <input
+                type="file"
+                id="networkIcon"
+                name="icon"
+                accept="image/*"
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+              />
+              <p class="text-xs text-gray-500 mt-1">
+                Optional: Upload an icon for this network
+              </p>
+              <div id="networkIconPreview" class="mt-2 hidden">
+                <img
+                  id="networkIconPreviewImg"
+                  src=""
+                  alt="Preview"
+                  class="w-16 h-16 rounded-lg object-cover border border-gray-200"
+                />
+              </div>
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end space-x-3">
+            <button
+              type="button"
+              onclick="closeAddNetworkModal()"
+              class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
+            >
+              Add Network
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Add/Edit Subscription Plan Modal -->
+    <div
+      id="planModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto"
+      onclick="if (event.target === this) closePlanModal();"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl w-full max-w-4xl mx-4 my-8"
+        onclick="event.stopPropagation()"
+      >
+        <div class="p-6 border-b border-gray-200">
+          <div class="flex items-center justify-between">
+            <h2 id="planModalTitle" class="text-xl font-semibold text-gray-900">
+              Add Subscription Plan
+            </h2>
+            <button
+              onclick="closePlanModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <form
+          id="planForm"
+          class="p-6 overflow-y-auto max-h-[calc(100vh-200px)]"
+        >
+          <input type="hidden" id="planId" name="plan_id" />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Basic Info -->
+            <div class="space-y-4">
+              <h3 class="font-medium text-gray-900 border-b pb-2">
+                Basic Information
+              </h3>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1"
+                  >Plan Name</label
+                >
+                <input
+                  type="text"
+                  id="planName"
+                  name="plan_name"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1"
+                  >Description</label
+                >
+                <input
+                  type="text"
+                  id="planDescription"
+                  name="description"
+                  required
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+              <div class="flex items-center space-x-6">
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planIsPopular"
+                    name="is_popular"
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700">Is Popular?</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planSupport"
+                    name="support"
+                    checked
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700">24/7 Support</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Features -->
+            <div class="space-y-4">
+              <h3 class="font-medium text-gray-900 border-b pb-2">
+                Features & Limits
+              </h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >Managers Limit</label
+                  >
+                  <input
+                    type="number"
+                    id="planManagers"
+                    name="managers"
+                    required
+                    min="0"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    placeholder="e.g. 2"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >Staff / Cashiers Limit</label
+                  >
+                  <input
+                    type="number"
+                    id="planCashiers"
+                    name="cashiers"
+                    required
+                    min="0"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    placeholder="e.g. 5"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >Payrolls Limit</label
+                  >
+                  <input
+                    type="text"
+                    id="planPayroll"
+                    name="payroll"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    placeholder="e.g., 10 or Unlimited"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >Products Limit</label
+                  >
+                  <input
+                    type="number"
+                    id="planMaxProducts"
+                    name="max_products"
+                    required
+                    min="0"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div class="md:col-span-2">
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >Collection Accounts</label
+                  >
+                  <input
+                    type="text"
+                    id="planCollection"
+                    name="collection_accounts"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                    placeholder="e.g., 5 Accounts"
+                  />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planInventory"
+                    name="inventory"
+                    checked
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700"
+                    >Inventory Management</span
+                  >
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planAiManager"
+                    name="ai_manager"
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700">AI Manager</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planBusinessReporting"
+                    name="business_reporting"
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700">Business Reporting</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planInstallmentPayment"
+                    name="installment_payment"
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700">Installment Payment</span>
+                </label>
+                <label class="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="planOnlineStore"
+                    name="online_store"
+                    class="mr-2 rounded text-indigo-600"
+                  />
+                  <span class="text-sm text-gray-700">Online Store</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Pricing -->
+            <div class="md:col-span-2 space-y-4">
+              <h3 class="font-medium text-gray-900 border-b pb-2">
+                Pricing (NGN)
+              </h3>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >1 Month</label
+                  >
+                  <input
+                    type="text"
+                    id="planPrice1"
+                    name="one_amount"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >3 Months</label
+                  >
+                  <input
+                    type="text"
+                    id="planPrice3"
+                    name="three_months"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >6 Months</label
+                  >
+                  <input
+                    type="text"
+                    id="planPrice6"
+                    name="six_months"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-1"
+                    >12 Months</label
+                  >
+                  <input
+                    type="text"
+                    id="planPrice12"
+                    name="twelve_months"
+                    required
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-8 flex justify-end space-x-3">
+            <button
+              type="button"
+              onclick="closePlanModal()"
+              class="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors shadow-md"
+            >
+              Save Plan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Notifications Overlay -->
+    <div
+      id="notificationsOverlay"
+      class="hidden fixed inset-0 z-50 overflow-hidden"
+    >
+      <!-- Backdrop -->
+      <div
+        onclick="toggleNotifications()"
+        class="absolute inset-0 bg-black bg-opacity-50 transition-opacity"
+      ></div>
+
+      <!-- Notifications Panel -->
+      <div
+        class="absolute right-0 top-0 h-full w-96 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out"
+      >
+        <div class="flex flex-col h-full">
+          <!-- Header -->
+          <div
+            class="flex items-center justify-between p-6 border-b border-gray-200"
+          >
+            <h2 class="text-xl font-semibold text-gray-900">Notifications</h2>
+            <div class="flex items-center space-x-2">
+              <button
+                onclick="markAllNotificationsRead()"
+                class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Mark all as read"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                onclick="loadNotifications()"
+                class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Refresh"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                onclick="toggleNotifications()"
+                class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Close"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="flex border-b border-gray-200">
+            <button
+              onclick="switchNotificationTab('unread')"
+              id="tabUnread"
+              class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50"
+            >
+              Unread
+              <span
+                id="unreadCount"
+                class="ml-2 px-2 py-0.5 text-xs font-semibold bg-indigo-600 text-white rounded-full"
+                >0</span
+              >
+            </button>
+            <button
+              onclick="switchNotificationTab('read')"
+              id="tabRead"
+              class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              Read
+            </button>
+          </div>
+
+          <!-- Notifications List -->
+          <div
+            id="notificationsList"
+            class="flex-1 overflow-y-auto p-6 space-y-3"
+          >
+            <div class="text-center py-8 text-gray-500">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/admin/js/utils.js"></script>
+    <script src="/static/admin/js/settings.js"></script>
+    <script>
+      function showAddAdminModal() {
+        document.getElementById("addAdminModal").classList.remove("hidden");
+      }
+
+      function closeAddAdminModal() {
+        document.getElementById("addAdminModal").classList.add("hidden");
+        document.getElementById("addAdminForm").reset();
+      }
+
+      // Functions are defined in settings.js
+
+      function showAddNetworkModal(assetId) {
+        document.getElementById("networkAssetId").value = assetId;
+        document.getElementById("addNetworkModal").classList.remove("hidden");
+      }
+
+      function showAddSweepWalletModal() {
+        document
+          .getElementById("addSweepWalletModal")
+          .classList.remove("hidden");
+      }
+
+      function closeAddSweepWalletModal() {
+        document.getElementById("addSweepWalletModal").classList.add("hidden");
+        document.getElementById("addSweepWalletForm").reset();
+      }
+
+      function showEditSweepWalletModal(wallet) {
+        document.getElementById("editSweepWalletId").value = wallet.uniq_id;
+        document.getElementById("editSweepAsset").value = wallet.asset;
+        document.getElementById("editSweepAssetChain").value =
+          wallet.asset_chain;
+        document.getElementById("editSweepPublicKey").value = wallet.public_key;
+        document.getElementById("editSweepDescription").value =
+          wallet.description || "";
+        document.getElementById("editSweepIsActive").checked = wallet.is_active;
+        document
+          .getElementById("editSweepWalletModal")
+          .classList.remove("hidden");
+      }
+
+      function closeEditSweepWalletModal() {
+        document.getElementById("editSweepWalletModal").classList.add("hidden");
+        document.getElementById("editSweepWalletForm").reset();
+      }
+
+      function closeAddNetworkModal() {
+        document.getElementById("addNetworkModal").classList.add("hidden");
+        document.getElementById("addNetworkForm").reset();
+        document.getElementById("networkIconPreview").classList.add("hidden");
+      }
+
+      // Preview network icon when selected
+      document
+        .getElementById("networkIcon")
+        ?.addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+              document.getElementById("networkIconPreviewImg").src =
+                e.target.result;
+              document
+                .getElementById("networkIconPreview")
+                .classList.remove("hidden");
+            };
+            reader.readAsDataURL(file);
+          } else {
+            document
+              .getElementById("networkIconPreview")
+              .classList.add("hidden");
+          }
+        });
+
+      function logout() {
+        Swal.fire({
+          title: "Logout?",
+          text: "Are you sure you want to logout?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#4f46e5",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, logout",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            fetch("/admin/api/logout", {
+              method: "POST",
+              credentials: "include",
+            })
+              .then(() => {
+                window.location.href = "/admin/login/";
+              })
+              .catch(() => {
+                window.location.href = "/admin/login/";
+              });
+          }
+        });
+      }
+
+      function switchTab(tabName) {
+        // Hide all tab contents
+        document.querySelectorAll(".tab-content").forEach((content) => {
+          content.classList.add("hidden");
+        });
+
+        // Remove active state from all tabs
+        document.querySelectorAll(".tab-button").forEach((button) => {
+          button.classList.remove("border-indigo-600", "text-indigo-600");
+          button.classList.add("border-transparent", "text-gray-500");
+        });
+
+        // Load sweep wallets if switching to that tab
+        if (tabName === "sweep-wallets") {
+          loadSweepWallets();
+        }
+
+        // Show selected tab content
+        document
+          .getElementById(`tab-content-${tabName}`)
+          .classList.remove("hidden");
+
+        // Activate selected tab button
+        const activeButton = document.getElementById(`tab-${tabName}`);
+        activeButton.classList.remove("border-transparent", "text-gray-500");
+        activeButton.classList.add("border-indigo-600", "text-indigo-600");
+
+        // Load data for the selected tab
+        if (tabName === "general") {
+          loadAdminSettings();
+        } else if (tabName === "crypto") {
+          loadAssets();
+        } else if (tabName === "admins") {
+          loadAdmins();
+        } else if (tabName === "plans") {
+          loadPlans();
+        }
+      }
+
+      let currentNotificationTab = "unread";
+
+      function switchNotificationTab(tab) {
+        currentNotificationTab = tab;
+        const unreadTab = document.getElementById("tabUnread");
+        const readTab = document.getElementById("tabRead");
+
+        if (tab === "unread") {
+          unreadTab.classList.add(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+          unreadTab.classList.remove("border-transparent", "text-gray-500");
+          readTab.classList.add("border-transparent", "text-gray-500");
+          readTab.classList.remove(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+        } else {
+          readTab.classList.add(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+          readTab.classList.remove("border-transparent", "text-gray-500");
+          unreadTab.classList.add("border-transparent", "text-gray-500");
+          unreadTab.classList.remove(
+            "border-indigo-600",
+            "text-indigo-600",
+            "bg-indigo-50",
+          );
+        }
+
+        loadNotifications();
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(
+                cookie.substring(name.length + 1),
+              );
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      async function markNotificationRead(notificationId) {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/notifications/mark-read",
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+              body: JSON.stringify({ notification_id: notificationId }),
+            },
+          );
+
+          const result = await response.json();
+          if (result.status) {
+            loadNotifications();
+            updateNotificationBadge();
+          }
+        } catch (error) {
+          console.error("Error marking notification as read:", error);
+        }
+      }
+
+      async function markAllNotificationsRead() {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/notifications/mark-read",
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+              body: JSON.stringify({}),
+            },
+          );
+
+          const result = await response.json();
+          if (result.status) {
+            loadNotifications();
+            updateNotificationBadge();
+          }
+        } catch (error) {
+          console.error("Error marking all notifications as read:", error);
+        }
+      }
+
+      async function updateNotificationBadge() {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/notifications?limit=1&filter=unread",
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const badge = document.getElementById("notificationBadge");
+          const unreadCountBadge = document.getElementById("unreadCount");
+
+          if (result.status && result.unread_count > 0) {
+            badge.classList.remove("hidden");
+            if (unreadCountBadge) {
+              unreadCountBadge.textContent = result.unread_count;
+              unreadCountBadge.classList.remove("hidden");
+            }
+          } else {
+            badge.classList.add("hidden");
+            if (unreadCountBadge) {
+              unreadCountBadge.textContent = "0";
+            }
+          }
+        } catch (error) {
+          console.error("Error updating notification badge:", error);
+        }
+      }
+
+      async function loadPendingVerificationsCount() {
+        try {
+          const response = await fetch(
+            "/admin/api/dashboard/pending-verifications-count",
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const badge = document.getElementById("pendingVerificationsBadge");
+          if (result.status && result.count > 0) {
+            if (badge) {
+              badge.textContent = result.count;
+              badge.classList.remove("hidden");
+            }
+          } else {
+            if (badge) {
+              badge.classList.add("hidden");
+            }
+          }
+        } catch (error) {
+          console.error("Error loading pending verifications count:", error);
+        }
+      }
+
+      function toggleNotifications() {
+        const overlay = document.getElementById("notificationsOverlay");
+        overlay.classList.toggle("hidden");
+
+        if (!overlay.classList.contains("hidden")) {
+          loadNotifications();
+          updateNotificationBadge();
+        }
+      }
+
+      function formatDate(dateString) {
+        if (!dateString) return "N/A";
+        const date = new Date(dateString);
+        return date.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      async function loadNotifications() {
+        try {
+          const filter =
+            currentNotificationTab === "unread" ? "unread" : "read";
+          const response = await fetch(
+            `/admin/api/dashboard/notifications?limit=50&filter=${filter}`,
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          const list = document.getElementById("notificationsList");
+          const unreadCountBadge = document.getElementById("unreadCount");
+
+          if (result.status) {
+            // Update unread count badge
+            if (unreadCountBadge && result.unread_count !== undefined) {
+              unreadCountBadge.textContent = result.unread_count;
+              if (result.unread_count === 0) {
+                unreadCountBadge.classList.add("hidden");
+              } else {
+                unreadCountBadge.classList.remove("hidden");
+              }
+            }
+
+            if (result.data.length > 0) {
+              list.innerHTML = result.data
+                .map(
+                  (notif) => `
+                            <div class="p-4 ${notif.is_read ? "bg-white" : "bg-blue-50"} rounded-lg border ${notif.is_read ? "border-gray-200" : "border-blue-200"} hover:bg-gray-100 transition-colors">
+                                <div class="flex items-start justify-between mb-2">
+                                    <h3 class="text-sm font-medium ${notif.is_read ? "text-gray-900" : "text-gray-900"}">${notif.title || "Notification"}</h3>
+                                    <div class="flex items-center space-x-2">
+                                        ${
+                                          !notif.is_read &&
+                                          !notif.id
+                                            .toString()
+                                            .startsWith("verification_")
+                                            ? `<button onclick="markNotificationRead(${notif.id})" class="p-1 text-gray-400 hover:text-indigo-600 rounded" title="Mark as read">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </button>`
+                                            : ""
+                                        }
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full ${
+                                          notif.type === "tranc_success"
+                                            ? "bg-green-100 text-green-700"
+                                            : notif.type === "tranc_error"
+                                              ? "bg-red-100 text-red-700"
+                                              : notif.type === "verification"
+                                                ? "bg-blue-100 text-blue-700"
+                                                : "bg-indigo-100 text-indigo-700"
+                                        }">${notif.type}</span>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">${notif.description || ""}</p>
+                                <p class="text-xs text-gray-400">${formatDate(notif.timestamp)}</p>
+                            </div>
+                        `,
+                )
+                .join("");
+            } else {
+              list.innerHTML = `<div class="text-center py-8 text-gray-500">No ${currentNotificationTab} notifications</div>`;
+            }
+          } else {
+            list.innerHTML =
+              '<div class="text-center py-8 text-gray-500">Error loading notifications</div>';
+          }
+        } catch (error) {
+          console.error("Error loading notifications:", error);
+          document.getElementById("notificationsList").innerHTML =
+            '<div class="text-center py-8 text-red-500">Error loading notifications</div>';
+        }
+      }
+
+      window.addEventListener("DOMContentLoaded", async () => {
+        // Load general settings by default
+        switchTab("general");
+        updateNotificationBadge();
+        loadPendingVerificationsCount();
+
+        // Initialize localization (currency conversion and translation)
+        if (window.initializeAdminLocalization) {
+          await window.initializeAdminLocalization();
+        }
+      });
+
+      // Close notifications overlay on Escape key
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const overlay = document.getElementById("notificationsOverlay");
+          if (overlay && !overlay.classList.contains("hidden")) {
+            toggleNotifications();
+          }
+        }
+      });
+
+      // Sweep Wallet Management Functions
+      async function loadSweepWallets() {
+        try {
+          const response = await fetch("/admin/api/sweep-wallets", {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          const list = document.getElementById("sweepWalletsList");
+          if (result.status && result.data.wallets) {
+            if (result.data.wallets.length === 0) {
+              list.innerHTML =
+                '<div class="p-6 text-center text-gray-500">No sweep wallets configured</div>';
+              return;
+            }
+
+            list.innerHTML = result.data.wallets
+              .map(
+                (wallet) => `
+                        <div class="p-6 bg-white rounded-lg border border-gray-200 mb-4">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center space-x-3 mb-2">
+                                        <h4 class="text-lg font-semibold text-gray-900">${wallet.asset} on ${wallet.asset_chain}</h4>
+                                        ${
+                                          wallet.is_active
+                                            ? '<span class="px-2 py-1 text-xs font-semibold bg-green-100 text-green-800 rounded">Active</span>'
+                                            : '<span class="px-2 py-1 text-xs font-semibold bg-gray-100 text-gray-800 rounded">Inactive</span>'
+                                        }
+                                    </div>
+                                    <p class="text-sm text-gray-600 mb-2 font-mono break-all inline-flex items-center gap-2">
+                                        <span class="truncate" title="${wallet.public_key}">${wallet.public_key}</span>
+                                        <button onclick="copySweepWalletToClipboard('${wallet.public_key.replace(/'/g, "\\'")}')" class="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0" title="Copy public key">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                            </svg>
+                                        </button>
+                                    </p>
+                                    ${wallet.description ? `<p class="text-sm text-gray-500 mb-2">${wallet.description}</p>` : ""}
+                                    <p class="text-xs text-gray-400">Created: ${new Date(wallet.created_at).toLocaleString()}</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="editSweepWallet(${wallet.uniq_id})" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">Edit</button>
+                                    <button onclick="deleteSweepWallet(${wallet.uniq_id})" class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+              )
+              .join("");
+          } else {
+            list.innerHTML =
+              '<div class="p-6 text-center text-red-500">Failed to load sweep wallets</div>';
+          }
+        } catch (error) {
+          console.error("Error loading sweep wallets:", error);
+          document.getElementById("sweepWalletsList").innerHTML =
+            '<div class="p-6 text-center text-red-500">Error loading sweep wallets</div>';
+        }
+      }
+
+      document
+        .getElementById("addSweepWalletForm")
+        ?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const formData = {
+            asset: document.getElementById("sweepAsset").value,
+            asset_chain: document.getElementById("sweepAssetChain").value,
+            public_key: document.getElementById("sweepPublicKey").value,
+            description: document.getElementById("sweepDescription").value,
+            is_active: document.getElementById("sweepIsActive").checked,
+          };
+
+          try {
+            Swal.fire({
+              title: "Creating...",
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            const response = await fetch("/admin/api/sweep-wallets/create", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+              body: JSON.stringify(formData),
+            });
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire(
+                "Success",
+                "Sweep wallet created successfully",
+                "success",
+              );
+              closeAddSweepWalletModal();
+              loadSweepWallets();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to create sweep wallet",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error creating sweep wallet:", error);
+            Swal.fire("Error", "Failed to create sweep wallet", "error");
+          }
+        });
+
+      async function deleteSweepWallet(sweepWalletId) {
+        const result = await Swal.fire({
+          title: "Delete Sweep Wallet?",
+          text: "This action cannot be undone.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Yes, delete",
+          cancelButtonText: "Cancel",
+          confirmButtonColor: "#dc2626",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            const response = await fetch(
+              `/admin/api/sweep-wallets/${sweepWalletId}/delete`,
+              {
+                method: "DELETE",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+                credentials: "include",
+              },
+            );
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire(
+                "Success",
+                "Sweep wallet deleted successfully",
+                "success",
+              );
+              loadSweepWallets();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to delete sweep wallet",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error deleting sweep wallet:", error);
+            Swal.fire("Error", "Failed to delete sweep wallet", "error");
+          }
+        }
+      }
+
+      async function copySweepWalletToClipboard(publicKey) {
+        try {
+          if (!publicKey) {
+            Swal.fire("Error", "Public key not available", "error");
+            return;
+          }
+
+          await navigator.clipboard.writeText(publicKey);
+
+          Swal.fire({
+            icon: "success",
+            title: "Copied!",
+            text: "Public key copied to clipboard",
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        } catch (error) {
+          console.error("Error copying to clipboard:", error);
+          Swal.fire("Error", "Failed to copy to clipboard", "error");
+        }
+      }
+
+      async function editSweepWallet(sweepWalletId) {
+        try {
+          const response = await fetch("/admin/api/sweep-wallets", {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          if (result.status) {
+            const wallet = result.data.wallets.find(
+              (w) => w.uniq_id === sweepWalletId,
+            );
+            if (wallet) {
+              showEditSweepWalletModal(wallet);
+            } else {
+              Swal.fire("Error", "Sweep wallet not found", "error");
+            }
+          } else {
+            Swal.fire(
+              "Error",
+              result.message || "Failed to load sweep wallet",
+              "error",
+            );
+          }
+        } catch (error) {
+          console.error("Error loading sweep wallet:", error);
+          Swal.fire("Error", "Failed to load sweep wallet", "error");
+        }
+      }
+
+      document
+        .getElementById("editSweepWalletForm")
+        ?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const sweepWalletId =
+            document.getElementById("editSweepWalletId").value;
+          const formData = {
+            asset: document.getElementById("editSweepAsset").value,
+            asset_chain: document.getElementById("editSweepAssetChain").value,
+            public_key: document.getElementById("editSweepPublicKey").value,
+            description: document.getElementById("editSweepDescription").value,
+            is_active: document.getElementById("editSweepIsActive").checked,
+          };
+
+          try {
+            Swal.fire({
+              title: "Updating...",
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            const response = await fetch(
+              `/admin/api/sweep-wallets/${sweepWalletId}/update`,
+              {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+                credentials: "include",
+                body: JSON.stringify(formData),
+              },
+            );
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire(
+                "Success",
+                "Sweep wallet updated successfully",
+                "success",
+              );
+              closeEditSweepWalletModal();
+              loadSweepWallets();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to update sweep wallet",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error updating sweep wallet:", error);
+            Swal.fire("Error", "Failed to update sweep wallet", "error");
+          }
+        });
+
+      // Subscription Plans Functions
+      async function loadPlans() {
+        const list = document.getElementById("plansList");
+        list.innerHTML =
+          '<div class="col-span-full p-6 text-center text-gray-500">Loading plans...</div>';
+
+        try {
+          const response = await fetch("/admin/api/plans", {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          if (result.status) {
+            displayPlans(result.data);
+          } else {
+            list.innerHTML = `<div class="col-span-full p-6 text-center text-red-500">${result.message || "Error loading plans"}</div>`;
+          }
+        } catch (error) {
+          console.error("Error loading plans:", error);
+          list.innerHTML =
+            '<div class="col-span-full p-6 text-center text-red-500">Error loading plans</div>';
+        }
+      }
+
+      function displayPlans(plans) {
+        const list = document.getElementById("plansList");
+
+        if (plans.length === 0) {
+          list.innerHTML =
+            '<div class="col-span-full p-6 text-center text-gray-500">No subscription plans found.</div>';
+          return;
+        }
+
+        list.innerHTML = plans
+          .map(
+            (plan) => `
+                <div class="bg-white rounded-xl border ${plan.is_popular ? "border-indigo-500 ring-2 ring-indigo-200" : "border-gray-200"} p-6 flex flex-col relative overflow-hidden">
+                    ${plan.is_popular ? '<div class="absolute top-0 right-0 bg-indigo-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase tracking-wider">Popular</div>' : ""}
+                    <div class="mb-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-1">${plan.plan_name}</h3>
+                        <p class="text-sm text-gray-500 leading-relaxed">${plan.description || "No description provided"}</p>
+                    </div>
+                    
+                    <div class="mb-6 pb-6 border-b border-gray-100">
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-3xl font-bold text-gray-900">₦${plan.one_amount}</span>
+                            <span class="text-gray-500 text-sm">/month</span>
+                        </div>
+                    </div>
+                    
+                    <ul class="space-y-3 mb-8 flex-1">
+                        <li class="flex items-center text-sm text-gray-600">
+                            <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            ${plan.managers || 1} Managers
+                        </li>
+                        <li class="flex items-center text-sm text-gray-600">
+                            <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            ${plan.cashiers} Staff / Cashiers
+                        </li>
+                        <li class="flex items-center text-sm text-gray-600">
+                            <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            ${plan.payroll} Payrolls
+                        </li>
+                        <li class="flex items-center text-sm text-gray-600">
+                            <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            ${plan.collection_accounts} Accounts
+                        </li>
+                        <li class="flex items-center text-sm text-gray-600">
+                            <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            ${plan.max_products || 10} Products Limit
+                        </li>
+                        ${
+                          plan.inventory
+                            ? `
+                            <li class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                Inventory Management
+                            </li>
+                        `
+                            : ""
+                        }
+                        ${
+                          plan.business_reporting
+                            ? `
+                            <li class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                Business Reporting
+                            </li>
+                        `
+                            : ""
+                        }
+                        ${
+                          plan.installment_payment
+                            ? `
+                            <li class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                Installment Payment
+                            </li>
+                        `
+                            : ""
+                        }
+                        ${
+                          plan.online_store
+                            ? `
+                            <li class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                Online Store
+                            </li>
+                        `
+                            : ""
+                        }
+                        ${
+                          plan.ai_manager
+                            ? `
+                            <li class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                AI Manager
+                            </li>
+                        `
+                            : ""
+                        }
+                        ${
+                          plan.support
+                            ? `
+                            <li class="flex items-center text-sm text-gray-600">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                24/7 Premium Support
+                            </li>
+                        `
+                            : ""
+                        }
+                    </ul>
+                    
+                    <div class="flex gap-2">
+                        <button onclick="showEditPlanModal(${JSON.stringify(plan).replace(/"/g, "&quot;")})" 
+                                class="flex-1 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors">
+                            Edit
+                        </button>
+                        <button onclick="deletePlan(${plan.id})" 
+                                class="px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      function showAddPlanModal() {
+        document.getElementById("planModalTitle").textContent =
+          "Add Subscription Plan";
+        document.getElementById("planForm").reset();
+        document.getElementById("planId").value = "";
+        document.getElementById("planManagers").value = "1";
+        document.getElementById("planCashiers").value = "1";
+        document.getElementById("planPayroll").value = "1";
+        document.getElementById("planModal").classList.remove("hidden");
+      }
+
+      function showEditPlanModal(plan) {
+        document.getElementById("planModalTitle").textContent =
+          "Edit Subscription Plan";
+        document.getElementById("planId").value = plan.id;
+        document.getElementById("planName").value = plan.plan_name;
+        document.getElementById("planDescription").value = plan.description;
+        document.getElementById("planIsPopular").checked = plan.is_popular;
+        document.getElementById("planSupport").checked = plan.support;
+        document.getElementById("planManagers").value = plan.managers || 1;
+        document.getElementById("planCashiers").value = plan.cashiers;
+        document.getElementById("planMaxProducts").value =
+          plan.max_products || 10;
+        document.getElementById("planCollection").value =
+          plan.collection_accounts;
+        document.getElementById("planPayroll").value = plan.payroll;
+        document.getElementById("planInventory").checked = plan.inventory;
+        document.getElementById("planAiManager").checked = plan.ai_manager;
+        document.getElementById("planBusinessReporting").checked =
+          plan.business_reporting;
+        document.getElementById("planInstallmentPayment").checked =
+          plan.installment_payment;
+        document.getElementById("planOnlineStore").checked = plan.online_store;
+        document.getElementById("planPrice1").value = plan.one_amount;
+        document.getElementById("planPrice3").value = plan.three_months;
+        document.getElementById("planPrice6").value = plan.six_months;
+        document.getElementById("planPrice12").value = plan.twelve_months;
+        document.getElementById("planModal").classList.remove("hidden");
+      }
+
+      function closePlanModal() {
+        document.getElementById("planModal").classList.add("hidden");
+      }
+
+      document
+        .getElementById("planForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const planId = document.getElementById("planId").value;
+          const isUpdate = !!planId;
+          const url = isUpdate
+            ? `/admin/api/plans/${planId}/update`
+            : "/admin/api/plans/create";
+          const method = isUpdate ? "PUT" : "POST";
+
+          const formData = {
+            plan_name: document.getElementById("planName").value,
+            description: document.getElementById("planDescription").value,
+            is_popular: document.getElementById("planIsPopular").checked,
+            support: document.getElementById("planSupport").checked,
+            managers: document.getElementById("planManagers").value,
+            cashiers: document.getElementById("planCashiers").value,
+            max_products: document.getElementById("planMaxProducts").value,
+            collection_accounts:
+              document.getElementById("planCollection").value,
+            payroll: document.getElementById("planPayroll").value,
+            inventory: document.getElementById("planInventory").checked,
+            ai_manager: document.getElementById("planAiManager").checked,
+            business_reporting: document.getElementById("planBusinessReporting")
+              .checked,
+            installment_payment: document.getElementById(
+              "planInstallmentPayment",
+            ).checked,
+            online_store: document.getElementById("planOnlineStore").checked,
+            one_amount: document.getElementById("planPrice1").value,
+            three_months: document.getElementById("planPrice3").value,
+            six_months: document.getElementById("planPrice6").value,
+            twelve_months: document.getElementById("planPrice12").value,
+          };
+
+          try {
+            Swal.fire({
+              title: isUpdate ? "Updating..." : "Creating...",
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            const response = await fetch(url, {
+              method: method,
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+              body: JSON.stringify(formData),
+            });
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire("Success", result.message, "success");
+              closePlanModal();
+              loadPlans();
+            } else {
+              Swal.fire("Error", result.message || "Action failed", "error");
+            }
+          } catch (error) {
+            console.error("Error saving plan:", error);
+            Swal.fire("Error", "An unexpected error occurred", "error");
+          }
+        });
+
+      async function deletePlan(planId) {
+        const result = await Swal.fire({
+          title: "Delete Plan?",
+          text: "Are you sure you want to delete this subscription plan?",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#dc2626",
+          confirmButtonText: "Yes, delete it",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            const response = await fetch(`/admin/api/plans/${planId}/update`, {
+              method: "DELETE",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              credentials: "include",
+            });
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire("Deleted!", "Plan has been deleted.", "success");
+              loadPlans();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to delete plan",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error deleting plan:", error);
+            Swal.fire("Error", "An unexpected error occurred", "error");
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

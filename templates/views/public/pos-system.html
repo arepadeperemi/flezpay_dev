@@ -1,0 +1,547 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="keywords"
+      content="POS system, retail checkout, barcode scanner, inventory POS, store register"
+    />
+    <meta
+      name="description"
+      content="FlezPay Point of Sale: fast in-store checkout, barcode scanning, cashier shifts, receipt printing, and real-time inventory sync."
+    />
+    <meta property="og:site_name" content="FlezPay" />
+    <meta property="og:url" content="https://flezpay.com/public/pos-system" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Point of Sale (POS) | FlezPay Unified Retail OS"
+    />
+    <meta name="og:image" content="images/assets/ogg.png" />
+    <!-- For IE -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- For Resposive Device -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- For Window Tab Color -->
+    <!-- Chrome, Firefox OS and Opera -->
+    <meta name="theme-color" content="#1A4137" />
+    <!-- Windows Phone -->
+    <meta name="msapplication-navbutton-color" content="#1A4137" />
+    <!-- iOS Safari -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="#1A4137" />
+    <title>Point of Sale (POS) | FlezPay</title>
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="56x56"
+      href="/static/images/fav-icon/favicon.ico"
+    />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/bootstrap.min.css"
+      media="all"
+    />
+    <!-- Main style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/style.min.css?v=2"
+      media="all"
+    />
+    <!-- responsive style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/responsive.css"
+      media="all"
+    />
+
+    <!-- Fix Internet Explorer ______________________________________-->
+    <!--[if lt IE 9]>
+      <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+      <script src="/static/vendor/html5shiv.js"></script>
+      <script src="/static/vendor/respond.js"></script>
+    <![endif]-->
+    <style>
+      .main-page-wrapper {
+        overflow: visible !important;
+        overflow-x: clip !important;
+      }
+      @media (min-width: 992px) {
+        .service-details .order-lg-first aside,
+        .service-details aside,
+        .sticky-sidebar {
+          position: -webkit-sticky !important;
+          position: sticky !important;
+          top: 110px !important;
+          z-index: 10 !important;
+          max-height: calc(100vh - 130px);
+          overflow-y: auto;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .service-details .order-lg-first aside::-webkit-scrollbar,
+        .service-details aside::-webkit-scrollbar,
+        .sticky-sidebar::-webkit-scrollbar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="main-page-wrapper">
+      <!-- ===================================================
+				Loading Transition
+			==================================================== -->
+      <div id="preloader">
+        <div id="ctn-preloader" class="ctn-preloader">
+          <div class="icon">
+            <img
+              src="/static/images/loader.svg"
+              alt=""
+              class="m-auto d-block"
+              width="60"
+            />
+          </div>
+          <div class="txt-loading">
+            <span data-text-preloader="F" class="letters-loading">F</span>
+            <span data-text-preloader="l" class="letters-loading">l</span>
+            <span data-text-preloader="e" class="letters-loading">e</span>
+            <span data-text-preloader="z" class="letters-loading">z</span>
+            <span data-text-preloader="P" class="letters-loading">P</span>
+            <span data-text-preloader="a" class="letters-loading">a</span>
+            <span data-text-preloader="y" class="letters-loading">y</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 
+		=============================================
+				Theme Main Menu
+		============================================== 
+		-->
+      {% include "partials/public_header.html" %}
+      <!-- /.theme-main-menu -->
+
+      <!-- 
+		=============================================
+			Inner Banner
+		============================================== 
+		-->
+      <div
+        class="inner-banner-one pt-225 lg-pt-200 md-pt-150 pb-100 md-pb-70 position-relative"
+        style="background-image: url(/static/images/media/pos_img.jpg)"
+      >
+        <div class="container position-relative">
+          <div class="row align-items-center">
+            <div class="col-lg-6">
+              <h1
+                class="hero-heading d-inline-block position-relative me-xxl-4 me-lg-5"
+              >
+                Point of Sale (POS)
+                <img src="/static/images/shape/shape_27.svg" alt="" />
+              </h1>
+            </div>
+            <div class="col-xl-4 col-lg-5 ms-auto">
+              <p class="text-white text-lg mb-70 lg-mb-40">
+                Fast physical store checkout with real-time inventory and
+                payment sync.
+              </p>
+              <ul class="style-none d-inline-flex pager">
+                <li><a href="/">Home</a></li>
+                <li>/</li>
+                <li><a href="/public/features">Features</a></li>
+                <li>/</li>
+                <li>Point of Sale</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.inner-banner-one -->
+
+      <!--
+		=====================================================
+			Service Details
+		=====================================================
+		-->
+      <div class="service-details mt-150 lg-mt-80 mb-100 lg-mb-80">
+        <div class="container">
+          <div class="row">
+            <div class="col-xxl-9 col-lg-8 order-lg-last">
+              <div class="details-meta ps-xxl-5 ps-xl-3">
+                <h2>Unified In-Store Checkout & Retail POS.</h2>
+                <p>
+                  Run high-speed checkout counters, scan product barcodes,
+                  manage multiple cashier shifts, and accept card, cash, and
+                  digital payments. FlezPay keeps every transaction instantly
+                  connected with your central store operations.
+                </p>
+                <p>
+                  Every sale processed through the FlezPay POS automatically
+                  deducts from your stock counts across physical shelves and
+                  your online storefront at the exact same moment. Cashiers
+                  enjoy an intuitive register interface while business owners
+                  retain complete visibility over daily revenue, cash drawer
+                  reconciliation, and cashier performance.
+                </p>
+                <div class="img-meta mb-60 lg-mb-40">
+                  <img
+                    src="/static/images/lazy.svg"
+                    data-src="/static/assets/image/pos_img.png"
+                    alt=""
+                    class="lazy-img w-100 rounded-4"
+                  />
+                </div>
+                <h3>How It Works.</h3>
+                <p>
+                  From scanning items at checkout to automated inventory
+                  updates, FlezPay POS is built to keep in-store queues moving
+                  and your numbers accurate.
+                </p>
+                <div class="line-wrapper pb-30 mt-60 lg-mt-40 mb-70 lg-mb-40">
+                  <div class="row">
+                    <div class="col-md-4 wow fadeInUp">
+                      <div class="card-style-sixteen text-center mt-40">
+                        <div
+                          class="icon m-auto tran3s rounded-circle d-flex align-items-center justify-content-center"
+                        >
+                          <img
+                            src="/static/images/lazy.svg"
+                            data-src="/static/images/icon/icon_81.svg"
+                            alt=""
+                            class="lazy-img"
+                          />
+                        </div>
+                        <h4 class="fw-bold mt-35 lg-mt-30 mb-15">
+                          Scan & Ring
+                        </h4>
+                        <p class="m0">
+                          Scan item barcodes or select quick keys fast
+                        </p>
+                      </div>
+                      <!-- /.card-style-sixteen -->
+                    </div>
+                    <div class="col-md-4 wow fadeInUp" data-wow-delay="0.1s">
+                      <div class="card-style-sixteen text-center mt-40">
+                        <div
+                          class="icon m-auto tran3s rounded-circle d-flex align-items-center justify-content-center"
+                        >
+                          <img
+                            src="/static/images/lazy.svg"
+                            data-src="/static/images/icon/icon_82.svg"
+                            alt=""
+                            class="lazy-img"
+                          />
+                        </div>
+                        <h4 class="fw-bold mt-35 lg-mt-30 mb-15">
+                          Accept Payment
+                        </h4>
+                        <p class="m0">
+                          Process cards, cash, QR, or Stellar stablecoins
+                        </p>
+                      </div>
+                      <!-- /.card-style-sixteen -->
+                    </div>
+                    <div class="col-md-4 wow fadeInUp" data-wow-delay="0.2s">
+                      <div class="card-style-sixteen text-center mt-40">
+                        <div
+                          class="icon m-auto tran3s rounded-circle d-flex align-items-center justify-content-center"
+                        >
+                          <img
+                            src="/static/images/lazy.svg"
+                            data-src="/static/images/icon/icon_83.svg"
+                            alt=""
+                            class="lazy-img"
+                          />
+                        </div>
+                        <h4 class="fw-bold mt-35 lg-mt-30 mb-15">Sync Stock</h4>
+                        <p class="m0">
+                          Print receipts and update stock in real time
+                        </p>
+                      </div>
+                      <!-- /.card-style-sixteen -->
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="light-bg-deep quote-wrapper position-relative mb-60 lg-mb-40"
+                >
+                  <div class="d-xl-flex align-items-start">
+                    <img
+                      src="/static/images/lazy.svg"
+                      data-src="/static/images/icon/icon_84.svg"
+                      alt=""
+                      class="lazy-img icon"
+                    />
+                    <div class="ps-xl-5">
+                      <blockquote>
+                        "Checkout is remarkably fast, even during peak rush
+                        hours. Inventory stays balanced across our counters and
+                        website without manual updates."
+                      </blockquote>
+                      <div>
+                        <span class="fw-bold">Amina Bello</span> - Retail Store
+                        Owner, Lagos
+                      </div>
+                    </div>
+                  </div>
+                  <img
+                    src="/static/images/lazy.svg"
+                    data-src="/static/images/assets/ils_03.svg"
+                    alt=""
+                    class="lazy-img shapes shape_01"
+                  />
+                </div>
+                <h3>Key POS Features & Workflows</h3>
+                <p>
+                  FlezPay POS gives retail cashiers and managers everything
+                  required to deliver exceptional customer service, maintain
+                  exact inventory records, and track daily financial
+                  reconciliation with zero guesswork.
+                </p>
+                <ul class="style-none list-item pb-20">
+                  <li>Fast barcode scanning & item catalog search</li>
+                  <li>Cash drawer management & shift reconciliation</li>
+                  <li>Split tender: cash, cards, and stablecoin QR payments</li>
+                  <li>Instant synchronization with online storefront stock</li>
+                  <li>Custom receipt printing and digital customer receipts</li>
+                </ul>
+                <p>
+                  Equip your retail locations with reliable point of sale
+                  infrastructure designed for high transaction volume and
+                  seamless store management.
+                </p>
+              </div>
+            </div>
+            <div class="col-xxl-3 col-lg-4 order-lg-first">
+              <aside class="md-mt-40 sticky-sidebar">
+                <div class="service-nav-item">
+                  <ul class="style-none">
+                    <li>
+                      <a
+                        href="/public/pos-system"
+                        class="d-flex align-items-center w-100 active"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_72.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Point of Sale (POS)</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_73.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Online Storefronts</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/online-store"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_74.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Live Inventory Sync</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/ai-manager"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_75.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>AI Business Insights</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/features"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_76.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Cross-Border Payments</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/payroll"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_77.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Cashier Shifts & Roles</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/payroll"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_78.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Payroll & Payslips</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/features"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_79.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Digital E-Invoicing</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="/public/ai-manager"
+                        class="d-flex align-items-center w-100"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_80.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                        <span>Automated Marketing</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div class="contact-banner text-center mt-40 lg-mt-20">
+                  <h3 class="mb-20">Any Questions? Let’s talk</h3>
+                  <a href="/public/contact" class="tran3s fw-500">Contact Us</a>
+                </div>
+                <!-- /.contact-banner -->
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.service-details -->
+
+      <!--
+		=====================================================
+			Fancy Banner Three
+		=====================================================
+		-->
+      <div class="fancy-banner-three position-relative wow fadeInUp">
+        <div class="container">
+          <div class="row align-content-center">
+            <div class="col-lg-8 col-md-9">
+              <div class="title-one mb-20 lg-mb-10">
+                <h2 class="text-white">
+                  Ready to Modernize Your Checkout? Connect With Our Team.
+                </h2>
+              </div>
+              <!-- /.title-one -->
+              <p class="text-lg m0 text-white opacity-75">
+                Reach out to our commerce specialists for tailored onboarding.
+              </p>
+            </div>
+            <div class="col-lg-4 col-md-3">
+              <a
+                href="/public/contact"
+                class="quote-btn color-two tran5s rounded-circle d-flex align-items-center justify-content-center ms-auto"
+              >
+                <img
+                  src="/static/images/lazy.svg"
+                  data-src="/static/images/icon/icon_30.svg"
+                  alt=""
+                  class="lazy-img"
+                />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.fancy-banner-three -->
+
+      <!--
+		=====================================================
+			Newsletter Banner
+		=====================================================
+		-->
+      <div class="newsletter-banner">
+        <div class="container">
+          <div class="main-wrapper bottom-border">
+            <div class="row">
+              <div class="col-lg-6">
+                <h2 class="fw-bold">Our Newsletter.</h2>
+                <p class="text-lg md-pb-20">
+                  Get retail insights, product updates, and growth strategies
+                </p>
+              </div>
+              <div class="col-lg-6">
+                <form action="#" class="me-auto ms-auto me-lg-0">
+                  <div
+                    class="d-flex align-items-center justify-content-between"
+                  >
+                    <input
+                      type="email"
+                      placeholder="Enter your email address"
+                    />
+                    <button class="rounded-circle tran3s">
+                      <i class="bi bi-arrow-right"></i>
+                    </button>
+                  </div>
+                  <p class="text-center text-lg-end m0 pt-5">
+                    Already subscribed?
+                    <a href="#" class="text-dark fw-500">Unsubscribe</a>
+                  </p>
+                </form>
+              </div>
+            </div>
+          </div>
+          <!-- /.main-wrapper -->
+        </div>
+      </div>
+
+      {% include "partials/public_footer.html" %} {% include "partials/public_scripts.html" %}
+    </div>
+    <!-- /.main-page-wrapper -->
+  </body>
+</html>

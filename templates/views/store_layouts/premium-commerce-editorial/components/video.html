@@ -1,0 +1,90 @@
+{% load store_url static currency_tags %}
+<!-- Video Showcase Banner (Premium Commerce Editorial) -->
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="video" class="py-12 md:py-20 w-full transition-all {% if sec.settings.width_mode == 'full' %}max-w-none px-0{% else %}max-w-7xl mx-auto px-4 md:px-12{% endif %}" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- Section Header -->
+    <div class="max-w-3xl mx-auto text-center mb-8 md:mb-12 px-4">
+        <h2 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-800 dark:text-white uppercase tracking-wider inline-block relative pb-2.5">
+            <span data-field="title">{{ sec.settings.title|default:'Experience Our Quality' }}</span>
+            <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-primary"></span>
+        </h2>
+        <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-3 max-w-xl mx-auto leading-relaxed">
+            {{ sec.settings.subtitle|default:'Watch our latest brand video and visual showcase' }}
+        </p>
+    </div>
+
+    <!-- Video Viewport Container -->
+    <div class="relative w-full {% if sec.settings.width_mode != 'full' %}px-2 sm:px-4{% endif %}">
+        <div data-video-wrap class="relative {% if sec.settings.aspect_ratio == '9/16' %}max-w-sm sm:max-w-md mx-auto{% elif sec.settings.aspect_ratio == '4/5' %}max-w-md sm:max-w-lg mx-auto{% elif sec.settings.aspect_ratio == '1/1' %}max-w-xl mx-auto{% elif sec.settings.aspect_ratio == '4/3' %}max-w-4xl mx-auto{% endif %}">
+            
+            <div data-video-frame class="relative w-full overflow-hidden {% if sec.settings.width_mode == 'full' %}rounded-none{% else %}rounded-2xl{% endif %} border border-slate-200 dark:border-white/10 bg-black shadow-2xl transition-all group" style="aspect-ratio: {% if sec.settings.aspect_ratio == '21/9' %}21/9{% elif sec.settings.aspect_ratio == '4/3' %}4/3{% elif sec.settings.aspect_ratio == '9/16' %}9/16{% elif sec.settings.aspect_ratio == '4/5' %}4/5{% elif sec.settings.aspect_ratio == '1/1' %}1/1{% else %}16/9{% endif %};">
+            
+                <!-- YouTube Embed Frame -->
+                <div data-video-container="youtube" class="w-full h-full relative {% if sec.settings.source_type == 'upload' and sec.settings.video_url %}hidden{% endif %}">
+                    {% if sec.settings.youtube_url %}
+                    <iframe
+                        data-youtube-iframe
+                        src="{% format_video_embed sec.settings.youtube_url autoplay=sec.settings.autoplay loop=sec.settings.loop muted=sec.settings.muted controls=sec.settings.controls %}"
+                        title="{{ sec.settings.title|default:'Storefront Video' }}"
+                        class="w-full h-full border-0 absolute inset-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen
+                        loading="lazy"
+                    ></iframe>
+                    {% else %}
+                    <div class="no-video-placeholder w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-white">
+                        <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mb-4 text-primary shadow-lg">
+                            <i data-lucide="play" class="w-7 h-7 ml-1"></i>
+                        </div>
+                        <span class="font-bold text-xs uppercase tracking-wider text-slate-200">NO YOUTUBE LINK CONFIGURED</span>
+                        <span class="text-xs text-slate-400 mt-1">Add a YouTube link in the store builder settings</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Direct Uploaded HTML5 Video -->
+                <div data-video-container="upload" class="w-full h-full relative {% if sec.settings.source_type != 'upload' and sec.settings.youtube_url or not sec.settings.video_url %}hidden{% endif %}">
+                    {% if sec.settings.video_url %}
+                    <div class="relative w-full h-full flex items-center justify-center bg-black">
+                        <video
+                            data-video-element
+                            src="{{ sec.settings.video_url }}"
+                            {% if sec.settings.poster_image %}poster="{{ sec.settings.poster_image }}"{% endif %}
+                            {% if sec.settings.controls|default:True %}controls{% endif %}
+                            {% if sec.settings.autoplay %}autoplay muted{% endif %}
+                            {% if sec.settings.loop %}loop{% endif %}
+                            {% if sec.settings.muted %}muted{% endif %}
+                            playsinline
+                            preload="metadata"
+                            class="w-full h-full object-cover cursor-pointer"
+                        >
+                            <source src="{{ sec.settings.video_url }}">
+                            Your browser does not support HTML5 video.
+                        </video>
+                        
+                        <!-- Interactive Play / Pause Overlay -->
+                        <button type="button" data-video-play-overlay class="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/20 transition-all cursor-pointer group/btn {% if sec.settings.autoplay %}hidden{% endif %}" aria-label="Play Video">
+                            <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/90 hover:bg-primary text-white flex items-center justify-center shadow-2xl transform group-hover/btn:scale-110 transition-transform">
+                                <i data-lucide="play" class="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white text-white"></i>
+                            </span>
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="no-video-placeholder w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-white">
+                        <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mb-4 text-primary shadow-lg">
+                            <i data-lucide="video" class="w-7 h-7"></i>
+                        </div>
+                        <span class="font-bold text-xs uppercase tracking-wider text-slate-200">NO VIDEO FILE UPLOADED</span>
+                        <span class="text-xs text-slate-400 mt-1">Upload a video (max 30MB) in the store builder settings</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Video Bottom Caption / Production Credit -->
+            <div data-video-caption-wrap class="{% if not sec.settings.caption %}hidden{% endif %} flex items-center justify-between mt-3 px-2 text-xs text-slate-500 dark:text-slate-400">
+                <span data-field="caption">{{ sec.settings.caption|default:'' }}</span>
+            </div>
+        </div>
+    </div>
+</section>

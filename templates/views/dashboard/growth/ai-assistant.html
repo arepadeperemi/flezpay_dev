@@ -1,0 +1,92 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Growth AI Assistant | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-screen w-full">
+    <div id="sidebar-container"></div>
+
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      <style>
+        .swup-transition-main { transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); opacity: 1; transform: translate3d(0, 0, 0); }
+        html.is-animating .swup-transition-main { opacity: 0; transform: translate3d(0, 20px, 0); }
+      </style>
+
+      <!-- Dynamic Header Injection -->
+      <div id="header-mount" data-title="Marketing AI Assistant"></div>
+      <template id="header-left-template">
+          <a href="/growth" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg transition-colors text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-white">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </a>
+      </template>
+
+      <div class="flex-1 overflow-y-auto p-4 lg:p-8 flex items-center justify-center">
+        <div class="max-w-4xl w-full text-center">
+            <div class="w-24 h-24 mx-auto bg-gradient-to-br from-primary/20 to-transparent rounded-full flex items-center justify-center mb-6 border border-primary/20 relative">
+                <i data-lucide="sparkles" class="w-10 h-10 text-primary"></i>
+                <div class="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full animate-ping"></div>
+            </div>
+            <h2 class="text-2xl font-display font-bold text-slate-900 dark:text-white mb-3">AI Assistant is Coming Soon</h2>
+            <p class="text-slate-500 dark:text-slate-400 mb-8">Get ready for your personal marketing expert. Soon you'll be able to chat with AI to plan campaigns, analyze results, and grow your business automatically.</p>
+            <a href="/growth" class="inline-flex items-center gap-2 px-6 py-3 bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:bg-white/20 text-slate-900 dark:text-white rounded-lg transition-colors font-medium">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Growth
+            </a>
+        </div>
+      </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const sc = document.getElementById('sidebar-container');
+      if (sc) {
+          if (!sc.children.length) {
+              SidebarComponent.render();
+          } else {
+              SidebarComponent.initActiveLink();
+          }
+      }
+      lucide.createIcons();
+    });
+  </script>
+</main>
+  </div>
+
+  
+  {% include "partials/scripts.html" %}
+</body>
+</html>

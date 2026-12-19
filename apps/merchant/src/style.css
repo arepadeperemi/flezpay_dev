@@ -3436,3 +3436,5 @@ html[data-theme="dark"] .merchant-signup-topbar{background:#101612e8!important;b
 .merchant-signup-page>.merchant-signup-shell{min-height:calc(100dvh - 64px)}
 @media(max-width:760px){.merchant-signup-page>.merchant-signup-topbar{grid-template-columns:minmax(0,1fr) auto}.merchant-signup-page>.merchant-signup-shell{min-height:calc(100dvh - 86px)}}
 @media(max-width:760px){.merchant-signup-page>.merchant-signup-topbar>.merchant-login-brand{display:flex!important;align-items:center;margin:0!important;color:#1a251c}.merchant-signup-page>.merchant-signup-topbar>.merchant-login-brand small{color:#778579}}
+/* Keep merchant login cards flat in both light and dark themes. */
+.merchant-login-card,.merchant-login-access .merchant-login-card,html[data-theme="dark"] .merchant-login-access .merchant-login-card{box-shadow:none!important}

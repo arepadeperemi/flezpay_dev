@@ -1,0 +1,31 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="categories" class="pt-10 pb-4 bg-white transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto px-4 md:px-12 flex justify-center">
+        
+        <!-- Tab Bar Container -->
+        <div class="inline-flex items-center border border-[#e5e5e5] bg-white text-xs font-bold uppercase tracking-wider text-slate-700 divide-x divide-[#e5e5e5] select-none">
+            
+            <!-- Tab 1: Featured Products (Active by default) -->
+            <button type="button" data-pce-tab="featured" onclick="switchPceShowcaseTab('featured')" class="pce-showcase-tab relative px-6 sm:px-8 py-3.5 transition-all flex items-center justify-center cursor-pointer {% if not active_tab or active_tab == 'featured' %}active text-primary border-2 border-primary -m-[1px] bg-white z-10 font-extrabold{% else %}text-slate-600 hover:text-slate-900 border-2 border-transparent{% endif %}">
+                <span>Featured Products</span>
+                <div class="tab-pointer absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px] border-l-transparent border-r-transparent border-t-primary {% if not active_tab or active_tab == 'featured' %}{% else %}hidden{% endif %}"></div>
+            </button>
+
+            <!-- Tab 2: New Arrivals -->
+            <button type="button" data-pce-tab="new-arrivals" onclick="switchPceShowcaseTab('new-arrivals')" class="pce-showcase-tab relative px-6 sm:px-8 py-3.5 transition-all flex items-center justify-center cursor-pointer {% if active_tab == 'new-arrivals' %}active text-primary border-2 border-primary -m-[1px] bg-white z-10 font-extrabold{% else %}text-slate-600 hover:text-slate-900 border-2 border-transparent{% endif %}">
+                <span>New Arrivals</span>
+                <div class="tab-pointer absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px] border-l-transparent border-r-transparent border-t-primary {% if active_tab == 'new-arrivals' %}{% else %}hidden{% endif %}"></div>
+            </button>
+
+            <!-- Tab 3: Most Viewed / Best Sellers -->
+            <button type="button" data-pce-tab="most-viewed" onclick="switchPceShowcaseTab('most-viewed')" class="pce-showcase-tab relative px-6 sm:px-8 py-3.5 transition-all flex items-center justify-center cursor-pointer {% if active_tab == 'most-viewed' %}active text-primary border-2 border-primary -m-[1px] bg-white z-10 font-extrabold{% else %}text-slate-600 hover:text-slate-900 border-2 border-transparent{% endif %}">
+                <span>Most Viewed</span>
+                <div class="tab-pointer absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px] border-l-transparent border-r-transparent border-t-primary {% if active_tab == 'most-viewed' %}{% else %}hidden{% endif %}"></div>
+            </button>
+
+        </div>
+
+    </div>
+</section>

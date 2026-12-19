@@ -1,0 +1,78 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="testimonials" class="py-12 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="mb-8 text-center max-w-xl mx-auto">
+        <h2 data-field="title" class="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'What Our Customers Say' }}</h2>
+        <p data-field="subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">{{ sec.settings.subtitle|default:'Real reviews from real customers' }}</p>
+    </div>
+
+    <div class="relative group/tmr">
+        <button onclick="document.getElementById('mp-testimonials-{{ sec.id }}').scrollBy({left: -320, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 z-10 w-9 h-9 rounded-full bg-white dark:bg-[#16161c] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-400 opacity-0 group-hover/tmr:opacity-100 transition-all shadow-md hover:text-primary hover:border-primary/30">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <div id="mp-testimonials-{{ sec.id }}" class="flex overflow-x-auto gap-4 pb-4 snap-x snap-mandatory hide-scrollbar scroll-smooth">
+            {% if store_reviews %}
+                {% for review in store_reviews %}
+                <div class="min-w-[300px] sm:min-w-[360px] flex-none snap-start p-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] hover:border-primary/20 transition-all space-y-3 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div class="flex text-yellow-400 gap-0.5 text-xs" style="{% if not sec.settings.show_stars %}display:none!important;{% endif %}">
+                            {% for _ in "12345"|make_list %}
+                                {% if forloop.counter <= review.rating %}
+                                    <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                                {% else %}
+                                    <i data-lucide="star" class="w-3.5 h-3.5 text-slate-200 dark:text-slate-700"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <i data-lucide="quote" class="w-5 h-5 text-primary/30"></i>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">"{{ review.body }}"</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5 text-xs">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-[10px]">{{ review.reviewer_name|slice:":1"|upper }}</div>
+                            <span class="font-bold text-slate-900 dark:text-white">{{ review.reviewer_name }}</span>
+                        </div>
+                        {% if review.is_verified_buyer %}
+                        <span class="text-primary text-[10px] font-bold tracking-wide" style="{% if not sec.settings.show_verified_badge %}display:none!important;{% endif %}">✓ VERIFIED</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                {% for i in "123" %}
+                <div class="min-w-[300px] sm:min-w-[360px] flex-none snap-start p-5 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] hover:border-primary/20 transition-all space-y-3 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div class="flex text-yellow-400 gap-0.5 text-xs" style="{% if not sec.settings.show_stars %}display:none!important;{% endif %}">
+                            <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i><i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i><i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i><i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i><i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                        </div>
+                        <i data-lucide="quote" class="w-5 h-5 text-primary/30"></i>
+                    </div>
+                    {% if forloop.counter == 1 %}
+                    <p data-field="review_1_text" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">"{{ sec.settings.review_1_text|default:'Absolutely amazing quality. The product arrived exactly as described and the packaging was superb.' }}"</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5 text-xs">
+                        <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-[10px]">J</div><span data-field="review_1_author" class="font-bold text-slate-900 dark:text-white">{{ sec.settings.review_1_author|default:'James K.' }}</span></div>
+                        <span class="text-primary text-[10px] font-bold" style="{% if not sec.settings.show_verified_badge %}display:none!important;{% endif %}">✓ VERIFIED</span>
+                    </div>
+                    {% elif forloop.counter == 2 %}
+                    <p data-field="review_2_text" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">"{{ sec.settings.review_2_text|default:'Fastest shipping I have ever experienced. Will definitely order again from this store.' }}"</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5 text-xs">
+                        <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-[10px]">A</div><span data-field="review_2_author" class="font-bold text-slate-900 dark:text-white">{{ sec.settings.review_2_author|default:'Amara T.' }}</span></div>
+                        <span class="text-primary text-[10px] font-bold" style="{% if not sec.settings.show_verified_badge %}display:none!important;{% endif %}">✓ VERIFIED</span>
+                    </div>
+                    {% else %}
+                    <p data-field="review_3_text" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">"{{ sec.settings.review_3_text|default:'Outstanding customer support and top-notch product quality. Highly recommended!' }}"</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/5 text-xs">
+                        <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-[10px]">O</div><span data-field="review_3_author" class="font-bold text-slate-900 dark:text-white">{{ sec.settings.review_3_author|default:'Olivia M.' }}</span></div>
+                        <span class="text-primary text-[10px] font-bold" style="{% if not sec.settings.show_verified_badge %}display:none!important;{% endif %}">✓ VERIFIED</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        <button onclick="document.getElementById('mp-testimonials-{{ sec.id }}').scrollBy({left: 320, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 z-10 w-9 h-9 rounded-full bg-white dark:bg-[#16161c] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-400 opacity-0 group-hover/tmr:opacity-100 transition-all shadow-md hover:text-primary hover:border-primary/30">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+    </div>
+</section>

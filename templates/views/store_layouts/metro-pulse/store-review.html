@@ -1,0 +1,262 @@
+{% load static %} {% load store_url %}
+<!doctype html>
+<html lang="en" class="{% if business.store_theme == 'dark' %}dark{% elif business.store_theme == 'light' %}light{% else %}dark{% endif %}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Review {{ item.item_name }} | {{ business.store_name }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: '{{ business.store_accent_color|default:"#10b981" }}',
+              "bg-dark": "#050505",
+              "bg-card": "#0f0f0f",
+            },
+            fontFamily: {
+              sans: ['Inter', 'Roboto', 'Plus Jakarta Sans', 'sans-serif'],
+              display: ['Poppins', 'Outfit', 'sans-serif'],
+              inter: ['Inter', 'sans-serif'],
+              poppins: ['Poppins', 'sans-serif'],
+              roboto: ['Roboto', 'sans-serif'],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background-color: #f8fafc;
+        color: #0f172a;
+      }
+      html.dark body {
+        background-color: #050505;
+        color: #e2e8f0;
+      }
+      .star-rating svg {
+        cursor: pointer;
+        transition: color 0.2s;
+      }
+      .star-rating svg.active {
+        color: #eab308; /* yellow-500 */
+      }
+    </style>
+    {% if business.developer_mode_enabled and business.store_head_scripts %}
+      {{ business.store_head_scripts|safe }}
+    {% endif %}
+  </head>
+  <body class="font-sans antialiased min-h-screen flex flex-col">
+    <!-- Navbar -->
+    
+        <nav class="w-full z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-b border-primary/10 dark:border-primary/20 py-4 px-8 md:px-16 flex items-center justify-between">
+            <a href="{% store_url business.store_slug %}" class="flex items-center gap-3">
+                {% if business.business_image %}
+                <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-10 w-auto object-contain" />
+                {% else %}
+                <div class="h-10 w-10 rounded-xl bg-primary/20 border border-primary/15 dark:border-primary/30 flex items-center justify-center font-bold text-primary dark:text-primary/60 font-display text-base">
+                    {{ business.store_name|slice:":1"|upper }}
+                </div>
+                <span class="text-xl font-display font-bold tracking-tight text-slate-900 dark:text-amber-100">{{ business.store_name }}</span>
+                {% endif %}
+            </a>
+            <a href="{% store_url business.store_slug %}" class="text-xs font-serif italic text-primary dark:text-primary hover:text-primary/80 uppercase tracking-widest flex items-center gap-2">
+                <span class="text-lg leading-none">&larr;</span> <span>Back to Store</span>
+            </a>
+        </nav>
+
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-12">
+        <div class="max-w-xl w-full bg-white dark:bg-[#0e0e12] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-xl">
+            {% if already_used %}
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <i data-lucide="check-circle-2" class="w-8 h-8 text-primary"></i>
+                    </div>
+                    <h1 class="text-2xl font-display font-bold text-slate-900 dark:text-white mb-2">Review Submitted</h1>
+                    <p class="text-slate-500 dark:text-slate-400">Thank you! Your review for this item has already been submitted and the link is now inactive.</p>
+                </div>
+            {% else %}
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-display font-bold text-slate-900 dark:text-white mb-2">How did we do?</h1>
+                    <p class="text-slate-500 dark:text-slate-400">Leave a review for your recent purchase</p>
+                </div>
+
+                <div class="flex items-center gap-4 p-4 bg-slate-50 dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10 mb-8">
+                    {% if item.images.first %}
+                        <img src="{{ item.images.first.image.url }}" alt="{{ item.item_name }}" class="w-16 h-16 rounded-xl object-cover" />
+                    {% else %}
+                        <div class="w-16 h-16 rounded-xl bg-slate-200 dark:bg-white/10 flex items-center justify-center">
+                            <i data-lucide="package" class="w-6 h-6 text-slate-400"></i>
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h3 class="font-bold text-slate-900 dark:text-white">{{ item.item_name }}</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Rate your experience</p>
+                    </div>
+                </div>
+
+                <form id="review-form" class="space-y-6">
+                    <input type="hidden" id="token_id" value="{{ token.id }}">
+                    
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-700 dark:text-slate-300">Your Name</label>
+                        <input type="text" id="reviewer_name" value="{{ token.customer_name|default:'' }}" placeholder="John Doe" required class="w-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all" />
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-700 dark:text-slate-300">Rating</label>
+                        <div class="flex items-center gap-2 star-rating text-slate-300 dark:text-slate-600">
+                            <i data-lucide="star" data-rating="1" class="w-8 h-8 fill-current text-slate-200 dark:text-slate-700 hover:text-yellow-500"></i>
+                            <i data-lucide="star" data-rating="2" class="w-8 h-8 fill-current text-slate-200 dark:text-slate-700 hover:text-yellow-500"></i>
+                            <i data-lucide="star" data-rating="3" class="w-8 h-8 fill-current text-slate-200 dark:text-slate-700 hover:text-yellow-500"></i>
+                            <i data-lucide="star" data-rating="4" class="w-8 h-8 fill-current text-slate-200 dark:text-slate-700 hover:text-yellow-500"></i>
+                            <i data-lucide="star" data-rating="5" class="w-8 h-8 fill-current text-slate-200 dark:text-slate-700 hover:text-yellow-500"></i>
+                        </div>
+                        <input type="hidden" id="rating_value" value="0">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-700 dark:text-slate-300">Your Review</label>
+                        <textarea id="review_text" rows="4" placeholder="Tell others what you think about this product..." class="w-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"></textarea>
+                    </div>
+
+                    <button type="submit" id="submit-btn" class="w-full py-4 bg-primary text-slate-900 dark:text-white rounded-xl font-bold hover:opacity-90 active:scale-95 transition-all">Submit Review</button>
+                </form>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        {% if not already_used %}
+        // Star Rating Logic
+        const stars = document.querySelectorAll('.star-rating svg');
+        const ratingInput = document.getElementById('rating_value');
+        let currentRating = 0;
+
+        stars.forEach(star => {
+            star.addEventListener('mouseover', (e) => {
+                const rating = parseInt(e.currentTarget.dataset.rating);
+                highlightHover(rating);
+            });
+
+            star.addEventListener('mouseout', () => {
+                highlightStars(currentRating);
+            });
+
+            star.addEventListener('click', (e) => {
+                currentRating = parseInt(e.currentTarget.dataset.rating);
+                ratingInput.value = currentRating;
+                highlightStars(currentRating);
+            });
+        });
+
+        function highlightHover(rating) {
+            stars.forEach(s => {
+                const sRating = parseInt(s.dataset.rating);
+                if (sRating <= rating) {
+                    s.classList.add('text-yellow-500');
+                    s.classList.remove('text-slate-200', 'dark:text-slate-700');
+                } else {
+                    s.classList.remove('text-yellow-500');
+                    if (sRating > currentRating) {
+                        s.classList.add('text-slate-200', 'dark:text-slate-700');
+                    }
+                }
+            });
+        }
+
+        function highlightStars(rating) {
+            stars.forEach(s => {
+                const sRating = parseInt(s.dataset.rating);
+                if (sRating <= rating) {
+                    s.classList.add('text-yellow-500');
+                    s.classList.remove('text-slate-200', 'dark:text-slate-700');
+                } else {
+                    s.classList.remove('text-yellow-500');
+                    s.classList.add('text-slate-200', 'dark:text-slate-700');
+                }
+            });
+        }
+
+        // Form Submission
+        document.getElementById('review-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const rating = parseInt(ratingInput.value);
+            if (rating === 0) {
+                Swal.fire({
+                    title: 'Rating Required',
+                    text: 'Please select a star rating.',
+                    icon: 'warning',
+                    confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+                });
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto"></i>';
+            lucide.createIcons();
+
+            const data = {
+                token: document.getElementById('token_id').value,
+                reviewer_name: document.getElementById('reviewer_name').value,
+                rating: rating,
+                review_text: document.getElementById('review_text').value
+            };
+
+            try {
+                const response = await fetch('/api/v1/user/submit-review/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                if (result.status) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: 'Your review has been submitted.',
+                        icon: 'success',
+                        confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Error',
+                        text: result.message,
+                        icon: 'error',
+                        confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+                    });
+                    btn.disabled = false;
+                    btn.innerText = 'Submit Review';
+                }
+            } catch (err) {
+                Swal.fire({
+                    title: 'Error',
+                    text: 'A network error occurred.',
+                    icon: 'error',
+                    confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+                });
+                btn.disabled = false;
+                btn.innerText = 'Submit Review';
+            }
+        });
+        {% endif %}
+    </script>
+  </body>
+</html>

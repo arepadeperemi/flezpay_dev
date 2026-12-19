@@ -1,0 +1,281 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Two-Factor Authentication | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: { DEFAULT: "#cfff45" },
+              bg: { dark: "hsl(220,15%,8%)", card: "hsl(220,15%,14%)" },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      .input-field {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .input-field:focus {
+        outline: none;
+        border-color: #cfff45;
+        box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.08);
+      }
+      .orb {
+        background: radial-gradient(
+          circle,
+          rgba(74, 222, 128, 0.15) 0%,
+          transparent 70%
+        );
+      }
+      @keyframes floatUp {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .fade-up {
+        animation: floatUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .btn-glow:hover {
+        box-shadow: 0 8px 25px rgba(74, 222, 128, 0.25);
+      }
+      @keyframes pop {
+        0% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        70% {
+          transform: scale(1.1);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      .pop {
+        animation: pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .pinput-box {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #fff;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        outline: none;
+      }
+      @media (min-width: 640px) {
+        .pinput-box {
+          height: 56px;
+          font-size: 1.5rem;
+          border-radius: 12px;
+        }
+      }
+      .pinput-box:focus {
+        border-color: #cfff45;
+        background: rgba(74, 222, 128, 0.05);
+        box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.1);
+        transform: translateY(-2px);
+      }
+      .pinput-box.filled {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      /* Light mode overrides */
+      html:not(.dark) body {
+        color: #1e293b;
+      }
+      html:not(.dark) .pinput-box {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        color: #0f172a;
+      }
+      html:not(.dark) .pinput-box.filled {
+        background: #f8fafc;
+        border-color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 dark:bg-bg-dark text-slate-800 dark:text-slate-200 font-sans antialiased min-h-screen flex items-center justify-center p-6 relative"
+  >
+    <div
+      class="orb absolute top-0 left-1/4 w-[700px] h-[700px] rounded-full opacity-25 -z-0 pointer-events-none"
+    ></div>
+    <div
+      class="orb absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full opacity-15 -z-0 pointer-events-none"
+    ></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <div
+      class="w-full max-w-md relative z-10 bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded-2xl p-8 lg:p-10"
+    >
+      <a
+        href="/"
+        class="flex items-center mb-10"
+      >
+        <img src="/static/assets/image/logo.webp" alt="FlezPay" style="height: 38px; width: auto;">
+      </a>
+
+      <div class="fade-up">
+        <div
+          class="w-16 h-16 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center text-primary mb-8"
+        >
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <h1
+          class="text-3xl font-display font-bold text-slate-900 dark:text-white mb-2"
+        >
+          Authenticator Code
+        </h1>
+        <p class="text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
+          Enter the 6-digit code from your authenticator app to secure your
+          account login.
+        </p>
+
+        <form id="2fa-form" class="space-y-8" onsubmit="handle2FA(event)">
+          <!-- Pinput Container -->
+          <div class="space-y-4">
+            <div class="flex gap-2 sm:gap-3" id="pinput-container">
+              <input
+                type="text"
+                maxlength="1"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                class="pinput-box"
+                data-index="0"
+                autofocus
+              />
+              <input
+                type="text"
+                maxlength="1"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                class="pinput-box"
+                data-index="1"
+              />
+              <input
+                type="text"
+                maxlength="1"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                class="pinput-box"
+                data-index="2"
+              />
+              <input
+                type="text"
+                maxlength="1"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                class="pinput-box"
+                data-index="3"
+              />
+              <input
+                type="text"
+                maxlength="1"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                class="pinput-box"
+                data-index="4"
+              />
+              <input
+                type="text"
+                maxlength="1"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                class="pinput-box"
+                data-index="5"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="verify-btn"
+            class="btn-glow w-full bg-primary text-black font-bold py-4 rounded-xl text-sm transition-all flex items-center justify-center gap-2"
+          >
+            <span id="verify-btn-text">Verify Account</span>
+            <i data-lucide="arrow-right" class="w-4 h-4" id="verify-icon"></i>
+            <svg
+              id="verify-spinner"
+              class="hidden animate-spin w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <circle
+                class="opacity-25"
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="4"
+              ></circle>
+              <path
+                class="opacity-75"
+                fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+              ></path>
+            </svg>
+          </button>
+
+          <a
+            href="/login"
+            class="auth-text-link flex items-center justify-center gap-2 text-sm hover:underline"
+          >
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to sign in
+          </a>
+        </form>
+      </div>
+    </div>
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script src="{% static 'js/2fa-flow.js' %}"></script>
+    <script>
+      lucide.createIcons();
+    </script>
+  </body>
+</html>

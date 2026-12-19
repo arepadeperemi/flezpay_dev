@@ -1,0 +1,346 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Admin Dashboard - Expired Accounts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header with Notifications Toggle -->
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">
+            Expired Accounts
+          </h1>
+          <p class="text-gray-600">Assign plans manually to expired accounts</p>
+        </div>
+        <button
+          onclick="toggleNotifications()"
+          class="relative p-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <svg
+            class="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            ></path>
+          </svg>
+          <span
+            id="notificationBadge"
+            class="hidden absolute top-1 right-1 w-3 h-3 bg-red-500 rounded-full"
+          ></span>
+        </button>
+      </div>
+
+      <!-- Search and Filters -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6 mb-6">
+        <div class="flex flex-col sm:flex-row gap-4">
+          <div class="flex-1 relative">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search by email, user ID, store name, or plan... (auto-searches)"
+              class="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all text-sm"
+            />
+            <svg class="w-5 h-5 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+          <button
+            onclick="resetSearch()"
+            class="px-5 py-2.5 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Content Container -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <!-- Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-100 text-xs font-semibold uppercase text-gray-600 tracking-wider">
+                <th class="p-4">User</th>
+                <th class="p-4">Store Name</th>
+                <th class="p-4">Current Plan</th>
+                <th class="p-4">Expiry Date</th>
+                <th class="p-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="expiredTableBody" class="divide-y divide-gray-100 text-sm">
+              <!-- Content loaded via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <!-- Pagination controls dynamically inserted here -->
+      </div>
+    </div>
+
+    <!-- Modal for assigning plan -->
+    <div id="assignPlanModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div class="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" aria-hidden="true" onclick="closeAssignModal()"></div>
+            
+            <div class="inline-block px-4 pt-5 pb-4 overflow-hidden text-left align-bottom transition-all transform bg-white rounded-xl shadow-xl sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+                <div>
+                    <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                        <h3 class="text-lg font-semibold text-gray-900" id="modal-title">
+                            Assign Plan
+                        </h3>
+                        <button onclick="closeAssignModal()" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">User Account</label>
+                        <input type="text" id="modalUserEmail" class="block w-full bg-gray-100 border border-gray-300 rounded-lg py-2 px-3 text-sm focus:outline-none text-gray-600" disabled>
+                        <input type="hidden" id="modalUserId">
+                    </div>
+                    
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Choose Plan</label>
+                        <select id="modalPlanSelect" class="block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            {% for plan in plans %}
+                                <option value="{{ plan.uniq_id }}">{{ plan.plan_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Duration (Months)</label>
+                        <input type="number" id="modalDuration" min="1" value="1" class="block w-full border border-gray-300 rounded-lg py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+                
+                <div class="mt-6 sm:flex sm:flex-row-reverse gap-3">
+                    <button type="button" onclick="submitPlanAssignment()" class="inline-flex justify-center w-full px-4 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:w-auto shadow-sm">
+                        Assign Plan
+                    </button>
+                    <button type="button" onclick="closeAssignModal()" class="mt-3 sm:mt-0 inline-flex justify-center w-full px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:w-auto">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        let currentSearch = '';
+        const perPage = 10;
+        let searchTimeout = null;
+
+        async function loadExpiredAccounts(page = 1, search = '') {
+            currentPage = page;
+            currentSearch = search;
+            
+            const tbody = document.getElementById('expiredTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-gray-500">Loading expired accounts...</td></tr>';
+            
+            try {
+                const url = `/admin/api/expired-accounts?page=${page}&per_page=${perPage}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
+                const response = await fetch(url, { credentials: 'include' });
+                if (!response.ok) throw new Error('Network response was not ok');
+                
+                const data = await response.json();
+                
+                if (data.status !== 'success' || !data.users || data.users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-gray-500">No expired accounts found.</td></tr>';
+                    displayPagination(null);
+                    return;
+                }
+                
+                tbody.innerHTML = data.users.map(user => `
+                    <tr class="hover:bg-gray-50/80 transition-colors">
+                        <td class="p-4 align-middle">
+                            <div class="font-medium text-gray-900">${user.email}</div>
+                            <div class="text-xs text-gray-500 font-mono">ID: ${user.user_id}</div>
+                        </td>
+                        <td class="p-4 align-middle text-gray-600">${user.store_name || '<span class="text-gray-400 italic">No store</span>'}</td>
+                        <td class="p-4 align-middle">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200">
+                                ${user.current_plan || 'Starter (Free)'}
+                            </span>
+                        </td>
+                        <td class="p-4 align-middle">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                ${new Date(user.expiry_date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                            </span>
+                        </td>
+                        <td class="p-4 align-middle text-right">
+                            <button onclick="openAssignModal('${user.user_id}', '${user.email}')" class="px-3.5 py-1.5 bg-blue-50 text-blue-600 font-medium text-xs rounded-lg hover:bg-blue-100 transition-colors border border-blue-200/60 shadow-sm">
+                                Assign Plan
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+                
+                displayPagination(data.pagination);
+            } catch (error) {
+                console.error('Error loading expired accounts:', error);
+                tbody.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-red-500">Error loading data. Please try again.</td></tr>';
+                displayPagination(null);
+            }
+        }
+
+        function displayPagination(pagination) {
+            const paginationDiv = document.getElementById('pagination');
+            if (!paginationDiv) return;
+            
+            if (!pagination || pagination.total_pages <= 1) {
+                paginationDiv.innerHTML = pagination && pagination.total_items > 0 ? `
+                    <div class="text-sm text-gray-500">
+                        Showing all ${pagination.total_items} expired account${pagination.total_items > 1 ? 's' : ''}
+                    </div>
+                ` : '';
+                return;
+            }
+            
+            const pages = [];
+            const maxPages = 5;
+            let startPage = Math.max(1, pagination.current_page - Math.floor(maxPages / 2));
+            let endPage = Math.min(pagination.total_pages, startPage + maxPages - 1);
+            
+            if (endPage - startPage < maxPages - 1) {
+                startPage = Math.max(1, endPage - maxPages + 1);
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                pages.push(i);
+            }
+            
+            paginationDiv.innerHTML = `
+                <div class="flex items-center space-x-1 sm:space-x-2">
+                    <button 
+                        onclick="loadExpiredAccounts(${pagination.current_page - 1}, '${currentSearch}')"
+                        ${!pagination.has_previous ? 'disabled' : ''}
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg ${pagination.has_previous ? 'hover:bg-gray-50 text-gray-700' : 'opacity-50 cursor-not-allowed text-gray-400'}"
+                    >
+                        Previous
+                    </button>
+                    
+                    ${pages.map(page => `
+                        <button 
+                            onclick="loadExpiredAccounts(${page}, '${currentSearch}')"
+                            class="px-3 py-1.5 text-sm border rounded-lg font-medium ${page === pagination.current_page ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}"
+                        >
+                            ${page}
+                        </button>
+                    `).join('')}
+                    
+                    <button 
+                        onclick="loadExpiredAccounts(${pagination.current_page + 1}, '${currentSearch}')"
+                        ${!pagination.has_next ? 'disabled' : ''}
+                        class="px-3 py-1.5 text-sm border border-gray-300 rounded-lg ${pagination.has_next ? 'hover:bg-gray-50 text-gray-700' : 'opacity-50 cursor-not-allowed text-gray-400'}"
+                    >
+                        Next
+                    </button>
+                </div>
+                
+                <div class="text-sm text-gray-600">
+                    Showing ${(pagination.current_page - 1) * pagination.per_page + 1} to ${Math.min(pagination.current_page * pagination.per_page, pagination.total_items)} of ${pagination.total_items} accounts
+                </div>
+            `;
+        }
+
+        function resetSearch() {
+            const input = document.getElementById('searchInput');
+            if (input) {
+                input.value = '';
+            }
+            loadExpiredAccounts(1, '');
+        }
+
+        function setupRealTimeSearch() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        loadExpiredAccounts(1, e.target.value.trim());
+                    }, 400);
+                });
+            }
+        }
+
+        function openAssignModal(userId, userEmail) {
+            document.getElementById('modalUserId').value = userId;
+            document.getElementById('modalUserEmail').value = userEmail;
+            document.getElementById('modalDuration').value = 1;
+            document.getElementById('assignPlanModal').classList.remove('hidden');
+        }
+
+        function closeAssignModal() {
+            document.getElementById('assignPlanModal').classList.add('hidden');
+        }
+
+        async function submitPlanAssignment() {
+            const userId = document.getElementById('modalUserId').value;
+            const planId = document.getElementById('modalPlanSelect').value;
+            const duration = document.getElementById('modalDuration').value;
+
+            if(!planId || !duration || duration < 1) {
+                Swal.fire('Error', 'Please select a plan and valid duration.', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/admin/api/expired-accounts/assign-plan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        plan_id: planId,
+                        months: parseInt(duration)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.status === 'success') {
+                    closeAssignModal();
+                    Swal.fire('Success', data.message, 'success');
+                    loadExpiredAccounts(currentPage, currentSearch);
+                } else {
+                    Swal.fire('Error', data.message || 'An error occurred', 'error');
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Network error occurred', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupRealTimeSearch();
+            loadExpiredAccounts(1, '');
+        });
+    </script>
+  </body>
+</html>

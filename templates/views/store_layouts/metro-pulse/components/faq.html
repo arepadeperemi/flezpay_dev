@@ -1,0 +1,38 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="faq" class="py-12 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="mb-8 text-center max-w-xl mx-auto">
+        <h2 data-field="title" class="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'Frequently Asked Questions' }}</h2>
+        <p data-field="subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">{{ sec.settings.subtitle|default:'Everything you need to know about ordering with us' }}</p>
+    </div>
+    <div class="max-w-2xl mx-auto space-y-3">
+        {% for i in "12345" %}
+        {% with q_key="q_"|add:forloop.counter|stringformat:"s" a_key="a_"|add:forloop.counter|stringformat:"s" %}
+        <details class="group rounded-xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] overflow-hidden">
+            <summary class="flex items-center justify-between p-4 cursor-pointer list-none select-none hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                <span data-field="{{ q_key }}" class="text-sm font-semibold text-slate-900 dark:text-white pr-4">
+                    {% if forloop.counter == 1 %}{{ sec.settings.q_1|default:'How long does delivery take?' }}
+                    {% elif forloop.counter == 2 %}{{ sec.settings.q_2|default:'What is your return policy?' }}
+                    {% elif forloop.counter == 3 %}{{ sec.settings.q_3|default:'Do you offer international shipping?' }}
+                    {% elif forloop.counter == 4 %}{{ sec.settings.q_4|default:'How do I track my order?' }}
+                    {% else %}{{ sec.settings.q_5|default:'What payment methods do you accept?' }}
+                    {% endif %}
+                </span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0 group-open:rotate-180 transition-transform"></i>
+            </summary>
+            <div class="px-4 pb-4 text-sm text-slate-500 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-white/5 pt-3">
+                <span data-field="{{ a_key }}">
+                    {% if forloop.counter == 1 %}{{ sec.settings.a_1|default:'Most orders are delivered within 2-5 business days depending on your location.' }}
+                    {% elif forloop.counter == 2 %}{{ sec.settings.a_2|default:'We offer a hassle-free 30-day return policy on all items in original condition.' }}
+                    {% elif forloop.counter == 3 %}{{ sec.settings.a_3|default:'Yes, we ship to over 50 countries worldwide. Additional charges may apply.' }}
+                    {% elif forloop.counter == 4 %}{{ sec.settings.a_4|default:'Once your order ships, you will receive an email with your tracking number.' }}
+                    {% else %}{{ sec.settings.a_5|default:'We accept all major credit cards, bank transfers, and wallet payments.' }}
+                    {% endif %}
+                </span>
+            </div>
+        </details>
+        {% endwith %}
+        {% endfor %}
+    </div>
+</section>

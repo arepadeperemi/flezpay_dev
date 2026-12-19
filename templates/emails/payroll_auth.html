@@ -1,0 +1,58 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Payroll Authorization - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">Authorization Required for Payroll Changes</h1>
+<p class="body-text">Hello {% if first_name %}{{ first_name }}{% else %}there{% endif %},</p>
+<p class="body-text">You've requested to <strong>add or edit payroll details</strong> in your Flezpay account. To complete this action, please use the following verification code:</p>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" class="pinput-table">
+  <tr>
+    {% for digit in auth_pin|stringformat:"s" %}
+    <td style="padding-right: 8px;">
+      <div class="pinput-box">{{ digit }}</div>
+    </td>
+    {% endfor %}
+  </tr>
+</table>
+
+<p class="body-text">This authorization code will expire in <strong>10 minutes</strong> for security reasons.</p>
+
+{% if location or time or device or action_type %}
+<div class="info-card">
+  <p style="margin-top:0;"><strong>Request details:</strong></p>
+  {% if location %}
+  <p>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+    Location: <strong>{{ location }}</strong>
+  </p>
+  {% endif %}
+  {% if time %}
+  <p>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Time: <strong>{{ time }}</strong>
+  </p>
+  {% endif %}
+  {% if device %}
+  <p>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+    Device: <strong>{{ device }}</strong>
+  </p>
+  {% endif %}
+  {% if action_type %}
+  <p style="margin-bottom:0;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><polyline points="14 2 14 8 20 8"/></svg>
+    Action: <strong>{{ action_type }}</strong>
+  </p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 14px 16px; margin: 20px 0; font-size: 13px; color: #92400e;">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+  <strong>Security Alert:</strong> This code allows changes to your payroll information. Do not share it with anyone.
+</div>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}

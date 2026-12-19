@@ -1,0 +1,250 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Tickets - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    
+        </div>
+      </div>
+    </div>
+    
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">Support Tickets</h1>
+          <p class="text-gray-600">Manage and respond to user support requests</p>
+        </div>
+        <a href="/admin/tickets/create/" class="px-5 py-2.5 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors flex items-center space-x-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+          <span>New Ticket</span>
+        </a>
+      </div>
+
+      <!-- Search and Filters -->
+      <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="md:col-span-2">
+            <input type="text" id="searchInput" placeholder="Search by ticket number, subject, or user..." class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none" />
+          </div>
+          <div>
+            <select id="statusFilter" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+          <div>
+            <select id="priorityFilter" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none">
+              <option value="all">All Priorities</option>
+              <option value="low">Low</option>
+              <option value="mid">Mid</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tickets Table -->
+      <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Ticket</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Subject</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Priority</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Department</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Last Activity</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ticketsTableBody" class="bg-white divide-y divide-gray-200">
+              <tr>
+                <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                  <div class="flex flex-col items-center">
+                    <svg class="w-8 h-8 animate-spin text-indigo-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <p>Loading tickets...</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="mt-6 flex items-center justify-between">
+      </div>
+    </div>
+
+    <script>
+      let currentPage = 1;
+      let searchTimeout = null;
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadTickets();
+        
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          clearTimeout(searchTimeout);
+          searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            loadTickets();
+          }, 500);
+        });
+        
+        document.getElementById('statusFilter').addEventListener('change', () => {
+          currentPage = 1;
+          loadTickets();
+        });
+        
+        document.getElementById('priorityFilter').addEventListener('change', () => {
+          currentPage = 1;
+          loadTickets();
+        });
+      });
+      
+      async function loadTickets() {
+        const search = document.getElementById('searchInput').value;
+        const status = document.getElementById('statusFilter').value;
+        const priority = document.getElementById('priorityFilter').value;
+        
+        try {
+          const response = await fetch(`/admin/api/tickets?page=${currentPage}&search=${encodeURIComponent(search)}&status=${status}&priority=${priority}`, {
+            credentials: 'include'
+          });
+          const data = await response.json();
+          
+          if (data.status) {
+            renderTickets(data.tickets);
+            renderPagination(data.pagination);
+          } else {
+            Swal.fire('Error', data.message || 'Failed to load tickets', 'error');
+          }
+        } catch (error) {
+          console.error('Error loading tickets:', error);
+          Swal.fire('Error', 'An unexpected error occurred', 'error');
+        }
+      }
+
+      function renderTickets(tickets) {
+        const tbody = document.getElementById('ticketsTableBody');
+        tbody.innerHTML = '';
+        
+        if (tickets.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="px-6 py-12 text-center text-gray-500">
+                No tickets found.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+        
+        tickets.forEach(ticket => {
+          const statusColors = {
+            'pending': 'bg-yellow-100 text-yellow-800',
+            'active': 'bg-blue-100 text-blue-800',
+            'completed': 'bg-green-100 text-green-800'
+          };
+          
+          const priorityColors = {
+            'low': 'bg-gray-100 text-gray-800',
+            'mid': 'bg-orange-100 text-orange-800',
+            'high': 'bg-red-100 text-red-800'
+          };
+          
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-gray-50 transition-colors cursor-pointer';
+          tr.onclick = () => window.location.href = `/admin/tickets/${ticket.ticket_number}/`;
+          
+          tr.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span class="font-medium text-indigo-600">${ticket.ticket_number}</span>
+            </td>
+            <td class="px-6 py-4">
+              <div class="text-sm font-medium text-gray-900">${ticket.subject}</div>
+              <div class="text-xs text-gray-500 mt-1">${ticket.affected_users_count} user(s)</div>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[ticket.status] || 'bg-gray-100'} uppercase">
+                ${ticket.status}
+              </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${priorityColors[ticket.priority] || 'bg-gray-100'} uppercase">
+                ${ticket.priority}
+              </span>
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+              ${ticket.department ? ticket.department.name : '-'}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+              ${new Date(ticket.last_activity_at).toLocaleString()}
+            </td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+              <button onclick="event.stopPropagation(); window.location.href='/admin/tickets/${ticket.ticket_number}/'" class="text-indigo-600 hover:text-indigo-900 font-medium">View</button>
+            </td>
+          `;
+          
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderPagination(pagination) {
+        const container = document.getElementById('pagination');
+        container.innerHTML = '';
+        
+        if (pagination.total_pages <= 1) return;
+        
+        const info = document.createElement('div');
+        info.className = 'text-sm text-gray-700';
+        info.innerHTML = `Showing page <span class="font-medium">${pagination.current_page}</span> of <span class="font-medium">${pagination.total_pages}</span>`;
+        container.appendChild(info);
+        
+        const controls = document.createElement('div');
+        controls.className = 'flex space-x-2';
+        
+        if (pagination.has_prev) {
+          const prevBtn = document.createElement('button');
+          prevBtn.className = 'px-3 py-1 border border-gray-300 rounded bg-white text-gray-600 hover:bg-gray-50 transition-colors';
+          prevBtn.textContent = 'Previous';
+          prevBtn.onclick = () => {
+            currentPage--;
+            loadTickets();
+          };
+          controls.appendChild(prevBtn);
+        }
+        
+        if (pagination.has_next) {
+          const nextBtn = document.createElement('button');
+          nextBtn.className = 'px-3 py-1 border border-gray-300 rounded bg-white text-gray-600 hover:bg-gray-50 transition-colors';
+          nextBtn.textContent = 'Next';
+          nextBtn.onclick = () => {
+            currentPage++;
+            loadTickets();
+          };
+          controls.appendChild(nextBtn);
+        }
+        
+        container.appendChild(controls);
+      }
+    </script>
+  </body>
+</html>

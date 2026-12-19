@@ -1,0 +1,30 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="feature_columns" class="py-12 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="mb-8 text-center max-w-xl mx-auto">
+        <h2 data-field="title" class="text-xl sm:text-2xl font-display font-black text-slate-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'Why Shop With Us?' }}</h2>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for i in "123" %}
+        <div class="rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] p-6 space-y-3 hover:border-primary/20 transition-all shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                {% if forloop.counter == 1 %}<i data-lucide="{{ sec.settings.col_1_icon|default:'zap' }}" class="w-5 h-5 text-primary"></i>
+                {% elif forloop.counter == 2 %}<i data-lucide="{{ sec.settings.col_2_icon|default:'heart' }}" class="w-5 h-5 text-primary"></i>
+                {% else %}<i data-lucide="{{ sec.settings.col_3_icon|default:'globe' }}" class="w-5 h-5 text-primary"></i>
+                {% endif %}
+            </div>
+            {% if forloop.counter == 1 %}
+            <h3 data-field="col_1_title" class="font-display font-bold text-sm text-slate-900 dark:text-white">{{ sec.settings.col_1_title|default:'Lightning Fast' }}</h3>
+            <p data-field="col_1_desc" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ sec.settings.col_1_desc|default:'Same-day processing for all orders placed before 3PM.' }}</p>
+            {% elif forloop.counter == 2 %}
+            <h3 data-field="col_2_title" class="font-display font-bold text-sm text-slate-900 dark:text-white">{{ sec.settings.col_2_title|default:'Curated With Care' }}</h3>
+            <p data-field="col_2_desc" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ sec.settings.col_2_desc|default:'Every product is hand-selected and quality-checked before listing.' }}</p>
+            {% else %}
+            <h3 data-field="col_3_title" class="font-display font-bold text-sm text-slate-900 dark:text-white">{{ sec.settings.col_3_title|default:'Global Reach' }}</h3>
+            <p data-field="col_3_desc" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ sec.settings.col_3_desc|default:'We ship to over 50 countries across 6 continents.' }}</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</section>

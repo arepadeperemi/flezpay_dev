@@ -1,0 +1,600 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>FlezPay POS | Enterprise Solution</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- SEO Best Practices -->
+    <meta
+      name="description"
+      content="Discover the FlezPay POS Enterprise Solution. A modern, tablet-optimized point of sale system with smart checkouts, customer rewards, cashier analytics, and more."
+    />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body
+    class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col h-full relative overflow-hidden bg-slate-50 dark:bg-bg-dark"
+      >
+        <style>
+          .swup-transition-main {
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+          html.is-animating .swup-transition-main {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+          }
+        </style>
+
+        <!-- Mobile Sidebar Toggle -->
+        <button
+          id="sidebar-toggle"
+          class="absolute top-6 left-6 z-[60] p-2.5 bg-white/50 dark:bg-bg-card/50 backdrop-blur-md rounded-xl lg:hidden shadow-lg border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-bg-card transition-all"
+        >
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+
+        <!-- Main Scrollable Area -->
+        <div
+          class="flex-1 overflow-y-auto w-full h-full p-6 lg:p-12 relative z-10"
+        >
+          <!-- Ambient Glows -->
+          <div
+            class="fixed top-[-100px] right-[-100px] w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] pointer-events-none -z-10"
+          ></div>
+          <div
+            class="fixed bottom-[-150px] left-[-100px] w-[400px] h-[400px] bg-blue-500/10 rounded-full blur-[100px] pointer-events-none -z-10"
+          ></div>
+
+          <div
+            class="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-20 min-h-[80vh]"
+          >
+            <!-- Left: Kit Image (Smaller & Compact) -->
+            <div class="flex-1 w-full flex justify-center items-center">
+              <div class="relative w-full max-w-md">
+                <div
+                  class="absolute inset-0 bg-gradient-to-tr from-primary/20 to-transparent rounded-3xl blur-2xl transform rotate-3 scale-105 -z-10"
+                ></div>
+                <img
+                  src="{% static 'assets/image/pos_kit.png' %}"
+                  alt="POS Kit"
+                  class="w-full h-auto drop-shadow-2xl hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+            </div>
+
+            <!-- Right: Kit Details & Features -->
+            <div class="flex-1 w-full space-y-8">
+              <div>
+                <span
+                  class="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-full text-xs font-bold uppercase tracking-widest mb-4"
+                >
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                  Enterprise Ready
+                </span>
+                <h1
+                  class="text-4xl lg:text-5xl font-display font-light leading-[1.1] tracking-tight text-slate-900 dark:text-white mb-4"
+                >
+                  The Complete
+                  <span class="text-primary font-bold">POS</span> Kit
+                </h1>
+                <p class="text-lg text-slate-600 dark:text-slate-400">
+                  Everything you need to run your business smoothly offline and
+                  sync perfectly online.
+                </p>
+              </div>
+
+              <!-- Compact Features List -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div
+                  class="bg-white/50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl p-4 backdrop-blur-sm flex gap-4 items-start"
+                >
+                  <div
+                    class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"
+                  >
+                    <i data-lucide="tablet-smartphone" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3
+                      class="font-bold text-slate-900 dark:text-white text-sm"
+                    >
+                      Tablet App
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1 truncate">
+                      Responsive and mobile.
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="bg-white/50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl p-4 backdrop-blur-sm flex gap-4 items-start"
+                >
+                  <div
+                    class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"
+                  >
+                    <i data-lucide="scan-line" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3
+                      class="font-bold text-slate-900 dark:text-white text-sm"
+                    >
+                      Smart Scanner
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1 truncate">
+                      Lightning-fast barcodes.
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="bg-white/50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl p-4 backdrop-blur-sm flex gap-4 items-start"
+                >
+                  <div
+                    class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"
+                  >
+                    <i data-lucide="receipt" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3
+                      class="font-bold text-slate-900 dark:text-white text-sm"
+                    >
+                      Receipt Printer
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1 truncate">
+                      Instant invoice printing.
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="bg-white/50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl p-4 backdrop-blur-sm flex gap-4 items-start"
+                >
+                  <div
+                    class="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"
+                  >
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3
+                      class="font-bold text-slate-900 dark:text-white text-sm"
+                    >
+                      Accept Payments
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-1 truncate">
+                      Cards, cash, and mobile.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- CTA -->
+              <div class="pt-4 border-t border-slate-200 dark:border-white/10">
+                <div class="flex items-center justify-between mb-6">
+                  <div>
+                    <p
+                      class="text-sm font-bold uppercase tracking-widest text-slate-500 truncate"
+                    >
+                      Kit Price
+                    </p>
+                    <p
+                      class="text-3xl font-display font-bold text-slate-900 dark:text-white flex items-center"
+                    >
+                      <span class="mr-1">$</span>100
+                    </p>
+                  </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4">
+                  <button
+                    onclick="openBuyKitDrawer()"
+                    class="flex-1 flex items-center justify-center gap-3 bg-primary hover:bg-primary-dark text-black px-8 py-4 rounded-xl font-bold text-lg transition-all hover:scale-[1.02] active:scale-95 shadow-lg shadow-primary/30"
+                  >
+                    Buy Complete Kit
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                  </button>
+
+                  <div class="relative flex-1 group">
+                    <button
+                      class="w-full flex items-center justify-center gap-3 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white px-8 py-4 rounded-xl font-bold text-lg transition-all hover:bg-slate-50 dark:hover:bg-white/10"
+                    >
+                      Download App
+                      <i data-lucide="download" class="w-5 h-5"></i>
+                    </button>
+                    <!-- Dropdown Menu -->
+                    <div
+                      class="absolute bottom-full left-0 w-full mb-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-50"
+                    >
+                      <a
+                        href="https://play.google.com/store/apps/details?id=com.flezpay.pos"
+                        target="_blank"
+                        class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors border-b border-slate-100 dark:border-white/5"
+                      >
+                        <i
+                          data-lucide="smartphone"
+                          class="w-5 h-5 text-emerald-500"
+                        ></i>
+                        <div class="text-left">
+                          <p
+                            class="font-bold text-sm text-slate-900 dark:text-white"
+                          >
+                            Android
+                          </p>
+                          <p class="text-[10px] text-slate-500 truncate">
+                            Google Play Store
+                          </p>
+                        </div>
+                      </a>
+                      <a
+                        href="https://apps.apple.com/app/flezpay-pos"
+                        target="_blank"
+                        class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
+                      >
+                        <i
+                          data-lucide="apple"
+                          class="w-5 h-5 text-slate-900 dark:text-white"
+                        ></i>
+                        <div class="text-left">
+                          <p
+                            class="font-bold text-sm text-slate-900 dark:text-white"
+                          >
+                            iOS
+                          </p>
+                          <p class="text-[10px] text-slate-500 truncate">
+                            Apple App Store
+                          </p>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side Pane Drawer for Buy Kit -->
+        <div
+          id="buyKitDrawer"
+          class="fixed inset-0 z-[100] invisible opacity-0 transition-all duration-300"
+        >
+          <div
+            class="absolute inset-0 bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm drawer-overlay transition-opacity"
+            onclick="closeBuyKitDrawer()"
+          ></div>
+
+          <div
+            class="absolute right-0 top-0 h-full w-full max-w-md bg-white dark:bg-bg-sidebar shadow-2xl transform translate-x-full transition-transform duration-300 drawer-content flex flex-col"
+          >
+            <div
+              class="p-6 border-b border-slate-100 dark:border-white/5 flex items-center justify-between bg-white/50 dark:bg-bg-dark/50 backdrop-blur-md"
+            >
+              <div>
+                <h2
+                  class="text-xl font-bold font-display text-slate-900 dark:text-white"
+                >
+                  Purchase POS Kit
+                </h2>
+                <p
+                  class="text-xs text-slate-500 mt-1 uppercase tracking-widest font-bold truncate"
+                >
+                  Step <span id="current-step-display">1</span> of 3
+                </p>
+              </div>
+              <button
+                onclick="closeBuyKitDrawer()"
+                class="p-2 bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-slate-900 dark:hover:text-white rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+              >
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="p-6 flex-1 overflow-y-auto">
+              <form id="buyKitForm" class="space-y-6">
+                <!-- Step 1: Units -->
+                <div id="drawer-step-1" class="step-container">
+                  <div class="text-center mb-8">
+                    <div
+                      class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4"
+                    >
+                      <i data-lucide="package" class="w-8 h-8 text-primary"></i>
+                    </div>
+                    <h3
+                      class="text-lg font-bold text-slate-900 dark:text-white"
+                    >
+                      How many kits?
+                    </h3>
+                    <p class="text-sm text-slate-500 mt-1 truncate">
+                      Select the number of complete POS kits you need for your
+                      stores.
+                    </p>
+                  </div>
+
+                  <div
+                    class="bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-2xl p-6 flex flex-col items-center"
+                  >
+                    <label
+                      class="block text-xs font-bold uppercase tracking-widest text-slate-500 mb-4"
+                      >Quantity</label
+                    >
+                    <div class="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onclick="updateUnits(-1)"
+                        class="w-12 h-12 flex items-center justify-center rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-all"
+                      >
+                        <i data-lucide="minus" class="w-5 h-5"></i>
+                      </button>
+                      <input
+                        type="number"
+                        id="kit-units"
+                        value="1"
+                        min="1"
+                        max="50"
+                        readonly
+                        class="w-20 bg-transparent text-3xl font-display font-bold text-center text-slate-900 dark:text-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onclick="updateUnits(1)"
+                        class="w-12 h-12 flex items-center justify-center rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-all"
+                      >
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Step 2: Address -->
+                <div id="drawer-step-2" class="step-container hidden space-y-5">
+                  <h3
+                    class="text-lg font-bold text-slate-900 dark:text-white mb-2"
+                  >
+                    Delivery Details
+                  </h3>
+                  <div>
+                    <label
+                      class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                      >Email Address</label
+                    >
+                    <input
+                      type="email"
+                      id="kit-email"
+                      required
+                      class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                      >Phone Number</label
+                    >
+                    <input
+                      type="tel"
+                      id="kit-phone"
+                      required
+                      class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                      >Country</label
+                    >
+                    <select
+                      id="kit-country"
+                      required
+                      class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all appearance-none cursor-pointer text-slate-900 dark:text-white"
+                    >
+                      <option value="" disabled selected>Select Country</option>
+                      {% for country in allowed_countries %}
+                      <option value="{{ country.code }}">
+                        {{ country.name }}
+                      </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                      >State / Province</label
+                    >
+                    <input
+                      type="text"
+                      id="kit-state"
+                      required
+                      class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2"
+                      >Delivery Address</label
+                    >
+                    <textarea
+                      id="kit-address"
+                      required
+                      rows="3"
+                      class="w-full bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none text-slate-900 dark:text-white"
+                    ></textarea>
+                  </div>
+                </div>
+
+                <!-- Step 3: Checkout -->
+                <div id="drawer-step-3" class="step-container hidden">
+                  <h3
+                    class="text-lg font-bold text-slate-900 dark:text-white mb-6"
+                  >
+                    Order Summary
+                  </h3>
+
+                  <div
+                    class="bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-xl p-5 mb-6"
+                  >
+                    <div
+                      class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-white/10 mb-4"
+                    >
+                      <div>
+                        <p class="font-bold text-slate-900 dark:text-white">
+                          Complete POS Kit
+                        </p>
+                        <p class="text-sm text-slate-500 truncate">
+                          Hardware & Software Bundle
+                        </p>
+                      </div>
+                      <p class="font-mono text-slate-900 dark:text-white">
+                        <span class="script-currency-symbol">$</span
+                        ><span id="summary-base-price">100</span>
+                      </p>
+                    </div>
+                    <div
+                      class="flex justify-between items-center text-sm text-slate-600 dark:text-slate-400 mb-2"
+                    >
+                      <p>Quantity</p>
+                      <p class="font-bold">
+                        x<span id="summary-units">1</span>
+                      </p>
+                    </div>
+                    <div
+                      class="flex justify-between items-center text-sm text-slate-600 dark:text-slate-400 mb-4"
+                    >
+                      <p>Shipping</p>
+                      <p class="text-emerald-500 font-bold">Free</p>
+                    </div>
+                    <div
+                      class="flex justify-between items-center pt-4 border-t border-slate-200 dark:border-white/10"
+                    >
+                      <p class="font-bold text-slate-900 dark:text-white">
+                        Total Deducted
+                      </p>
+                      <p class="text-2xl font-display font-bold text-primary">
+                        <span class="script-currency-symbol">$</span
+                        ><span id="summary-total">100</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    class="bg-primary/10 border border-primary/20 rounded-xl p-4 flex items-start gap-3"
+                  >
+                    <i
+                      data-lucide="shield-check"
+                      class="w-5 h-5 text-primary shrink-0 mt-0.5"
+                    ></i>
+                    <p
+                      class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"
+                    >
+                      By confirming this purchase, the total amount will be
+                      securely deducted from your FlezPay wallet balance.
+                    </p>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <!-- Drawer Footer Navigation -->
+            <div
+              class="p-6 border-t border-slate-100 dark:border-white/5 bg-white/50 dark:bg-bg-dark/50 backdrop-blur-md flex gap-4"
+            >
+              <button
+                type="button"
+                id="btn-prev-step"
+                onclick="prevStep()"
+                class="hidden flex-1 py-3.5 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-900 dark:text-white transition-colors"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                id="btn-next-step"
+                onclick="nextStep()"
+                class="flex-[2] flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-black py-3.5 rounded-xl font-bold transition-colors"
+              >
+                <span>Continue</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+              <button
+                type="button"
+                id="btn-submit-step"
+                onclick="submitBuyKit()"
+                class="hidden flex-[2] flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-black py-3.5 rounded-xl font-bold transition-colors shadow-lg shadow-primary/30"
+              >
+                <span>Confirm Purchase</span>
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- The pos.js handles the drawer logic, we will modify it to handle steps -->
+    {% include "partials/scripts.html" %}
+    <script>
+      // Set up the dynamic currency symbol on page load
+      document.addEventListener("DOMContentLoaded", () => {
+        const sym = window.STORE_CURRENCY_SYMBOL || "$";
+        document.querySelectorAll(".script-currency-symbol").forEach((el) => {
+          el.innerText = sym;
+        });
+        if (typeof window.initPOS === "function") {
+          window.initPOS();
+        }
+      });
+      if (document.readyState !== "loading" && typeof window.initPOS === "function") {
+        window.initPOS();
+      }
+    </script>
+  </body>
+</html>

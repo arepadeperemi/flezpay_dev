@@ -1,0 +1,95 @@
+{% load static %}
+<!-- Footer One -->
+<div class="footer-one">
+    <div class="container">
+        <div class="inner-wrapper">
+            <div class="row justify-content-between">
+                <div class="col-xl-4 col-md-3 footer-intro mb-30">
+                    <div class="logo mb-15">
+                        <a href="/" class="d-inline-block">
+                            <img src="/static/assets/image/logo.webp" alt="FlezPay" style="height: 38px; width: auto;">
+                        </a>
+                    </div>
+                    <p class="text-white lh-sm mb-20">The Operating System for <span class="opacity-50"><br>Modern Business & Retail</span></p>
+                    {% if site.email or site.phone or site.address %}
+                    <div class="footer-contact text-white mb-25" style="font-size: 14px; line-height: 1.6;">
+                        {% if site.address %}<div class="d-flex align-items-center mb-1"><i class="bi bi-geo-alt me-2 opacity-75"></i> <span class="opacity-75">{{ site.address }}</span></div>{% endif %}
+                        {% if site.email %}<div class="d-flex align-items-center mb-1"><i class="bi bi-envelope me-2 opacity-75"></i> <a href="mailto:{{ site.email }}" class="text-white opacity-75 text-decoration-none">{{ site.email }}</a></div>{% endif %}
+                        {% if site.phone %}<div class="d-flex align-items-center mb-1"><i class="bi bi-telephone me-2 opacity-75"></i> <a href="tel:{{ site.phone }}" class="text-white opacity-75 text-decoration-none">{{ site.phone }}</a></div>{% endif %}
+                        {% if site.working_hours %}<div class="d-flex align-items-center"><i class="bi bi-clock me-2 opacity-75"></i> <span class="opacity-75">{{ site.working_hours }}</span></div>{% endif %}
+                    </div>
+                    {% endif %}
+                    <ul class="style-none d-flex align-items-center social-icon">
+                        {% if site.facebook_url %}<li><a href="{{ site.facebook_url }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="bi bi-facebook"></i></a></li>{% endif %}
+                        {% if site.twitter_url %}<li><a href="{{ site.twitter_url }}" target="_blank" rel="noopener noreferrer" aria-label="X (formerly Twitter)"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg></a></li>{% endif %}
+                        {% if site.instagram_url %}<li><a href="{{ site.instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="bi bi-instagram"></i></a></li>{% endif %}
+                        {% if site.linkedin_url %}<li><a href="{{ site.linkedin_url }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a></li>{% endif %}
+                    </ul>
+                </div>
+                <div class="col-xl-2 col-md-3 col-sm-4 mb-20">
+                    <h5 class="footer-title">Platform</h5>
+                    <ul class="footer-nav-link style-none">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/public/features">Features</a></li>
+                        <li><a href="/public/pos-system">POS System</a></li>
+                        <li><a href="/public/online-store">Online Store</a></li>
+                        <li><a href="/public/pricing">Pricing Plans</a></li>
+                    </ul>
+                </div>
+                <div class="col-xl-2 col-md-3 col-sm-4 mb-20">
+                    <h5 class="footer-title">Company</h5>
+                    <ul class="footer-nav-link style-none">
+                        <li><a href="/public/about-us">About Us</a></li>
+                        <li><a href="/public/careers">Careers</a></li>
+                        <li><a href="/blog">Blog</a></li>
+                        <li><a href="/help-center">Help Center</a></li>
+                        <li><a href="/public/contact">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div class="col-xl-2 col-md-3 col-sm-4 mb-20">
+                    <h5 class="footer-title">Legal & Support</h5>
+                    <ul class="footer-nav-link style-none">
+                        <li><a href="/terms">Terms of Service</a></li>
+                        <li><a href="/privacy-policy">Privacy Policy</a></li>
+                        <li><a href="/public/cookie-policy">Cookie Policy</a></li>
+                        <li><a href="/login">Merchant Login</a></li>
+                        <li><a href="/signup">Create Account</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="bottom-footer">
+            <div class="row align-items-center">
+                <div class="col-lg-5 order-lg-last mb-15">
+                    <div class="footer-newsletter float-xl-end">
+                        <h5 class="footer-title">Stay Connected</h5>
+                        <form action="#">
+                            <input type="email" placeholder="Enter your email address">
+                            <button><i class="bi bi-arrow-right"></i></button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-lg-7 order-lg-first mb-15">
+                    <a href="/" class="d-none d-lg-inline-block mb-25">
+                        <img src="/static/assets/image/logo.webp" alt="FlezPay" style="height: 34px; width: auto;">
+                    </a>
+                    <div class="d-xl-flex align-items-center">
+                        <ul class="style-none bottom-nav d-flex flex-wrap justify-content-center justify-content-lg-start order-lg-last">
+                            <li><a href="/privacy-policy">Privacy</a></li>
+                            <li><a href="/terms">Terms</a></li>
+                            <li><a href="/public/cookie-policy">Cookies</a></li>
+                            <li><a href="/public/contact">Contact Us</a></li>
+                        </ul>
+                        <div class="copyright me-xl-4 lg-mt-10 order-lg-first">&copy; 2026 FlezPay Inc. All rights reserved.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<button class="scroll-top">
+    <i class="bi bi-arrow-up-short"></i>
+</button>

@@ -1,0 +1,38 @@
+{% load store_url currency_tags %}
+<!-- Vanguard Atelier Minimalist Product Card -->
+<div class="group product-card relative w-full h-full flex flex-col bg-slate-50 dark:bg-[#07090e] transition-all" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}" data-price="{% if item.discounted_price %}{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}{% else %}{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:'0.00' }}{% endif %}">
+    <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="aspect-[4/5] overflow-hidden bg-slate-100 dark:bg-white/[0.02] relative block group/img">
+        {% if item.first_image %}
+            <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover group-hover/img:scale-105 group-hover/img:opacity-80 transition-all duration-700 ease-out">
+        {% else %}
+            <div class="w-full h-full flex items-center justify-center">
+                <i data-lucide="package" class="w-10 h-10 text-slate-300 dark:text-white/10 group-hover/img:text-primary/60 transition-colors duration-700"></i>
+            </div>
+        {% endif %}
+        
+        <div class="absolute inset-x-0 bottom-0 p-0 transform translate-y-full group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300 ease-out z-10">
+            <button type="button" onclick="event.preventDefault(); addToCart('{{ item.item_id }}', '{{ item.item_name|escapejs }}', {% if item.discounted_price %}{{ item.discounted_price|default:0 }}{% else %}{{ item.item_amount|default:0 }}{% endif %}, '{% if item.first_image %}{{ item.first_image.image.url }}{% else %}{% endif %}', 1, {{ item.item_quantity|default_if_none:'null' }}, {{ item.item_weight|default:0 }}, [{% for v in item.variants.all %}{name: '{% if v.variant_name == "custom" or not v.color_hex and not v.color_name %}{{ v.size|escapejs }}{% elif v.color_name %}{{ v.color_name|escapejs }}{% else %}{{ v.size|escapejs }}{% endif %}', hex: '{% if v.variant_name == "custom" %}{% else %}{{ v.color_hex|default:""|escapejs }}{% endif %}', quantity: {{ v.quantity|default:0 }}, size: '{{ v.size|escapejs }}', variant_name: '{% if v.variant_name == "custom" or not v.color_hex and not v.color_name %}custom{% else %}color{% endif %}', price: {% if v.discounted_price %}{{ v.discounted_price }}{% elif v.price %}{{ v.price }}{% else %}null{% endif %}}{% if not forloop.last %},{% endif %}{% endfor %}]);" class="w-full py-4 bg-primary text-black font-bold text-xs tracking-widest uppercase hover:bg-white transition-colors duration-300">
+                Add to Bag
+            </button>
+        </div>
+
+        <div class="absolute top-4 left-4 px-3 py-1 bg-slate-900 dark:bg-white/10 text-white always-white font-mono font-bold text-xs z-10 group-hover/img:bg-primary group-hover/img:text-black transition-colors duration-300">
+            {% if item.discounted_price %}
+                <span class="line-through text-white/50 group-hover/img:text-black/50 text-[0.8em] mr-1">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span> 
+                <span class="text-primary group-hover/img:text-black">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+            {% else %}
+                <span class="text-white always-white group-hover/img:text-black">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+            {% endif %}
+        </div>
+    </a>
+    
+    <div class="pt-4 pb-2 text-left flex flex-col justify-between flex-1">
+        <div>
+            <p class="text-[10px] uppercase font-bold tracking-widest text-slate-400 mb-1 truncate">{{ item.item_category|default:"Object" }}</p>
+            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase group-hover:text-primary transition-colors line-clamp-2 leading-tight">{{ item.item_name }}</h3>
+            </a>
+        </div>
+    </div>
+</div>
+

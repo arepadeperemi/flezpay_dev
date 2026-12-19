@@ -1,0 +1,18 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<div id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="announcement" class="w-full text-white py-2.5 px-4 transition-all text-xs tracking-wide select-none font-sans relative z-30" style="{% if not sec.visible %}display: none !important;{% endif %} background-color: {{ sec.settings.bg_color|default:business.store_accent_color|default:'#7bb331' }} !important;">
+    <div class="max-w-7xl mx-auto flex items-center justify-between relative">
+        <div class="flex-1 text-center font-bold tracking-wider uppercase text-[11px] sm:text-xs">
+            <span data-field="text">{{ sec.settings.text|default:'MID-SEASON SALE UP TO 70% OFF. USE CODE: “SALE70”.' }}</span>
+            {% if sec.settings.show_link|default:True %}
+            <a href="#product-grid" data-field="link_text" class="underline ml-2 hover:opacity-80 transition-opacity">
+                {{ sec.settings.link_text|default:'SHOP NOW' }}
+            </a>
+            {% endif %}
+        </div>
+        <button type="button" onclick="this.closest('[data-section-type=\'announcement\']').style.display='none'" class="text-white/80 hover:text-white transition-colors p-1" title="Close announcement">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+    </div>
+</div>

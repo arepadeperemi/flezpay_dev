@@ -1,0 +1,459 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+
+{% if sec.id == 'secondary_collection' or sec.settings.layout_mode == 'mini_cards' %}
+<!-- Secondary Collection (Middle Promo Banners + Children's Books Mini Cards Grid) -->
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="products" class="py-10 bg-white transition-all space-y-12" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- Row 1: Two Middle Banners (Buy 3 Get Free 1 & Nighttime Special) -->
+    <div class="max-w-7xl mx-auto px-4 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Left: Buy 3, Get Free 1 -->
+        <a href="#product-grid" class="relative overflow-hidden min-h-[180px] bg-[#f8f9fa] border border-[#e5e5e5] group transition-transform hover:shadow-md block">
+            <img src="https://smartbook-theme.myshopify.com/cdn/shop/files/img1-middle-smartbooks1.jpg" alt="Buy 3 Get Free 1" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+        </a>
+
+        <!-- Right: Special Great For Nighttime -->
+        <a href="#product-grid" class="relative overflow-hidden min-h-[180px] bg-[#222] border border-[#e5e5e5] group transition-transform hover:shadow-md block">
+            <img src="https://smartbook-theme.myshopify.com/cdn/shop/files/img2-middle-smartbooks1.jpg" alt="Nighttime Special" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+        </a>
+    </div>
+
+    <!-- Row 2: Children's Books Horizontal Mini Cards -->
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+        <!-- Section Heading with Primary Color Underline -->
+        <div class="text-center mb-10">
+            <h2 data-field="title" class="text-xl sm:text-2xl font-extrabold text-slate-800 uppercase tracking-wider inline-block relative pb-2.5">
+                {{ sec.settings.title|default:"CHILDREN'S BOOKS" }}
+                <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-primary"></span>
+            </h2>
+            {% if sec.settings.subtitle %}
+            <p data-field="subtitle" class="text-xs text-slate-400 mt-2">{{ sec.settings.subtitle }}</p>
+            {% endif %}
+        </div>
+
+        <!-- 6 Mini Horizontal Cards Paged Sliding Carousel -->
+        <div class="relative group/moreexplore pce-carousel-wrapper" data-carousel-id="more_to_explore" data-carousel-type="paged">
+            <!-- Left Chevron Arrow -->
+            <button type="button" class="pce-carousel-prev hidden md:flex absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all opacity-0 group-hover/moreexplore:opacity-100 z-20 cursor-pointer" aria-label="Previous">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Carousel Slide Track -->
+            <div class="pce-carousel-track flex overflow-x-auto scroll-smooth scrollbar-none snap-x snap-mandatory py-1" style="-webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+                
+                <!-- Slide 1: First 6 items -->
+                <div class="pce-carousel-slide flex-none w-full snap-start grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {% for item in items|slice:":6" %}
+                    <div class="flex items-center gap-4 p-3 border border-[#ebebeb] hover:border-primary transition-colors bg-white">
+                        <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="w-20 h-28 bg-[#f9f9f9] shrink-0 flex items-center justify-center p-1 overflow-hidden">
+                            {% if item.first_image %}
+                                <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-full object-contain">
+                            {% else %}
+                                <i data-lucide="book" class="w-6 h-6 text-slate-300"></i>
+                            {% endif %}
+                        </a>
+                        <div class="flex-1 min-w-0">
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wide block truncate">
+                                {{ item.book_author|default:item.item_category|default:"Children Stories" }}
+                            </span>
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="block">
+                                <h4 class="font-medium text-xs sm:text-sm text-slate-800 hover:text-primary transition-colors line-clamp-2 leading-snug">
+                                    {{ item.item_name }}
+                                </h4>
+                            </a>
+                            <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                                {% if item.discounted_price %}
+                                    <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+                                    <span class="text-xs text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                    {% if item.discount_percentage %}
+                                    <span class="bg-[#e02b2b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none">-{{ item.discount_percentage }}%</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-span-full py-8 text-center text-slate-400 text-xs">
+                        No items available in this collection.
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Slide 2: Next 6 items (or repeated fallback if catalog is small) -->
+                {% with slide2_items=items|slice:"6:12" %}
+                <div class="pce-carousel-slide flex-none w-full snap-start grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {% for item in slide2_items|default:items|slice:":6" %}
+                    <div class="flex items-center gap-4 p-3 border border-[#ebebeb] hover:border-primary transition-colors bg-white">
+                        <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="w-20 h-28 bg-[#f9f9f9] shrink-0 flex items-center justify-center p-1 overflow-hidden">
+                            {% if item.first_image %}
+                                <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-full object-contain">
+                            {% else %}
+                                <i data-lucide="book" class="w-6 h-6 text-slate-300"></i>
+                            {% endif %}
+                        </a>
+                        <div class="flex-1 min-w-0">
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wide block truncate">
+                                {{ item.book_author|default:item.item_category|default:"Children Stories" }}
+                            </span>
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="block">
+                                <h4 class="font-medium text-xs sm:text-sm text-slate-800 hover:text-primary transition-colors line-clamp-2 leading-snug">
+                                    {{ item.item_name }}
+                                </h4>
+                            </a>
+                            <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                                {% if item.discounted_price %}
+                                    <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+                                    <span class="text-xs text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                    {% if item.discount_percentage %}
+                                    <span class="bg-[#e02b2b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none">-{{ item.discount_percentage }}%</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endwith %}
+
+            </div>
+
+            <!-- Right Chevron Arrow -->
+            <button type="button" class="pce-carousel-next hidden md:flex absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all opacity-0 group-hover/moreexplore:opacity-100 z-20 cursor-pointer" aria-label="Next">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Stylized Functional 2-Dot Indicator -->
+        <div class="pce-carousel-dots flex items-center justify-center gap-2 mt-8">
+            <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-primary transition-all cursor-pointer" data-slide="0" aria-label="Slide 1"></button>
+            <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer" data-slide="1" aria-label="Slide 2"></button>
+        </div>
+    </div>
+</section>
+{% else %}
+<!-- Main 5-Column Product Grid -->
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="products" class="py-8 bg-white transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <span id="product-grid" class="scroll-mt-24 block"></span>
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+
+        {% if category_layout == 'categorized' %}
+            <!-- Categorized Layout: Showcase Tabs (Featured, New Arrivals, Most Viewed) with horizontal carousels -->
+            
+            {% if is_category_page %}
+            <!-- Filtered Category Banner / Back to All Categories -->
+            <div class="mb-8 flex items-center justify-between pb-4 border-b border-[#ebebeb]">
+                <a href="{% store_url business.store_slug %}#product-grid" class="inline-flex items-center gap-2 text-slate-700 hover:text-primary font-bold text-xs uppercase tracking-wider transition-colors px-4 py-2.5 border border-[#ebebeb] bg-[#f9f9f9] hover:bg-white shadow-sm">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Back to All Categories</span>
+                </a>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Viewing Category:</span>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-1">{{ current_category }}</span>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Tab Pane 1: Featured Products -->
+            <div id="pce-tab-pane-featured" data-tab-name="featured" class="pce-tab-pane space-y-12 {% if not active_tab or active_tab == 'featured' %}active{% else %}hidden{% endif %}">
+                {% for category_name, cat_items in grouped_items.items %}
+                <div class="category-section">
+                    <div class="flex items-end justify-between mb-5 pb-3 border-b border-[#ebebeb]">
+                        <div>
+                            <h3 class="text-lg md:text-xl font-extrabold text-slate-800 uppercase tracking-tight">{{ category_name }}</h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">{{ cat_items|length }} item{{ cat_items|length|pluralize }}</p>
+                        </div>
+                        {% if not is_category_page %}
+                        <a href="{% store_url business.store_slug %}?category={{ category_name|urlencode }}#product-grid" class="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 font-bold text-xs uppercase tracking-wider transition-colors">
+                            <span>View All</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                    <div class="relative group/catcarousel">
+                        <button onclick="this.closest('.category-section').querySelector('.pce-cat-scroll').scrollBy({left: -320, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-10 h-10 rounded-full bg-white/95 border border-[#ebebeb] shadow-lg flex items-center justify-center text-slate-700 opacity-0 group-hover/catcarousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:border-primary hover:text-primary">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div class="flex gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-3 pce-cat-scroll">
+                            {% for item in cat_items %}
+                            <div class="w-[45vw] sm:w-[220px] md:w-[240px] flex-none snap-start wrapper-card product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button onclick="this.closest('.category-section').querySelector('.pce-cat-scroll').scrollBy({left: 320, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 w-10 h-10 rounded-full bg-white/95 border border-[#ebebeb] shadow-lg flex items-center justify-center text-slate-700 opacity-0 group-hover/catcarousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:border-primary hover:text-primary">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-20 text-center border border-dashed border-slate-200 bg-slate-50">
+                    <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                    <h3 class="text-base font-bold text-slate-700">No categories found</h3>
+                    <p class="text-xs text-slate-400 mt-1">Add products with categories to enable this view.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Tab Pane 2: New Arrivals -->
+            <div id="pce-tab-pane-new-arrivals" data-tab-name="new-arrivals" class="pce-tab-pane space-y-12 {% if active_tab == 'new-arrivals' %}active{% else %}hidden{% endif %}">
+                {% for category_name, cat_items in grouped_items_new_arrivals.items %}
+                <div class="category-section">
+                    <div class="flex items-end justify-between mb-5 pb-3 border-b border-[#ebebeb]">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-lg md:text-xl font-extrabold text-slate-800 uppercase tracking-tight">{{ category_name }}</h3>
+                                <span class="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider">New</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">{{ cat_items|length }} latest item{{ cat_items|length|pluralize }}</p>
+                        </div>
+                        {% if not is_category_page %}
+                        <a href="{% store_url business.store_slug %}?category={{ category_name|urlencode }}#product-grid" class="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 font-bold text-xs uppercase tracking-wider transition-colors">
+                            <span>View All</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                    <div class="relative group/catcarousel">
+                        <button onclick="this.closest('.category-section').querySelector('.pce-cat-scroll').scrollBy({left: -320, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-10 h-10 rounded-full bg-white/95 border border-[#ebebeb] shadow-lg flex items-center justify-center text-slate-700 opacity-0 group-hover/catcarousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:border-primary hover:text-primary">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div class="flex gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-3 pce-cat-scroll">
+                            {% for item in cat_items %}
+                            <div class="w-[45vw] sm:w-[220px] md:w-[240px] flex-none snap-start wrapper-card product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button onclick="this.closest('.category-section').querySelector('.pce-cat-scroll').scrollBy({left: 320, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 w-10 h-10 rounded-full bg-white/95 border border-[#ebebeb] shadow-lg flex items-center justify-center text-slate-700 opacity-0 group-hover/catcarousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:border-primary hover:text-primary">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-20 text-center border border-dashed border-slate-200 bg-slate-50">
+                    <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                    <h3 class="text-base font-bold text-slate-700">No new arrivals found</h3>
+                    <p class="text-xs text-slate-400 mt-1">Check back soon for new additions.</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Tab Pane 3: Most Viewed -->
+            <div id="pce-tab-pane-most-viewed" data-tab-name="most-viewed" class="pce-tab-pane space-y-12 {% if active_tab == 'most-viewed' %}active{% else %}hidden{% endif %}">
+                {% for category_name, cat_items in grouped_items_most_viewed.items %}
+                <div class="category-section">
+                    <div class="flex items-end justify-between mb-5 pb-3 border-b border-[#ebebeb]">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-lg md:text-xl font-extrabold text-slate-800 uppercase tracking-tight">{{ category_name }}</h3>
+                                <span class="bg-amber-500/10 text-amber-600 text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider">Popular</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">{{ cat_items|length }} popular item{{ cat_items|length|pluralize }}</p>
+                        </div>
+                        {% if not is_category_page %}
+                        <a href="{% store_url business.store_slug %}?category={{ category_name|urlencode }}#product-grid" class="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 font-bold text-xs uppercase tracking-wider transition-colors">
+                            <span>View All</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                    <div class="relative group/catcarousel">
+                        <button onclick="this.closest('.category-section').querySelector('.pce-cat-scroll').scrollBy({left: -320, behavior: 'smooth'})" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-10 h-10 rounded-full bg-white/95 border border-[#ebebeb] shadow-lg flex items-center justify-center text-slate-700 opacity-0 group-hover/catcarousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:border-primary hover:text-primary">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <div class="flex gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-3 pce-cat-scroll">
+                            {% for item in cat_items %}
+                            <div class="w-[45vw] sm:w-[220px] md:w-[240px] flex-none snap-start wrapper-card product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <button onclick="this.closest('.category-section').querySelector('.pce-cat-scroll').scrollBy({left: 320, behavior: 'smooth'})" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 w-10 h-10 rounded-full bg-white/95 border border-[#ebebeb] shadow-lg flex items-center justify-center text-slate-700 opacity-0 group-hover/catcarousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:border-primary hover:text-primary">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="py-20 text-center border border-dashed border-slate-200 bg-slate-50">
+                    <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                    <h3 class="text-base font-bold text-slate-700">No items found</h3>
+                    <p class="text-xs text-slate-400 mt-1">Explore our other collections.</p>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <!-- Standard Grid with Left Vertical Static Tab Sidebar (for category_layout != 'categorized') -->
+            <div class="flex flex-col lg:flex-row gap-8 items-start relative">
+                
+                <!-- Left Vertical Static Tab Column -->
+                <aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-28 z-10 space-y-4">
+                    <!-- Categories Static Tab Card -->
+                    <div class="bg-white border border-[#ebebeb] shadow-sm">
+                        <!-- Sidebar Header -->
+                        <div class="p-4 border-b border-[#ebebeb] bg-[#fafafa] flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-1.5 h-4 bg-primary inline-block"></span>
+                                <h3 class="font-extrabold text-xs uppercase tracking-wider text-slate-800">Categories</h3>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500 bg-white border border-[#ebebeb] px-2 py-0.5">{{ all_items|length }}</span>
+                        </div>
+
+                        <!-- Vertical Static Tabs -->
+                        <div class="p-2 space-y-1" id="category-pills">
+                            <a href="?category=all#product-grid" class="category-pill w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold transition-all {% if current_category == 'all' or not current_category %}active bg-primary text-white font-bold shadow-sm{% else %}text-slate-600 hover:bg-[#f8f9fa] hover:text-primary{% endif %}" data-category="all">
+                                <span class="flex items-center gap-2">
+                                    <i data-lucide="grid" class="w-3.5 h-3.5 opacity-70"></i>
+                                    <span>All Collections</span>
+                                </span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 {% if current_category == 'all' or not current_category %}bg-white/20 text-white{% else %}text-slate-400 bg-slate-100{% endif %}">{{ all_items|length }}</span>
+                            </a>
+
+                            {% regroup all_items|dictsort:"item_category" by item_category as pce_category_list %}
+                            {% for category in pce_category_list %}
+                                {% if category.grouper %}
+                                <a href="?category={{ category.grouper|lower }}#product-grid" class="category-pill w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold transition-all {% if current_category == category.grouper|lower %}active bg-primary text-white font-bold shadow-sm{% else %}text-slate-600 hover:bg-[#f8f9fa] hover:text-primary{% endif %}" data-category="{{ category.grouper|lower }}">
+                                    <span class="truncate pr-2 flex items-center gap-2">
+                                        <i data-lucide="folder" class="w-3.5 h-3.5 opacity-70"></i>
+                                        <span>{{ category.grouper|title }}</span>
+                                    </span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 {% if current_category == category.grouper|lower %}bg-white/20 text-white{% else %}text-slate-400 bg-slate-100{% endif %}">{{ category.list|length }}</span>
+                                </a>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Right Product Grid Column -->
+                <div class="flex-1 w-full min-w-0">
+                    <!-- Top Status Bar -->
+                    <div class="flex items-center justify-between mb-5 pb-3 border-b border-[#ebebeb] text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold uppercase tracking-wider text-slate-800">
+                                {% if current_category and current_category != 'all' %}
+                                    Collection: <span class="text-primary">{{ current_category|title }}</span>
+                                {% else %}
+                                    All Collections
+                                {% endif %}
+                            </span>
+                            <span class="text-slate-400">({{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }})</span>
+                        </div>
+                        {% if current_category and current_category != 'all' %}
+                        <a href="?category=all#product-grid" class="text-[11px] font-bold text-slate-400 hover:text-primary transition-colors flex items-center gap-1 uppercase tracking-wider">
+                            <span>View All</span>
+                            <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    {% if is_category_page %}
+                        <!-- Single Category Filtered Product Grid -->
+                        <div id="products-container" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+                            {% for item in items %}
+                            <div class="wrapper-card h-full flex flex-col product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                            </div>
+                            {% empty %}
+                            <div class="col-span-full py-16 text-center border border-dashed border-slate-200 bg-slate-50">
+                                <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                                <h3 class="text-base font-bold text-slate-700">No products found in this category</h3>
+                                <p class="text-xs text-slate-400 mt-1">Check back soon or explore other curated categories.</p>
+                                <div class="mt-4">
+                                    <a href="?category=all#product-grid" class="inline-block px-4 py-2 bg-primary text-white text-xs font-bold uppercase tracking-wider hover:brightness-95 transition-all">
+                                        All Collections
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <!-- Standard Grid Showcase Tab Panes (Featured, New Arrivals, Most Viewed) -->
+                        
+                        <!-- Grid Tab Pane 1: Featured -->
+                        <div id="pce-tab-pane-featured" data-tab-name="featured" class="pce-tab-pane {% if not active_tab or active_tab == 'featured' %}active{% else %}hidden{% endif %}">
+                            <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+                                {% for item in featured_tab_items %}
+                                <div class="wrapper-card h-full flex flex-col product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                    {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                                </div>
+                                {% empty %}
+                                <div class="col-span-full py-16 text-center border border-dashed border-slate-200 bg-slate-50">
+                                    <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                                    <h3 class="text-base font-bold text-slate-700">No featured products</h3>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Grid Tab Pane 2: New Arrivals -->
+                        <div id="pce-tab-pane-new-arrivals" data-tab-name="new-arrivals" class="pce-tab-pane {% if active_tab == 'new-arrivals' %}active{% else %}hidden{% endif %}">
+                            <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+                                {% for item in new_arrivals_tab_items %}
+                                <div class="wrapper-card h-full flex flex-col product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                    {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                                </div>
+                                {% empty %}
+                                <div class="col-span-full py-16 text-center border border-dashed border-slate-200 bg-slate-50">
+                                    <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                                    <h3 class="text-base font-bold text-slate-700">No new arrivals</h3>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Grid Tab Pane 3: Most Viewed -->
+                        <div id="pce-tab-pane-most-viewed" data-tab-name="most-viewed" class="pce-tab-pane {% if active_tab == 'most-viewed' %}active{% else %}hidden{% endif %}">
+                            <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+                                {% for item in most_viewed_tab_items %}
+                                <div class="wrapper-card h-full flex flex-col product-card" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                                    {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                                </div>
+                                {% empty %}
+                                <div class="col-span-full py-16 text-center border border-dashed border-slate-200 bg-slate-50">
+                                    <i data-lucide="package-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                                    <h3 class="text-base font-bold text-slate-700">No popular products</h3>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Pagination Container -->
+                    <div id="pagination-container">
+                        {% if page_obj.has_other_pages %}
+                        <div class="flex items-center justify-center gap-2 mt-10 pt-6 border-t border-[#ebebeb]">
+                            {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}{% if current_category and current_category != 'all' %}&category={{ current_category }}{% endif %}#product-grid" class="w-8 h-8 rounded-none border border-[#e5e5e5] bg-white hover:border-primary hover:text-primary text-xs font-bold flex items-center justify-center transition-colors">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </a>
+                            {% endif %}
+                            
+                            {% for num in paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                <span class="w-8 h-8 rounded-none bg-primary text-white text-xs font-bold flex items-center justify-center">{{ num }}</span>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <a href="?page={{ num }}{% if current_category and current_category != 'all' %}&category={{ current_category }}{% endif %}#product-grid" class="w-8 h-8 rounded-none border border-[#e5e5e5] bg-white hover:border-primary hover:text-primary text-xs font-bold flex items-center justify-center transition-colors">{{ num }}</a>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}{% if current_category and current_category != 'all' %}&category={{ current_category }}{% endif %}#product-grid" class="w-8 h-8 rounded-none border border-[#e5e5e5] bg-white hover:border-primary hover:text-primary text-xs font-bold flex items-center justify-center transition-colors">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        {% endif %}
+
+    </div>
+</section>
+{% endif %}

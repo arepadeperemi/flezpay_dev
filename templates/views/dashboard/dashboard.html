@@ -1,0 +1,909 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Business Dashboard | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css"
+    />
+    <style>
+      .driver-theme-flezpay {
+        background: #111827 !important;
+        color: #fff !important;
+        border-radius: 16px !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        font-family: "Inter", sans-serif !important;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+        padding: 24px !important;
+      }
+      .driver-popover-title {
+        font-family: "Outfit", sans-serif !important;
+        font-size: 20px !important;
+        font-weight: 600 !important;
+        color: #fff !important;
+        margin-bottom: 8px !important;
+      }
+      .driver-popover-description {
+        color: #94a3b8 !important;
+        font-size: 14px !important;
+        line-height: 1.6 !important;
+      }
+      .driver-popover-footer button {
+        background: rgba(255, 255, 255, 0.05) !important;
+        color: #fff !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border-radius: 8px !important;
+        padding: 8px 16px !important;
+        font-weight: 500 !important;
+        transition: all 0.2s !important;
+        text-shadow: none !important;
+      }
+      .driver-popover-footer button:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+      }
+      .driver-popover-footer .driver-popover-next-btn {
+        background: #cfff45 !important;
+        color: #000 !important;
+        border: none !important;
+      }
+      .driver-popover-footer .driver-popover-next-btn:hover {
+        background: #b8ee30 !important;
+      }
+      .driver-popover-progress-text {
+        color: #64748b !important;
+        font-size: 12px !important;
+      }
+      .driver-popover-arrow {
+        border-color: #111827 !important;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .swup-transition-main {
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+          html.is-animating .swup-transition-main {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+          }
+          .sidebar-link.active {
+            @apply bg-primary/10 text-primary border-r-4 border-primary;
+          }
+          .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+          }
+          ::-webkit-scrollbar {
+            width: 6px;
+          }
+          ::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+          }
+        </style>
+        <!-- Dynamic Header Injection -->
+        <div id="header-mount" data-title="Overview" data-subtitle="Here's what's happening with your store today."></div>
+        <template id="header-actions-template">
+            <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+              <i data-lucide="sun" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Notification Bell injected by notifications.js -->
+
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10"></div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-emerald-400 p-0.5 shadow-lg shadow-primary/20">
+                <div class="w-full h-full bg-white dark:bg-bg-card rounded-[10px] flex items-center justify-center font-display font-bold text-primary">
+                  JF
+                </div>
+              </div>
+            </div>
+        </template>
+
+        <!-- Dashboard View -->
+        <div
+          class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8"
+        >
+          <!-- Greeting & Summary -->
+          <div
+            class="flex flex-col md:flex-row md:items-end justify-between gap-4"
+          >
+            <div>
+              <h1 id="dashboard-user-greeting" class="text-3xl font-display font-bold text-white mb-2">
+                Hello, {% if request.user.is_authenticated and request.user.details.first.first_name %}{{ request.user.details.first.first_name }}{% elif request.user.is_authenticated and request.user.first_name %}{{ request.user.first_name }}{% else %}there{% endif %}!
+              </h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400 truncate">
+                Here's how your business is performing today.
+              </p>
+            </div>
+            <div class="flex gap-2">
+              <select
+                id="dashboard-date-filter"
+                onchange="initDashboardStats()"
+                class="bg-white/5 border border-white/10 rounded-xl text-sm px-4 py-2 focus:outline-none text-slate-200 cursor-pointer hover:border-primary/50 transition-all font-medium"
+              >
+                <option value="today">Today</option>
+                <option value="7">Last 7 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="all">All Time</option>
+              </select>
+              <a
+                href="/create-invoice"
+                class="flex items-center gap-2 px-4 py-2 bg-primary text-black rounded-xl text-sm hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all font-bold"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>New Invoice</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Announcement Carousel -->
+          <div
+            class="relative w-full rounded-3xl overflow-hidden group shadow-lg"
+          >
+            <div
+              class="flex overflow-x-auto snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+              id="announcement-carousel"
+            >
+              <!-- Slide 1 (Purple Inspiration) -->
+              <div
+                class="w-full shrink-0 snap-start bg-[#765ff0] relative p-5 md:px-8 md:py-5 overflow-hidden flex flex-col justify-center min-h-[120px]"
+              >
+                <!-- Background Stars -->
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  class="absolute top-4 right-20 w-16 h-16 text-white/20 mix-blend-overlay"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 2v20M2 12h20M12 2C8 12 2 12 2 12C2 12 8 12 12 22C16 12 22 12 22 12C22 12 16 12 12 2Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  class="absolute bottom-2 right-1/4 w-10 h-10 text-white/20 mix-blend-overlay"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 2v20M2 12h20M12 2C8 12 2 12 2 12C2 12 8 12 12 22C16 12 22 12 22 12C22 12 16 12 12 2Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  class="absolute top-1/4 left-1/3 w-12 h-12 text-white/10 mix-blend-overlay"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 2v20M2 12h20M12 2C8 12 2 12 2 12C2 12 8 12 12 22C16 12 22 12 22 12C22 12 16 12 12 2Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  class="absolute bottom-0 right-4 w-24 h-24 text-white/10 mix-blend-overlay"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 2v20M2 12h20M12 2C8 12 2 12 2 12C2 12 8 12 12 22C16 12 22 12 22 12C22 12 16 12 12 2Z"
+                    fill="currentColor"
+                  />
+                </svg>
+
+                <div class="relative z-10 max-w-lg">
+                  <p
+                    class="text-[10px] tracking-[0.2em] !text-white font-bold mb-1.5 uppercase"
+                    style="color: #ffffff !important"
+                  >
+                    AI Assistant
+                  </p>
+                  <h2
+                    class="text-xl md:text-2xl lg:text-3xl !text-white font-medium mb-3 leading-tight tracking-tight font-display"
+                    style="color: #ffffff !important"
+                  >
+                    Sharpen Your Workflow with AI Manager
+                  </h2>
+                  <a
+                    href="/ai-manager"
+                    class="inline-flex bg-[#161616] hover:bg-black !text-white pl-4 pr-1.5 py-1.5 rounded-full font-bold items-center gap-3 transition-all w-max shadow-lg"
+                  >
+                    <span
+                      class="text-xs !text-white"
+                      style="color: #ffffff !important"
+                      >Explore AI</span
+                    >
+                    <div
+                      class="bg-white rounded-full p-1 flex items-center justify-center text-black"
+                    >
+                      <i
+                        data-lucide="chevron-right"
+                        class="w-3 h-3 stroke-[3]"
+                      ></i>
+                    </div>
+                  </a>
+                </div>
+              </div>
+
+              {% if not request.user.business_details.first.store_setup %}
+              <!-- Slide 2 (Emerald Variant) -->
+              <div
+                class="w-full shrink-0 snap-start bg-[#0e9d6e] relative p-5 md:px-8 md:py-5 overflow-hidden flex flex-col justify-center min-h-[120px]"
+              >
+                <!-- Background Shopping Bags -->
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute top-4 right-20 w-16 h-16 text-white/20 mix-blend-overlay"
+                >
+                  <path
+                    d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
+                  />
+                  <path d="M3 6h18" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute bottom-2 right-1/4 w-10 h-10 text-white/20 mix-blend-overlay"
+                >
+                  <path
+                    d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
+                  />
+                  <path d="M3 6h18" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute top-1/4 left-1/3 w-12 h-12 text-white/10 mix-blend-overlay"
+                >
+                  <path
+                    d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
+                  />
+                  <path d="M3 6h18" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute bottom-0 right-4 w-24 h-24 text-white/10 mix-blend-overlay"
+                >
+                  <path
+                    d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
+                  />
+                  <path d="M3 6h18" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+
+                <div class="relative z-10 max-w-lg">
+                  <p
+                    class="text-[10px] tracking-[0.2em] !text-white font-bold mb-1.5 uppercase"
+                    style="color: #ffffff !important"
+                  >
+                    Online Store
+                  </p>
+                  <h2
+                    class="text-xl md:text-2xl lg:text-3xl !text-white font-medium mb-3 leading-tight tracking-tight font-display"
+                    style="color: #ffffff !important"
+                  >
+                    Launch Your Online Store in 5 Minutes
+                  </h2>
+                  <a
+                    href="/store"
+                    class="inline-flex bg-[#161616] hover:bg-black !text-white pl-4 pr-1.5 py-1.5 rounded-full font-bold items-center gap-3 transition-all w-max shadow-lg"
+                  >
+                    <span
+                      class="text-xs !text-white"
+                      style="color: #ffffff !important"
+                      >Get Started</span
+                    >
+                    <div
+                      class="bg-white rounded-full p-1 flex items-center justify-center text-black"
+                    >
+                      <i
+                        data-lucide="chevron-right"
+                        class="w-3 h-3 stroke-[3]"
+                      ></i>
+                    </div>
+                  </a>
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Slide 3 (Blue POS Variant) -->
+              <div
+                class="w-full shrink-0 snap-start bg-[#2563eb] relative p-5 md:px-8 md:py-5 overflow-hidden flex flex-col justify-center min-h-[120px]"
+              >
+                <!-- Background Calculator Shapes -->
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute top-4 right-20 w-16 h-16 text-white/20 mix-blend-overlay"
+                >
+                  <rect width="16" height="20" x="4" y="2" rx="2" />
+                  <line x1="8" x2="16" y1="6" y2="6" />
+                  <line x1="16" x2="16" y1="14" y2="18" />
+                  <path d="M16 10h.01" />
+                  <path d="M12 10h.01" />
+                  <path d="M8 10h.01" />
+                  <path d="M12 14h.01" />
+                  <path d="M8 14h.01" />
+                  <path d="M12 18h.01" />
+                  <path d="M8 18h.01" />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute bottom-2 right-1/4 w-10 h-10 text-white/20 mix-blend-overlay"
+                >
+                  <rect width="16" height="20" x="4" y="2" rx="2" />
+                  <line x1="8" x2="16" y1="6" y2="6" />
+                  <line x1="16" x2="16" y1="14" y2="18" />
+                  <path d="M16 10h.01" />
+                  <path d="M12 10h.01" />
+                  <path d="M8 10h.01" />
+                  <path d="M12 14h.01" />
+                  <path d="M8 14h.01" />
+                  <path d="M12 18h.01" />
+                  <path d="M8 18h.01" />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute top-1/4 left-1/3 w-12 h-12 text-white/10 mix-blend-overlay"
+                >
+                  <rect width="16" height="20" x="4" y="2" rx="2" />
+                  <line x1="8" x2="16" y1="6" y2="6" />
+                  <line x1="16" x2="16" y1="14" y2="18" />
+                  <path d="M16 10h.01" />
+                  <path d="M12 10h.01" />
+                  <path d="M8 10h.01" />
+                  <path d="M12 14h.01" />
+                  <path d="M8 14h.01" />
+                  <path d="M12 18h.01" />
+                  <path d="M8 18h.01" />
+                </svg>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="absolute bottom-0 right-4 w-24 h-24 text-white/10 mix-blend-overlay"
+                >
+                  <rect width="16" height="20" x="4" y="2" rx="2" />
+                  <line x1="8" x2="16" y1="6" y2="6" />
+                  <line x1="16" x2="16" y1="14" y2="18" />
+                  <path d="M16 10h.01" />
+                  <path d="M12 10h.01" />
+                  <path d="M8 10h.01" />
+                  <path d="M12 14h.01" />
+                  <path d="M8 14h.01" />
+                  <path d="M12 18h.01" />
+                  <path d="M8 18h.01" />
+                </svg>
+
+                <div class="relative z-10 max-w-lg">
+                  <p
+                    class="text-[10px] tracking-[0.2em] !text-white font-bold mb-1.5 uppercase"
+                    style="color: #ffffff !important"
+                  >
+                    Point of Sale
+                  </p>
+                  <h2
+                    class="text-xl md:text-2xl lg:text-3xl !text-white font-medium mb-3 leading-tight tracking-tight font-display"
+                    style="color: #ffffff !important"
+                  >
+                    Enable In-Store Sales and Payments
+                  </h2>
+                  <a
+                    href="/pos"
+                    class="inline-flex bg-[#161616] hover:bg-black !text-white pl-4 pr-1.5 py-1.5 rounded-full font-bold items-center gap-3 transition-all w-max shadow-lg"
+                  >
+                    <span
+                      class="text-xs !text-white"
+                      style="color: #ffffff !important"
+                      >Open POS</span
+                    >
+                    <div
+                      class="bg-white rounded-full p-1 flex items-center justify-center text-black"
+                    >
+                      <i
+                        data-lucide="chevron-right"
+                        class="w-3 h-3 stroke-[3]"
+                      ></i>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Navigation Indicators -->
+            <div
+              class="absolute bottom-3 right-6 md:right-8 flex items-center gap-1.5 z-20"
+              id="carousel-indicators"
+            >
+              <button
+                onclick="
+                  document
+                    .getElementById('announcement-carousel')
+                    .scrollTo({ left: 0, behavior: 'smooth' });
+                  updateCarouselIndicators(0);
+                "
+                class="w-6 h-1 rounded-full bg-white transition-all"
+              ></button>
+              {% if not request.user.business_details.first.store_setup %}
+              <button
+                onclick="
+                  document
+                    .getElementById('announcement-carousel')
+                    .scrollTo({
+                      left: document.getElementById('announcement-carousel')
+                        .clientWidth,
+                      behavior: 'smooth',
+                    });
+                  updateCarouselIndicators(1);
+                "
+                class="w-6 h-1 rounded-full bg-white/30 hover:bg-white/50 transition-all"
+              ></button>
+              <button
+                onclick="
+                  document
+                    .getElementById('announcement-carousel')
+                    .scrollTo({
+                      left:
+                        document.getElementById('announcement-carousel')
+                          .clientWidth * 2,
+                      behavior: 'smooth',
+                    });
+                  updateCarouselIndicators(2);
+                "
+                class="w-6 h-1 rounded-full bg-white/30 hover:bg-white/50 transition-all"
+              ></button>
+              {% else %}
+              <button
+                onclick="
+                  document
+                    .getElementById('announcement-carousel')
+                    .scrollTo({
+                      left: document.getElementById('announcement-carousel')
+                        .clientWidth,
+                      behavior: 'smooth',
+                    });
+                  updateCarouselIndicators(1);
+                "
+                class="w-6 h-1 rounded-full bg-white/30 hover:bg-white/50 transition-all"
+              ></button>
+              {% endif %}
+            </div>
+            <script>
+              function updateCarouselIndicators(activeIndex) {
+                const indicators = document.getElementById(
+                  "carousel-indicators",
+                ).children;
+                if (!indicators) return;
+                for (let i = 0; i < indicators.length; i++) {
+                  if (i === activeIndex) {
+                    indicators[i].className =
+                      "w-8 h-1.5 rounded-full bg-white transition-all";
+                  } else {
+                    indicators[i].className =
+                      "w-8 h-1.5 rounded-full bg-white/30 hover:bg-white/50 transition-all";
+                  }
+                }
+              }
+
+              {
+                const carousel = document.getElementById(
+                  "announcement-carousel",
+                );
+                if (carousel) {
+                  carousel.addEventListener("scroll", (e) => {
+                    const scrollLeft = e.target.scrollLeft;
+                    const width = e.target.clientWidth;
+                    const index = Math.round(scrollLeft / width);
+                    updateCarouselIndicators(index);
+                  });
+
+                  setInterval(() => {
+                    if (carousel.matches(":hover")) return; // Pause on hover
+                    const width = carousel.clientWidth;
+                    const maxScroll = carousel.scrollWidth - width;
+                    if (carousel.scrollLeft >= maxScroll - 10) {
+                      carousel.scrollTo({ left: 0, behavior: "smooth" });
+                    } else {
+                      carousel.scrollBy({ left: width, behavior: "smooth" });
+                    }
+                  }, 5000);
+                }
+              }
+            </script>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 1. Total Revenue -->
+            <div
+              class="p-4 sm:p-5 rounded-2xl group transition-all hover:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/5 border border-emerald-100 dark:border-emerald-500/10 relative overflow-hidden flex flex-col justify-between min-h-[130px]"
+            >
+              <div
+                class="absolute inset-0 opacity-10 pointer-events-none dark:invert rounded-2xl"
+                style="
+                  background-image: url('{% static "assets/image/grid.svg" %}');
+                  background-size: cover;
+                  background-position: center;
+                "
+              ></div>
+              <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                  <div class="p-2.5 bg-primary/10 text-primary rounded-xl">
+                    <i
+                      data-lucide="dollar-sign"
+                      class="w-4 h-4 xl:w-5 xl:h-5"
+                    ></i>
+                  </div>
+                  <span
+                    id="stat-revenue-change"
+                    class="text-[11px] font-bold text-emerald-400 flex items-center gap-1 shrink-0"
+                  >
+                    <i data-lucide="trending-up" class="w-3 h-3"></i> +0%
+                  </span>
+                </div>
+                <p
+                  class="text-slate-500 text-xs sm:text-sm font-medium mb-1 truncate"
+                >
+                  Total Revenue
+                </p>
+                <h3
+                  id="stat-total-revenue"
+                  class="text-lg xl:text-xl font-bold text-white truncate"
+                >
+                  {{ user_currency_symbol }}0
+                </h3>
+              </div>
+            </div>
+
+            <!-- 2. Inventory Value -->
+            <div
+              class="p-4 sm:p-5 rounded-2xl group transition-all hover:border-blue-500/30 bg-blue-50 dark:bg-blue-500/5 border border-blue-100 dark:border-blue-500/10 relative overflow-hidden flex flex-col justify-between min-h-[130px]"
+            >
+              <div
+                class="absolute inset-0 opacity-10 pointer-events-none dark:invert rounded-2xl"
+                style="
+                  background-image: url('{% static "assets/image/hexagons.svg" %}');
+                  background-size: cover;
+                  background-position: center;
+                "
+              ></div>
+              <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                  <div class="p-2.5 bg-blue-500/10 text-blue-500 rounded-xl">
+                    <i
+                      data-lucide="package"
+                      class="w-4 h-4 xl:w-5 xl:h-5"
+                    ></i>
+                  </div>
+                  <span
+                    id="stat-inventory-change"
+                    class="text-[11px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0"
+                  >
+                    <i data-lucide="boxes" class="w-3 h-3"></i> <span id="stat-inventory-count">0 items</span>
+                  </span>
+                </div>
+                <p
+                  class="text-slate-500 text-xs sm:text-sm font-medium mb-1 truncate"
+                >
+                  Inventory Value
+                </p>
+                <h3
+                  id="stat-inventory"
+                  class="text-lg xl:text-xl font-bold text-white truncate"
+                >
+                  {{ user_currency_symbol }}0.00
+                </h3>
+              </div>
+            </div>
+
+            <!-- 3. Active Staff -->
+            <div
+              class="p-4 sm:p-5 rounded-2xl group transition-all hover:border-purple-500/30 bg-purple-50 dark:bg-purple-500/5 border border-purple-100 dark:border-purple-500/10 relative overflow-hidden flex flex-col justify-between min-h-[130px]"
+            >
+              <div
+                class="absolute inset-0 opacity-10 pointer-events-none dark:invert rounded-2xl"
+                style="
+                  background-image: url('{% static "assets/image/dots.svg" %}');
+                  background-size: cover;
+                  background-position: center;
+                "
+              ></div>
+              <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                  <div
+                    class="p-2.5 bg-purple-500/10 text-purple-500 rounded-xl"
+                  >
+                    <i data-lucide="users" class="w-4 h-4 xl:w-5 xl:h-5"></i>
+                  </div>
+                  <span class="text-[11px] font-bold text-slate-500 shrink-0"
+                    >Active now</span
+                  >
+                </div>
+                <p
+                  class="text-slate-500 text-xs sm:text-sm font-medium mb-1 truncate"
+                >
+                  Active Staff
+                </p>
+                <h3
+                  id="stat-active-staff"
+                  class="text-lg xl:text-xl font-bold text-white truncate"
+                >
+                  {% if request.user.is_authenticated and not request.user.can_manage_payroll %}••••••{% else %}0{% endif %}
+                </h3>
+              </div>
+            </div>
+
+            <!-- 4. Wallet Balance -->
+            <div
+              class="p-4 sm:p-5 rounded-2xl group transition-all hover:border-orange-500/30 bg-orange-50 dark:bg-orange-500/5 border border-orange-100 dark:border-orange-500/10 relative overflow-hidden flex flex-col justify-between min-h-[130px]"
+            >
+              <div
+                class="absolute inset-0 opacity-10 pointer-events-none dark:invert rounded-2xl"
+                style="
+                  background-image: url('{% static "assets/image/zigzag.svg" %}');
+                  background-size: cover;
+                  background-position: center;
+                "
+              ></div>
+              <div class="relative z-10">
+                <div class="flex justify-between items-start mb-3">
+                  <div
+                    class="p-2.5 bg-orange-500/10 text-orange-500 rounded-xl"
+                  >
+                    <i data-lucide="wallet" class="w-4 h-4 xl:w-5 xl:h-5"></i>
+                  </div>
+                  {% if request.user.is_authenticated and not request.user.can_manage_finances %}
+                  <div class="flex items-center gap-1 text-[11px] text-slate-500 font-semibold">
+                    <i data-lucide="lock" class="w-3 h-3"></i> Restricted
+                  </div>
+                  {% else %}
+                  <div class="flex gap-2">
+                    <a
+                      href="/wallet?action=fund"
+                      class="text-[11px] text-primary font-bold hover:underline"
+                      >Fund</a
+                    >
+                    <span class="text-white/10 text-[11px]">|</span>
+                    <a
+                      href="/wallet?action=withdraw"
+                      class="text-[11px] text-slate-400 hover:text-white font-bold transition-all"
+                      >Withdraw</a
+                    >
+                  </div>
+                  {% endif %}
+                </div>
+                <p
+                  class="text-slate-500 text-xs sm:text-sm font-medium mb-1 truncate"
+                >
+                  Wallet Balance
+                </p>
+                <h3
+                  id="stat-wallet-balance"
+                  class="text-lg xl:text-xl font-bold text-white truncate"
+                >
+                  {% if request.user.is_authenticated and not request.user.can_manage_finances %}••••••{% else %}{{ user_currency_symbol }}0.00{% endif %}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity & Top Items -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Recent Transactions -->
+            <div class="lg:col-span-2 glass-card rounded-3xl overflow-hidden flex flex-col">
+              <div
+                class="p-6 border-b border-white/5 flex items-center justify-between"
+              >
+                <h4 class="text-lg font-bold text-white">Recent Transactions</h4>
+                <a
+                  href="/transactions"
+                  class="text-primary text-sm font-bold hover:underline"
+                >
+                  View All
+                </a>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                  <thead>
+                    <tr
+                      class="text-[10px] text-slate-500 font-bold uppercase tracking-wider border-b border-white/5"
+                    >
+                      <th class="px-6 py-4">Transaction Details</th>
+                      <th class="px-6 py-4">Status</th>
+                      <th class="px-6 py-4">Type</th>
+                      <th class="px-6 py-4 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="recent-transactions-body"
+                    class="divide-y divide-white/5"
+                  >
+                    <!-- Injected by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Top 5 Performing Items -->
+            <div class="glass-card rounded-3xl overflow-hidden flex flex-col h-full">
+              <div class="p-6 border-b border-white/5">
+                <h4 class="text-lg font-bold text-white">Top 5 Performing Items</h4>
+              </div>
+              <div class="flex-1 overflow-y-auto p-4 space-y-3" id="top-performing-items-body">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="dateModal" class="fixed inset-0 z-[100] hidden">
+          <div
+            class="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            onclick="closeDateModal()"
+          ></div>
+          <div
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-6"
+          >
+            <div
+              class="glass-card bg-[#1a1c23] border-white/10 rounded-[32px] p-8 shadow-2xl animate-in zoom-in-95 duration-200"
+            >
+              <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold text-white">Select Range</h3>
+                <button
+                  onclick="closeDateModal()"
+                  class="p-2 hover:bg-white/5 rounded-lg text-slate-500"
+                >
+                  <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+              </div>
+              <div class="space-y-4 mb-8">
+                <div>
+                  <label
+                    class="text-[10px] font-bold text-slate-500 uppercase ml-1 mb-2 block"
+                    >Start Date</label
+                  >
+                  <input
+                    type="date"
+                    id="startDate"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-all"
+                  />
+                </div>
+                <div>
+                  <label
+                    class="text-[10px] font-bold text-slate-500 uppercase ml-1 mb-2 block"
+                    >End Date</label
+                  >
+                  <input
+                    type="date"
+                    id="endDate"
+                    class="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-all"
+                  />
+                </div>
+              </div>
+              <button
+                onclick="applyCustomRange()"
+                class="w-full bg-primary text-black font-bold py-4 rounded-2xl hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-primary/20"
+              >
+                Apply Filter
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    {% include "partials/scripts.html" %}
+  </body>
+</html>

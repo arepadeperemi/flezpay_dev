@@ -1,0 +1,67 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="blog" class="py-16 md:py-20 px-8 md:px-16 max-w-7xl mx-auto w-full border-t border-amber-500/10 dark:border-amber-500/20 transition-all" style="{% if not sec.visible %}display: none !important;            {% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    <!-- Section Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                        <div>
+                            <h2 data-field="title" class="font-display text-2xl sm:text-3xl lg:text-4xl text-slate-900 dark:text-amber-50 font-bold tracking-tight">
+                                {{ sec.settings.title|default:'Blog & News' }}
+                            </h2>
+                            <p data-field="subtitle" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1 font-serif italic">
+                                {{ sec.settings.subtitle|default:'Curated stories and editorial releases' }}
+                            </p>
+                        </div>
+                        <div data-field="show_view_all" style="{% if not sec.settings.show_view_all %}display: none !important;{% endif %}">
+                            <a href="{% store_url business.store_slug 'store_blog_list' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 text-xs font-bold text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 transition-colors uppercase tracking-wider">
+                                <span>View All Articles</span>
+                                <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Articles Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {% for article in blog_articles %}
+                        <article class="group rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-white dark:bg-stone-950/80 shadow-sm dark:shadow-none p-6 flex flex-col justify-between hover:border-amber-400/50 hover:shadow-[0_10px_30px_rgba(245,158,11,0.08)] dark:hover:shadow-[0_10px_30px_rgba(245,158,11,0.15)] transition-all duration-500">
+                            <div class="space-y-4">
+                                <div class="aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-stone-900 relative">
+                                    <img src="{{ article.get_image_url }}" alt="{{ article.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent z-10 pointer-events-none"></div>
+                                    {% if article.category %}
+                                    <span class="absolute top-3 left-3 z-20 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-black/70 text-amber-300 border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 always-white">
+                                        {{ article.category }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between text-xs text-amber-600 dark:text-amber-400/80 font-medium">
+                                        <span>{{ article.created_at|date:"F Y"|upper }}</span>
+                                        <span>{{ article.read_time|upper }}</span>
+                                    </div>
+                                    <a href="{% store_url business.store_slug 'store_blog_detail' article.slug %}" class="block">
+                                        <h3 class="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-amber-100 group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                                            {{ article.title }}
+                                        </h3>
+                                    </a>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 font-light leading-relaxed line-clamp-3">
+                                        {{ article.summary }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="pt-5 mt-6 border-t border-amber-500/10 dark:border-amber-500/15 flex items-center justify-between">
+                                <span class="text-xs text-slate-500 dark:text-slate-400">By {{ article.author_name|default:business.store_name }}</span>
+                                <a href="{% store_url business.store_slug 'store_blog_detail' article.slug %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-500 dark:text-amber-400 hover:text-amber-600 dark:hover:text-amber-300 transition-colors uppercase tracking-wider">
+                                    Read Full Article <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+                        </article>
+                        {% empty %}
+                        <div class="col-span-full py-12 px-6 text-center border border-dashed border-amber-500/25 rounded-2xl bg-amber-50/50 dark:bg-stone-900/40">
+                            <i data-lucide="book-open" class="w-8 h-8 mx-auto mb-2 text-amber-500 opacity-60"></i>
+                            <p class="text-sm font-bold text-stone-800 dark:text-amber-100 uppercase font-display">No published articles yet</p>
+                            <p class="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-sm mx-auto">Articles published in your Store Blog will automatically appear here.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>

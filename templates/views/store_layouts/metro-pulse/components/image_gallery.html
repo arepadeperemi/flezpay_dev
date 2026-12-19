@@ -1,0 +1,45 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="image_gallery" class="py-10 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="mb-6">
+        <h2 data-field="title" class="text-xl sm:text-2xl font-display font-black text-slate-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'Gallery' }}</h2>
+        {% if instagram_gallery.configured and instagram_gallery.profile %}
+        <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <a href="{{ instagram_gallery.profile.url }}" target="_blank" rel="noopener noreferrer" class="hover:text-primary transition-colors font-medium">@{{ instagram_gallery.profile.username }} on Instagram</a>
+        </p>
+        {% else %}
+        <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ sec.settings.subtitle|default:'A look inside our world' }}</p>
+        {% endif %}
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        {% if instagram_gallery and instagram_gallery.posts %}
+            {% for post in instagram_gallery.posts|slice:":8" %}
+            <a href="{{ post.permalink|default:business.store_social_instagram|default:'https://instagram.com' }}" target="_blank" rel="noopener noreferrer" class="instagram-gallery-item aspect-square rounded-xl overflow-hidden group cursor-pointer border border-slate-200 dark:border-white/5 relative block bg-slate-100 dark:bg-white/5">
+                <img src="{{ post.imageUrl }}" alt="{{ post.caption|default:'Instagram post' }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.closest('.instagram-gallery-item')?.remove();">
+                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                    <i data-lucide="instagram" class="w-5 h-5"></i>
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            {% for img_url in sec.settings.gallery_images %}
+            <div class="aspect-square rounded-xl overflow-hidden group cursor-pointer border border-slate-200 dark:border-white/5 relative">
+                <img src="{{ img_url }}" alt="Gallery Image" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                    <i data-lucide="zoom-in" class="w-5 h-5 text-white"></i>
+                </div>
+            </div>
+            {% empty %}
+            {% for item in all_items|slice:":8" %}
+            {% if item.first_image and item.first_image.image %}
+            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="aspect-square rounded-xl overflow-hidden group border border-slate-200 dark:border-white/5 relative">
+                <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            </a>
+            {% endif %}
+            {% endfor %}
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>

@@ -1,0 +1,1201 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<!DOCTYPE html>
+<html lang="en" class="{{ business.store_theme|default:'light' }}">
+<head>
+    <script>
+        (function() {
+            var theme = document.documentElement.className;
+            if (theme === 'system' || theme === 'visitor') {
+                var slug = '{{ business.store_slug|escapejs }}';
+                var stored = localStorage.getItem('visitor_theme_' + slug);
+                if (stored) {
+                    document.documentElement.className = stored;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.className = 'dark';
+                } else {
+                    document.documentElement.className = 'light';
+                }
+            }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{{ business.store_name }} | FlezPay Store</title>
+    {% if business.business_image %}
+    <link rel="icon" type="image/x-icon" href="{{ business.business_image.url }}">
+    <meta property="og:image" content="{{ business.business_image.url }}">
+    <meta name="twitter:image" content="{{ business.business_image.url }}">
+    {% else %}
+    <link rel="icon" type="image/x-icon" href="{% static 'logo/favicon.ico' %}">
+    {% endif %}
+    <meta property="og:title" content="{{ business.store_name }} | FlezPay Store">
+    <meta property="og:description" content="{{ business.store_description|default:'' }}">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ business.store_name }} | FlezPay Store">
+    <meta name="twitter:description" content="{{ business.store_description|default:'' }}">
+    <script>
+        window.STORE_IS_OPEN = {{ is_store_open|yesno:"true,false" }};
+        window.STORE_CURRENCY_SYMBOL = "{{ business.user.details.first.currency|currency_symbol|default:'₦' }}";
+        window.STORE_CURRENCY_CODE = "{{ business.user.details.first.currency|default:'NGN' }}";
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '{{ business.store_accent_color|default:"#2563eb" }}',
+                    },
+                    fontFamily: {
+                        sans: ['DM Sans', 'Inter', 'Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'DM Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f4f6fa;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        html.dark body {
+            background-color: #080810;
+            color: #e2e8f0;
+        }
+        /* Scrollbar */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        html.dark ::-webkit-scrollbar-thumb { background: #1f1f2e; }
+
+        /* Category Pill Active States */
+        .category-pill {
+            transition: all 0.15s ease;
+        }
+
+        /* Cart badge */
+        #cart-badge-count { display: none; }
+        #cart-badge-count.has-items { display: inline-flex; }
+
+        /* Announcement bar */
+        html.dark #mp-announcement-bar, html.dark .mp-announcement-bar { background-color: {{ business.store_accent_color|default:"#2563eb" }} !important; }
+
+        /* Product card hover effects */
+        .mp-product-card { transition: box-shadow 0.2s, transform 0.2s; }
+        .mp-product-card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,0,0,0.06); }
+        html.dark .mp-product-card:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+
+        /* Hero dot animation */
+        .mp-hero-dot { transition: width 0.3s ease, background-color 0.3s ease; }
+
+        /* Mobile search container */
+        #mobile-search-container { transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
+    </style>
+    {% if business.developer_mode_enabled and business.store_head_scripts %}
+        {{ business.store_head_scripts|safe }}
+    {% endif %}
+</head>
+<body class="antialiased">
+    {% include "views/partials/promo_banner.html" %}
+
+    {% include "views/store_layouts/metro-pulse/components/header.html" %}
+
+    <!-- Dynamic Storefront Sections -->
+    <div id="storefront-sections-container" class="flex flex-col w-full">
+        {% for sec in sections_config %}
+            {% if sec.type == 'announcement' %}
+                {% if not forloop.first %}
+                    {% include "views/store_layouts/metro-pulse/components/announcement.html" %}
+                {% endif %}
+            {% elif sec.type == 'hero' %}
+                {% include "views/store_layouts/metro-pulse/components/hero.html" %}
+            {% elif sec.type == 'pillars' %}
+                {% include "views/store_layouts/metro-pulse/components/pillars.html" %}
+            {% elif sec.type == 'hot_products' %}
+                {% include "views/store_layouts/metro-pulse/components/hot_products.html" %}
+            {% elif sec.type == 'categories' %}
+                {% include "views/store_layouts/metro-pulse/components/categories.html" %}
+            {% elif sec.type == 'products' %}
+                {% include "views/store_layouts/metro-pulse/components/products.html" %}
+            {% elif sec.type == 'brand_story' %}
+                {% include "views/store_layouts/metro-pulse/components/brand_story.html" %}
+            {% elif sec.type == 'testimonials' %}
+                {% include "views/store_layouts/metro-pulse/components/testimonials.html" %}
+            {% elif sec.type == 'newsletter' %}
+                {% include "views/store_layouts/metro-pulse/components/newsletter.html" %}
+            {% elif sec.type == 'promo_banner' %}
+                {% include "views/store_layouts/metro-pulse/components/promo_banner.html" %}
+            {% elif sec.type == 'faq' %}
+                {% include "views/store_layouts/metro-pulse/components/faq.html" %}
+            {% elif sec.type == 'blog' %}
+                {% include "views/store_layouts/metro-pulse/components/blog.html" %}
+            {% elif sec.type == 'feature_columns' %}
+                {% include "views/store_layouts/metro-pulse/components/feature_columns.html" %}
+            {% elif sec.type == 'image_gallery' %}
+                {% include "views/store_layouts/metro-pulse/components/image_gallery.html" %}
+            {% elif sec.type == 'rich_text' %}
+                {% include "views/store_layouts/metro-pulse/components/rich_text.html" %}
+            {% elif sec.type == 'video' %}
+                {% include "views/store_layouts/metro-pulse/components/video.html" %}
+            {% elif sec.type == 'footer' %}
+                {% include "views/store_layouts/metro-pulse/components/footer.html" %}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- Cart Overlay -->
+    <div id="cart-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[105] hidden opacity-0 transition-opacity duration-300" onclick="toggleCart()"></div>
+
+    <!-- Cart Drawer -->
+    <div id="cart-drawer" class="fixed top-0 right-0 bottom-0 w-full md:w-[400px] bg-white dark:bg-[#0e0e12] border-l border-slate-200 dark:border-white/8 shadow-2xl z-[110] transform translate-x-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col">
+        <div class="p-5 border-b border-slate-200 dark:border-white/8 flex items-center justify-between">
+            <h2 class="text-base font-display font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-primary"></i> Your Cart
+            </h2>
+            <button onclick="toggleCart()" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+        <div class="p-5 border-t border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#080810]">
+            <div class="flex items-center justify-between mb-4">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total</p>
+                <span class="text-xl font-display font-black text-slate-900 dark:text-white" id="cart-total">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}0.00</span>
+            </div>
+            <button onclick="checkoutCart()" class="w-full py-3.5 bg-primary hover:bg-primary/90 text-white rounded-xl font-bold text-sm shadow-md shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2">
+                Proceed to Checkout <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Search Modal -->
+    <div id="mobile-search-modal" class="fixed inset-0 z-[100] flex flex-col items-center pt-20 px-4 bg-white/95 dark:bg-[#080810]/95 backdrop-blur-2xl hidden opacity-0 transition-all duration-300">
+        <div class="w-full max-w-lg transform scale-95 opacity-0 transition-all duration-500" id="mobile-search-container">
+            <div class="relative w-full mb-5">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="mobile-search-input" placeholder="Search products..." class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl py-3.5 pl-11 pr-11 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-sm font-medium">
+                <button type="button" onclick="closeMobileSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1.5 bg-slate-200 dark:bg-white/10 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <div id="mobile-search-suggestions" class="flex flex-col gap-2.5 max-h-[60vh] overflow-y-auto hide-scrollbar pb-8"></div>
+        </div>
+    </div>
+
+    {% include "views/partials/store_variant_modal.html" %}
+    {% include "views/partials/store_chat_widgets.html" %}
+
+    <script>
+        {% if business.store_theme == 'visitor' %}
+        function toggleVisitorTheme() {
+            const htmlEl = document.documentElement;
+            const isDark = htmlEl.classList.contains('dark');
+            const slug = '{{ business.store_slug|escapejs }}';
+            if (isDark) {
+                htmlEl.classList.remove('dark'); htmlEl.classList.add('light');
+                localStorage.setItem('visitor_theme_' + slug, 'light');
+            } else {
+                htmlEl.classList.remove('light'); htmlEl.classList.add('dark');
+                localStorage.setItem('visitor_theme_' + slug, 'dark');
+            }
+        }
+        {% endif %}
+
+        lucide.createIcons();
+    </script>
+
+    <script>
+        // === Mobile Menu ===
+        function toggleMobileMenu() {
+            const overlay = document.getElementById('mobile-menu-overlay');
+            const drawer = document.getElementById('mobile-menu-drawer');
+            if (!overlay || !drawer) return;
+            if (overlay.classList.contains('hidden')) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+                drawer.classList.remove('-translate-x-full');
+            } else {
+                overlay.classList.add('opacity-0');
+                drawer.classList.add('-translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        function toggleMobileCategories() {
+            const list = document.getElementById('mobile-categories-list');
+            const chevron = document.getElementById('mobile-categories-chevron');
+            if (list) {
+                const isHidden = list.classList.contains('hidden');
+                if (isHidden) { list.classList.remove('hidden'); list.classList.add('flex'); if (chevron) chevron.classList.add('rotate-180'); }
+                else { list.classList.add('hidden'); list.classList.remove('flex'); if (chevron) chevron.classList.remove('rotate-180'); }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // === Product Skeleton → Grid ===
+            setTimeout(() => {
+                const skeleton = document.getElementById('skeleton-container');
+                const products = document.getElementById('products-container');
+                if (skeleton && products) {
+                    skeleton.classList.add('hidden');
+                    products.classList.remove('hidden');
+                    setTimeout(() => products.classList.remove('opacity-0'), 50);
+                }
+            }, 700);
+
+            // === Category pill filtering ===
+            const searchInput = document.getElementById('search-input');
+            const categoryPills = document.querySelectorAll('.category-pill');
+            let activeCategory = (new URLSearchParams(window.location.search).get('category') || 'all').toLowerCase();
+            window.activeCategory = activeCategory;
+
+            function filterProducts() {
+                if (window.metroPulseFilter) {
+                    window.activeCategory = activeCategory;
+                    window.metroPulseFilter();
+                    return;
+                }
+                const query = searchInput ? searchInput.value.toLowerCase() : '';
+                document.querySelectorAll('.product-card').forEach(card => {
+                    const name = card.dataset.name || '';
+                    const category = card.dataset.category || 'uncategorized';
+                    const matchesSearch = name.includes(query);
+                    const matchesCategory = activeCategory === 'all' || category === activeCategory;
+                    const wrapper = card.closest('.wrapper-card');
+                    const visible = matchesSearch && matchesCategory;
+                    card.style.display = visible ? '' : 'none';
+                    if (wrapper) wrapper.style.display = visible ? '' : 'none';
+                });
+            }
+
+            if (searchInput) searchInput.addEventListener('input', filterProducts);
+
+            categoryPills.forEach(pill => {
+                pill.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    activeCategory = pill.dataset.category || 'all';
+                    window.activeCategory = activeCategory;
+
+                    // === Instantly update pill active visual state ===
+                    const activeOnClasses   = ['bg-slate-900','text-white','dark:bg-white','dark:text-slate-900','shadow-sm'];
+                    const inactiveOnClasses = ['bg-slate-100','dark:bg-white/5','text-slate-600','dark:text-slate-300','hover:bg-slate-200'];
+                    categoryPills.forEach(p => {
+                        if (p === pill) {
+                            p.classList.remove(...inactiveOnClasses);
+                            p.classList.add(...activeOnClasses);
+                        } else {
+                            p.classList.remove(...activeOnClasses);
+                            p.classList.add(...inactiveOnClasses);
+                        }
+                    });
+
+                    const url = new URL(window.location);
+                    url.searchParams.set('category', activeCategory);
+                    url.searchParams.delete('page');
+                    window.history.pushState({}, '', url);
+
+                    const productsContainer = document.getElementById('products-container');
+                    const skeletonContainer = document.getElementById('skeleton-container');
+                    if (productsContainer) productsContainer.classList.add('hidden', 'opacity-0');
+                    if (skeletonContainer) skeletonContainer.classList.remove('hidden');
+
+                    try {
+                        const response = await fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                        const html = await response.text();
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const newContainer = doc.getElementById('products-container');
+                        if (newContainer && productsContainer) productsContainer.innerHTML = newContainer.innerHTML;
+                        const oldPag = document.getElementById('pagination-container');
+                        const newPag = doc.getElementById('pagination-container');
+                        if (oldPag && newPag) oldPag.innerHTML = newPag.innerHTML;
+                        filterProducts();
+                        if (skeletonContainer) skeletonContainer.classList.add('hidden');
+                        if (productsContainer) { productsContainer.classList.remove('hidden'); setTimeout(() => productsContainer.classList.remove('opacity-0'), 50); }
+                        if (window.lucide) lucide.createIcons();
+                    } catch (error) { window.location.reload(); }
+                });
+            });
+
+            filterProducts();
+            renderCart();
+        });
+
+        // === Cart ===
+        const cartStoreSlug = '{{ business.store_slug|escapejs }}';
+        const cartKey = `flezpay_cart_${cartStoreSlug}`;
+
+        function getCart() { try { return JSON.parse(localStorage.getItem(cartKey)) || []; } catch { return []; } }
+        function saveCart(cart) { localStorage.setItem(cartKey, JSON.stringify(cart)); renderCart(); }
+
+        function addToCart(id, name, price, image, qty = 1, stockLimit = null, weight = 0, variants = null, hex = null, size = null) {
+            if (window.STORE_IS_OPEN === false) {
+                Swal.fire({ title: 'Store Closed', text: 'We are currently closed.', icon: 'info', background: '#0f0f0f', color: '#fff', confirmButtonColor: '{{ business.store_accent_color|default:"#2563eb" }}' });
+                return;
+            }
+            if (variants && variants.length > 0) {
+                window.pendingCartItem = { id, name, price, image, qty, stockLimit, weight, variants };
+                openVariantModal();
+                return;
+            }
+            executeAddToCart(id, name, price, image, qty, stockLimit, weight, null, null, size);
+        }
+
+        function executeAddToCart(id, name, price, image, qty = 1, stockLimit = null, weight = 0, color = null, colorHex = null, size = null) {
+            if (window.STORE_IS_OPEN === false) {
+                Swal.fire({ title: 'Store Closed', text: 'We are currently closed.', icon: 'info', background: '#0f0f0f', color: '#fff', confirmButtonColor: '{{ business.store_accent_color|default:"#2563eb" }}' });
+                return;
+            }
+            let cartId = id, cartName = name;
+            if (color && size) { cartId = `${id}_${color}_${size}`; cartName = `${name} (${color} - ${size})`; }
+            else if (color) { cartId = `${id}_${color}`; cartName = `${name} (${color})`; }
+            else if (size) { cartId = `${id}_${size}`; cartName = `${name} (${size})`; }
+
+            const itemMax = parseInt(stockLimit, 10);
+            if (isNaN(itemMax)) stockLimit = null;
+            if (itemMax <= 0 || qty <= 0) {
+                Swal.fire({ title: 'Out of Stock', text: `${name} is currently out of stock.`, icon: 'error', toast: true, position: 'bottom-end', showConfirmButton: false, timer: 3000, background: '#0f0f0f', color: '#fff' });
+                return;
+            }
+            const cart = getCart();
+            const existingItem = cart.find(item => item.id === cartId);
+            const currentCartQty = existingItem ? existingItem.quantity : 0;
+            if (itemMax && currentCartQty + qty > itemMax) {
+                Swal.fire({ title: 'Stock Limit', text: `You cannot add more than ${itemMax} units.`, icon: 'warning', toast: true, position: 'bottom-end', showConfirmButton: false, timer: 3000, background: '#0f0f0f', color: '#fff' });
+                return;
+            }
+            if (existingItem) { existingItem.quantity += qty; existingItem.maxQuantity = itemMax; }
+            else { cart.push({ id: cartId, original_id: id, color, color_name: color, color_hex: colorHex, size, name: cartName, price: parseFloat(price), image, quantity: qty, maxQuantity: itemMax, weight: parseFloat(weight) || 0 }); }
+            saveCart(cart);
+            Swal.fire({ title: 'Added!', text: `${qty}x ${cartName} added to cart.`, icon: 'success', toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2500, background: '#0f0f0f', color: '#fff' });
+        }
+
+        function removeFromCart(id) { let cart = getCart(); cart = cart.filter(item => item.id !== id); saveCart(cart); }
+
+        function updateQuantity(id, change) {
+            const cart = getCart();
+            const item = cart.find(item => item.id === id);
+            if (item) {
+                const newQty = item.quantity + change;
+                if (change > 0 && item.maxQuantity != null && newQty > item.maxQuantity) {
+                    Swal.fire({ title: 'Stock Limit', text: `Max ${item.maxQuantity} units allowed.`, icon: 'warning', background: '#0f0f0f', color: '#fff' });
+                    return;
+                }
+                item.quantity = newQty;
+                if (item.quantity <= 0) removeFromCart(id);
+                else saveCart(cart);
+            }
+        }
+
+        function renderCart() {
+            const cart = getCart();
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartTotalEl = document.getElementById('cart-total');
+            const badge = document.getElementById('cart-badge-count');
+            if (!cartItemsContainer) return;
+
+            let total = 0, totalItems = 0;
+            cartItemsContainer.innerHTML = '';
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-slate-400 pb-20 gap-4"><i data-lucide="shopping-bag" class="w-12 h-12 opacity-40"></i><p class="text-sm font-medium">Your cart is empty</p></div>`;
+            } else {
+                const promoActive = {% if promo_active %}true{% else %}false{% endif %};
+                const promoPercentage = {% if promo_active %}{{ promo_percentage }}{% else %}0{% endif %};
+                cart.forEach(item => {
+                    let activePrice = item.price;
+                    let isDiscounted = false;
+                    if (promoActive && promoPercentage > 0) { activePrice = item.price * (1 - promoPercentage / 100); isDiscounted = true; }
+                    total += activePrice * item.quantity;
+                    totalItems += item.quantity;
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'flex gap-3 p-3.5 rounded-xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/8 relative group';
+                    itemEl.innerHTML = `
+                        <div class="w-16 h-16 bg-slate-100 dark:bg-white/5 rounded-xl overflow-hidden shrink-0">
+                            ${item.image ? `<img src="${item.image}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="image" class="w-5 h-5 text-slate-300"></i></div>`}
+                        </div>
+                        <div class="flex-1 flex flex-col justify-between min-w-0">
+                            <h4 class="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">${item.name}</h4>
+                            ${isDiscounted
+                                ? `<div class="text-[10px] text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${item.price.toFixed(2)}</div><div class="text-primary font-bold text-xs">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${activePrice.toFixed(2)}</div>`
+                                : `<div class="text-primary font-bold text-xs">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${item.price.toFixed(2)}</div>`}
+                            <div class="flex items-center gap-2 mt-1">
+                                <button onclick="updateQuantity('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"><i data-lucide="minus" class="w-3 h-3 text-slate-700 dark:text-white"></i></button>
+                                <span class="text-xs font-bold text-slate-900 dark:text-white w-4 text-center">${item.quantity}</span>
+                                <button onclick="updateQuantity('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"><i data-lucide="plus" class="w-3 h-3 text-slate-700 dark:text-white"></i></button>
+                            </div>
+                        </div>
+                        <button onclick="removeFromCart('${item.id}')" class="absolute top-2 right-2 p-1.5 text-slate-300 hover:text-red-500 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    `;
+                    cartItemsContainer.appendChild(itemEl);
+                });
+            }
+            if (cartTotalEl) cartTotalEl.innerText = `{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${total.toFixed(2)}`;
+            if (badge) { badge.textContent = totalItems; badge.classList.toggle('has-items', totalItems > 0); }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleCart() {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            if (!drawer || !overlay) return;
+            const isHidden = drawer.classList.contains('translate-x-full');
+            if (isHidden) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => { overlay.classList.remove('opacity-0'); drawer.classList.remove('translate-x-full'); }, 10);
+            } else {
+                overlay.classList.add('opacity-0'); drawer.classList.add('translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        function checkoutCart() {
+            const cart = getCart();
+            if (cart.length === 0) {
+                Swal.fire({ title: 'Empty Cart', text: 'Add some items before checking out.', icon: 'info', background: '#0f0f0f', color: '#fff' });
+                return;
+            }
+            window.location.href = "{% store_url business.store_slug 'store_checkout' %}";
+        }
+
+        // === Mobile Search ===
+        function openMobileSearch() {
+            const modal = document.getElementById('mobile-search-modal');
+            const container = document.getElementById('mobile-search-container');
+            const input = document.getElementById('mobile-search-input');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            container.classList.remove('scale-95', 'opacity-0');
+            container.classList.add('scale-100', 'opacity-100');
+            setTimeout(() => { if (input) input.focus(); }, 100);
+            document.body.style.overflow = 'hidden';
+        }
+        function closeMobileSearch() {
+            const modal = document.getElementById('mobile-search-modal');
+            const container = document.getElementById('mobile-search-container');
+            modal.classList.add('opacity-0');
+            container.classList.remove('scale-100', 'opacity-100');
+            container.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            document.body.style.overflow = '';
+        }
+
+        // === Mobile search suggestions ===
+        document.addEventListener('DOMContentLoaded', () => {
+            const mobileInput = document.getElementById('mobile-search-input');
+            const suggestionsContainer = document.getElementById('mobile-search-suggestions');
+            const mainCards = Array.from(document.querySelectorAll('#products-container .product-card'));
+            const productsData = mainCards.map(card => {
+                const aTag = card.querySelector('a');
+                const imgTag = card.querySelector('img');
+                const nameTag = card.querySelector('h3');
+                return {
+                    name: card.dataset.name || (nameTag ? nameTag.innerText.trim() : ''),
+                    category: card.dataset.category || '',
+                    image: imgTag ? imgTag.src : '',
+                    url: aTag ? aTag.href : '#'
+                };
+            });
+            if (mobileInput) {
+                mobileInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        closeMobileSearch();
+                        const si = document.getElementById('search-input');
+                        if (si) {
+                            si.value = mobileInput.value;
+                            si.dispatchEvent(new Event('input'));
+                        }
+                        if (window.executeDesktopSearch) window.executeDesktopSearch();
+                    }
+                });
+
+                mobileInput.addEventListener('input', (e) => {
+                    const query = e.target.value.toLowerCase().trim();
+                    if (!suggestionsContainer) return;
+                    suggestionsContainer.innerHTML = '';
+                    if (!query) return;
+                    const results = productsData.filter(p => p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query)).slice(0, 5);
+                    if (results.length === 0) { suggestionsContainer.innerHTML = '<div class="text-center text-slate-400 py-8 text-sm">No products found</div>'; return; }
+                    results.forEach(product => {
+                        const el = document.createElement('a');
+                        el.href = product.url;
+                        el.className = 'flex items-center gap-3 p-3 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200 dark:border-white/8 rounded-xl transition-all';
+                        el.innerHTML = `
+                            <div class="w-12 h-12 bg-slate-200 dark:bg-white/10 rounded-xl overflow-hidden shrink-0">
+                                ${product.image ? `<img src="${product.image}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="package" class="w-4 h-4 text-slate-400"></i></div>`}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="text-slate-900 dark:text-white font-bold text-xs truncate">${product.name}</h4>
+                                <p class="text-[10px] text-primary font-semibold uppercase mt-0.5">${product.category}</p>
+                            </div>
+                        `;
+                        suggestionsContainer.appendChild(el);
+                    });
+                    if (window.lucide) lucide.createIcons();
+                });
+            }
+        });
+
+        // bfcache
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted) window.location.reload();
+        });
+
+        function handleNewsletterSubmit(e, form) {
+            e.preventDefault();
+            const email = form.querySelector('input[type="email"]').value;
+            Swal.fire({ title: 'Subscribed!', text: `Thanks! ${email} has been added to our list.`, icon: 'success', background: '#0f0f0f', color: '#fff', confirmButtonColor: '{{ business.store_accent_color|default:"#2563eb" }}' });
+            form.reset();
+        }
+    </script>
+
+    <!-- Metro Pulse Hero Slider JS -->
+    <script>
+    (function() {
+        var _mpSliders = {};
+
+        function mpInitSlider(secId) {
+            var section = document.getElementById(secId) || document.querySelector('[data-section-id="' + secId + '"]');
+            if (!section) return;
+            var slides = section.querySelectorAll('[data-hero-slide]');
+            if (!slides.length) return;
+            _mpSliders[secId] = { current: 0, total: slides.length, timer: null };
+            _mpHeroRender(secId);
+            _mpStartAutoPlay(secId);
+        }
+
+        function _mpHeroRender(secId) {
+            var state = _mpSliders[secId];
+            if (!state) return;
+            var section = document.getElementById(secId) || document.querySelector('[data-section-id="' + secId + '"]');
+            if (!section) return;
+            var slides = section.querySelectorAll('[data-hero-slide]');
+            slides.forEach(function(slide, i) {
+                if (i === state.current) {
+                    slide.classList.remove('opacity-0', 'z-0', 'pointer-events-none');
+                    slide.classList.add('opacity-100', 'z-10', 'pointer-events-auto');
+                } else {
+                    slide.classList.remove('opacity-100', 'z-10', 'pointer-events-auto');
+                    slide.classList.add('opacity-0', 'z-0', 'pointer-events-none');
+                }
+            });
+            // Update dots
+            var dots = section.querySelectorAll('#mp-hero-dots-' + secId + ' [data-dot-index]');
+            if (!dots.length) dots = section.querySelectorAll('[data-dot-index]');
+            dots.forEach(function(dot) {
+                var idx = parseInt(dot.getAttribute('data-dot-index') || 0, 10);
+                if (idx === state.current) {
+                    dot.className = 'mp-hero-dot rounded-full transition-all duration-300 w-6 h-2 bg-primary';
+                } else {
+                    dot.className = 'mp-hero-dot rounded-full transition-all duration-300 w-2 h-2 bg-slate-400/50 hover:bg-slate-500';
+                }
+            });
+            // Update counter
+            var counter = document.getElementById('mp-hero-counter-' + secId);
+            if (counter) counter.textContent = String(state.current + 1).padStart(2, '0');
+        }
+
+        function _mpStartAutoPlay(secId) {
+            var state = _mpSliders[secId];
+            if (!state) return;
+            if (state.timer) clearInterval(state.timer);
+            state.timer = setInterval(function() {
+                state.current = (state.current + 1) % state.total;
+                _mpHeroRender(secId);
+            }, 4500);
+        }
+
+        window.mpHeroSliderPrev = function(secId) {
+            var state = _mpSliders[secId];
+            if (!state) return;
+            if (state.timer) clearInterval(state.timer);
+            state.current = (state.current - 1 + state.total) % state.total;
+            _mpHeroRender(secId);
+            _mpStartAutoPlay(secId);
+        };
+
+        window.mpHeroSliderNext = function(secId) {
+            var state = _mpSliders[secId];
+            if (!state) return;
+            if (state.timer) clearInterval(state.timer);
+            state.current = (state.current + 1) % state.total;
+            _mpHeroRender(secId);
+            _mpStartAutoPlay(secId);
+        };
+
+        window.mpHeroSliderGoTo = function(secId, idx) {
+            var state = _mpSliders[secId];
+            if (!state) return;
+            if (state.timer) clearInterval(state.timer);
+            state.current = idx;
+            _mpHeroRender(secId);
+            _mpStartAutoPlay(secId);
+        };
+
+        // Init all hero carousels on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('[data-section-type="hero"]').forEach(function(section) {
+                var secId = section.id || section.getAttribute('data-section-id');
+                if (!secId) return;
+                // Init if carousel wrap exists and has slides (regardless of display state)
+                var slides = section.querySelectorAll('[data-hero-slide]');
+                if (slides.length > 0) {
+                    mpInitSlider(secId);
+                }
+            });
+        });
+
+        // Re-init slider when carousel is shown via postMessage
+        window._mpInitSliderById = function(secId) { mpInitSlider(secId); };
+    })();
+    </script>
+
+    <!-- Metro Pulse Static Hero Image Cycler JS -->
+    <script>
+    (function() {
+        var _mpImgCyclers = {};
+
+        function mpInitImgCycler(secId) {
+            var cycler = document.getElementById('mp-hero-img-cycler-' + secId);
+            if (!cycler) return;
+            var slides = cycler.querySelectorAll('.mp-hero-img-slide:not([data-img-fallback])');
+            var fallbackCover = cycler.querySelector('[data-hero-banner-wrap]');
+            var fallbackIcon  = document.getElementById('mp-hero-img-fallback-icon-' + secId);
+
+            // Clean up any existing timer
+            if (_mpImgCyclers[secId] && _mpImgCyclers[secId].timer) {
+                clearInterval(_mpImgCyclers[secId].timer);
+            }
+
+            // If no item image slides, show cover or icon
+            if (!slides.length) {
+                if (fallbackCover && fallbackCover.style.display !== 'none') {
+                    fallbackCover.style.opacity = '1';
+                } else if (fallbackIcon) {
+                    fallbackIcon.style.display = '';
+                }
+                return;
+            }
+
+            // Hide fallback icon when we have slides
+            if (fallbackIcon) fallbackIcon.style.display = 'none';
+
+            var current = 0;
+            var total = slides.length;
+            var timer = null;
+
+            function showSlide(idx) {
+                slides.forEach(function(slide, i) {
+                    slide.style.opacity = (i === idx) ? '1' : '0';
+                    slide.style.pointerEvents = (i === idx) ? 'auto' : 'none';
+                    slide.style.zIndex = (i === idx) ? '5' : '1';
+                });
+                // Sync vertical nav dots
+                var navDots = document.querySelectorAll('#mp-static-nav-dots-' + secId + ' [data-dot-static-index]');
+                navDots.forEach(function(dot, dotIdx) {
+                    var innerDot = dot.querySelector('span');
+                    if (dotIdx === (idx % Math.max(navDots.length, 1))) {
+                        dot.style.transform = 'scale(1.25)';
+                        dot.style.borderColor = 'var(--color-primary, #2563eb)';
+                        if (innerDot) innerDot.style.backgroundColor = 'var(--color-primary, #2563eb)';
+                    } else {
+                        dot.style.transform = '';
+                        dot.style.borderColor = '';
+                        if (innerDot) innerDot.style.backgroundColor = '';
+                    }
+                });
+            }
+
+            function startTimer() {
+                if (timer) clearInterval(timer);
+                timer = setInterval(function() {
+                    current = (current + 1) % total;
+                    showSlide(current);
+                }, 3000);
+            }
+
+            showSlide(0);
+            startTimer();
+
+            _mpImgCyclers[secId] = {
+                current: function() { return current; },
+                total: total,
+                timer: timer,
+                showSlide: showSlide,
+                startTimer: startTimer,
+                goTo: function(idx) {
+                    current = idx % total;
+                    showSlide(current);
+                    startTimer();
+                }
+            };
+        }
+
+        // Allow external goto (syncs with vertical nav dots click)
+        window.mpHeroImgGoTo = function(secId, idx) {
+            var cycler = document.getElementById('mp-hero-img-cycler-' + secId);
+            if (!cycler) return;
+            var state = _mpImgCyclers[secId];
+            if (!state) {
+                mpInitImgCycler(secId);
+                state = _mpImgCyclers[secId];
+            }
+            if (state && typeof state.goTo === 'function') {
+                state.goTo(idx);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('[data-section-type="hero"]').forEach(function(section) {
+                var secId = section.id || section.getAttribute('data-section-id');
+                if (!secId) return;
+                var staticWrap = section.querySelector('[data-hero-static-wrap]');
+                if (staticWrap && staticWrap.style.display !== 'none') {
+                    mpInitImgCycler(secId);
+                }
+            });
+        });
+
+        // Expose for re-init from applyLiveSections
+        window._mpInitImgCyclerById = function(secId) { mpInitImgCycler(secId); };
+    })();
+    </script>
+
+    <!-- FlezPay Builder Live Communication -->
+    <script id="flezpay-preview-live-script">
+    (function() {
+        function reportStoreHeight() {
+            if (window.parent && window.parent !== window) {
+                var body = document.body;
+                var html = document.documentElement;
+                var h = Math.max(body ? body.scrollHeight : 0, body ? body.offsetHeight : 0, html ? html.clientHeight : 0, html ? html.scrollHeight : 0, html ? html.offsetHeight : 0);
+                window.parent.postMessage({ type: 'flezpay_store_height', height: h }, '*');
+            }
+        }
+        window.addEventListener('DOMContentLoaded', reportStoreHeight);
+        window.addEventListener('load', reportStoreHeight);
+        window.addEventListener('resize', reportStoreHeight);
+        if (window.ResizeObserver && document.body) { new ResizeObserver(function() { reportStoreHeight(); }).observe(document.body); }
+        setTimeout(reportStoreHeight, 150);
+        setTimeout(reportStoreHeight, 500);
+        function getYouTubeEmbedUrl(url, autoplay, loop, muted, controls) {
+            if (!url) return '';
+            var regex = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/))([\w-]{11})/;
+            var match = String(url).match(regex);
+            if (!match) return url;
+            var vid = match[1];
+            var params = ['rel=0', 'enablejsapi=1'];
+            if (autoplay) params.push('autoplay=1&mute=1');
+            else if (muted) params.push('mute=1');
+            if (loop) params.push('loop=1&playlist=' + vid);
+            if (controls === false) params.push('controls=0');
+            return 'https://www.youtube-nocookie.com/embed/' + vid + '?' + params.join('&');
+        }
+
+        function mpEscapeHtml(s) {
+            if (!s) return '';
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function initVideoElements(container) {
+            var scope = container || document;
+            var videoEls = scope.querySelectorAll('[data-section-type="video"]');
+            videoEls.forEach(function(secEl) {
+                var video = secEl.querySelector('video[data-video-element]');
+                var overlay = secEl.querySelector('[data-video-play-overlay]');
+                if (!video) return;
+
+                if (overlay && !overlay._videoBound) {
+                    overlay._videoBound = true;
+                    overlay.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (video.paused) {
+                            video.play().catch(function(err) { console.log('Video playback error:', err); });
+                        } else {
+                            video.pause();
+                        }
+                    });
+                }
+
+                if (!video._eventsBound) {
+                    video._eventsBound = true;
+                    video.addEventListener('play', function() {
+                        if (overlay) overlay.classList.add('hidden');
+                    });
+                    video.addEventListener('pause', function() {
+                        if (overlay && !video.seeking) overlay.classList.remove('hidden');
+                    });
+                    video.addEventListener('ended', function() {
+                        if (overlay) overlay.classList.remove('hidden');
+                    });
+                    video.addEventListener('click', function() {
+                        if (!video.controls) {
+                            if (video.paused) {
+                                video.play().catch(function(){});
+                            } else {
+                                video.pause();
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        function updateLiveVideoSection(el, settings) {
+            if (!el || !settings) return;
+            var isUpload = settings.source_type === 'upload' || (!settings.youtube_url && settings.video_url);
+            var ytWrap = el.querySelector('[data-video-container="youtube"]');
+            var uploadWrap = el.querySelector('[data-video-container="upload"]');
+            var frame = el.querySelector('[data-video-frame]');
+            var videoWrap = el.querySelector('[data-video-wrap]');
+
+            if (isUpload) {
+                if (uploadWrap) uploadWrap.classList.remove('hidden');
+                if (ytWrap) {
+                    ytWrap.classList.add('hidden');
+                    var ytIframe = ytWrap.querySelector('iframe[data-youtube-iframe]');
+                    if (ytIframe && ytIframe.src) {
+                        try {
+                            ytIframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+                        } catch(e) {}
+                    }
+                }
+
+                if (uploadWrap) {
+                    if (settings.video_url) {
+                        var existingVideo = uploadWrap.querySelector('video[data-video-element]');
+                        if (existingVideo) {
+                            if (existingVideo.src !== settings.video_url) {
+                                existingVideo.src = settings.video_url;
+                                var srcTag = existingVideo.querySelector('source');
+                                if (srcTag) srcTag.src = settings.video_url;
+                            }
+                            if (settings.poster_image) {
+                                existingVideo.poster = settings.poster_image;
+                            } else {
+                                existingVideo.removeAttribute('poster');
+                            }
+                            existingVideo.controls = settings.controls !== false;
+                            existingVideo.loop = !!settings.loop;
+                            existingVideo.muted = !!settings.muted;
+                            existingVideo.autoplay = !!settings.autoplay;
+                            if (settings.autoplay && existingVideo.paused) {
+                                existingVideo.play().catch(function(){});
+                            }
+                        } else {
+                            uploadWrap.innerHTML = `
+                                <div class="relative w-full h-full flex items-center justify-center bg-black">
+                                    <video
+                                        data-video-element
+                                        src="${mpEscapeHtml(settings.video_url)}"
+                                        ${settings.poster_image ? `poster="${mpEscapeHtml(settings.poster_image)}"` : ''}
+                                        ${settings.controls !== false ? 'controls' : ''}
+                                        ${settings.autoplay ? 'autoplay muted' : ''}
+                                        ${settings.loop ? 'loop' : ''}
+                                        ${settings.muted ? 'muted' : ''}
+                                        playsinline
+                                        preload="metadata"
+                                        class="w-full h-full object-cover cursor-pointer"
+                                    >
+                                        <source src="${mpEscapeHtml(settings.video_url)}">
+                                        Your browser does not support HTML5 video.
+                                    </video>
+                                    <button type="button" data-video-play-overlay class="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/20 transition-all cursor-pointer group/btn ${settings.autoplay ? 'hidden' : ''}" aria-label="Play Video">
+                                        <span class="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center shadow-xl shadow-primary/30 transform group-hover/btn:scale-110 transition-transform">
+                                            <i data-lucide="play" class="w-7 h-7 ml-0.5 fill-white text-white"></i>
+                                        </span>
+                                    </button>
+                                </div>
+                            `;
+                            if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                        }
+                    } else {
+                        uploadWrap.innerHTML = `
+                            <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0a0a10] text-white">
+                                <div class="w-16 h-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center mb-4 text-primary shadow-lg shadow-primary/20">
+                                    <i data-lucide="video" class="w-7 h-7"></i>
+                                </div>
+                                <span class="font-display font-bold text-xs uppercase tracking-wider text-slate-200">NO VIDEO FILE UPLOADED</span>
+                                <span class="text-xs text-slate-400 mt-1">Upload a video (max 30MB) in the store builder settings</span>
+                            </div>
+                        `;
+                        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                    }
+                }
+            } else {
+                if (ytWrap) ytWrap.classList.remove('hidden');
+                if (uploadWrap) {
+                    uploadWrap.classList.add('hidden');
+                    var currentVid = uploadWrap.querySelector('video[data-video-element]');
+                    if (currentVid && !currentVid.paused) currentVid.pause();
+                }
+
+                if (ytWrap) {
+                    if (settings.youtube_url) {
+                        var targetUrl = getYouTubeEmbedUrl(settings.youtube_url, settings.autoplay, settings.loop, settings.muted, settings.controls);
+                        var iframe = ytWrap.querySelector('iframe[data-youtube-iframe]');
+                        if (iframe) {
+                            if (iframe.src !== targetUrl) iframe.src = targetUrl;
+                        } else {
+                            ytWrap.innerHTML = `
+                                <iframe
+                                    data-youtube-iframe
+                                    src="${targetUrl}"
+                                    title="${mpEscapeHtml(settings.title || 'Metro Pulse Video')}"
+                                    class="w-full h-full border-0 absolute inset-0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    allowfullscreen
+                                    loading="lazy"
+                                ></iframe>
+                            `;
+                        }
+                    } else {
+                        ytWrap.innerHTML = `
+                            <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0a0a10] text-white">
+                                <div class="w-16 h-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center mb-4 text-primary shadow-lg shadow-primary/20">
+                                    <i data-lucide="play" class="w-7 h-7 ml-1"></i>
+                                </div>
+                                <span class="font-display font-bold text-xs uppercase tracking-wider text-slate-200">NO YOUTUBE LINK CONFIGURED</span>
+                                <span class="text-xs text-slate-400 mt-1">Add a YouTube link in the store builder settings</span>
+                            </div>
+                        `;
+                        if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
+                    }
+                }
+            }
+
+            var ar = settings.aspect_ratio || '16/9';
+            if (frame) {
+                frame.style.setProperty('aspect-ratio', ar, 'important');
+            }
+
+            if (videoWrap) {
+                videoWrap.classList.remove('max-w-sm', 'sm:max-w-md', 'max-w-md', 'sm:max-w-lg', 'max-w-xl', 'max-w-4xl', 'mx-auto');
+                if (ar === '9/16') {
+                    videoWrap.classList.add('max-w-sm', 'sm:max-w-md', 'mx-auto');
+                } else if (ar === '4/5') {
+                    videoWrap.classList.add('max-w-md', 'sm:max-w-lg', 'mx-auto');
+                } else if (ar === '1/1') {
+                    videoWrap.classList.add('max-w-xl', 'mx-auto');
+                } else if (ar === '4/3') {
+                    videoWrap.classList.add('max-w-4xl', 'mx-auto');
+                }
+            }
+
+            if (settings.width_mode === 'full') {
+                el.classList.remove('max-w-7xl', 'mx-auto', 'px-4', 'sm:px-6', 'lg:px-8');
+                el.classList.add('max-w-none', 'px-0');
+                if (frame) {
+                    frame.classList.remove('rounded-2xl', 'rounded-3xl');
+                    frame.classList.add('rounded-none');
+                }
+            } else {
+                el.classList.add('max-w-7xl', 'mx-auto', 'px-4', 'sm:px-6', 'lg:px-8');
+                el.classList.remove('max-w-none', 'px-0');
+                if (frame) {
+                    frame.classList.add('rounded-2xl');
+                    frame.classList.remove('rounded-none');
+                }
+            }
+            var captionWrap = el.querySelector('[data-video-caption-wrap]');
+            if (captionWrap) {
+                var captionSpan = captionWrap.querySelector('[data-field="caption"]');
+                var textVal = settings.caption ? String(settings.caption).trim() : '';
+                if (textVal) {
+                    if (captionSpan) captionSpan.textContent = textVal;
+                    captionWrap.classList.remove('hidden');
+                } else {
+                    if (captionSpan) captionSpan.textContent = '';
+                    captionWrap.classList.add('hidden');
+                }
+            }
+
+            initVideoElements(el);
+        }
+
+        function applyLiveSections(sections, store_settings) {
+            if (Array.isArray(sections)) {
+                var container = document.getElementById('storefront-sections-container');
+                var annSlot = document.getElementById('storefront-announcement-slot');
+                sections.forEach(function(sec, idx) {
+                    if (!sec || !sec.id) return;
+                    var el = document.getElementById(sec.id) ||
+                             document.querySelector('[data-section-id="' + sec.id + '"]') ||
+                             (sec.type === 'announcement' ? (document.querySelector('[data-section-type="announcement"]') || document.getElementById('mp-announcement-bar') || (annSlot ? annSlot.firstElementChild : null)) : null) ||
+                             (sec.type === 'footer' ? (document.querySelector('footer') || document.querySelector('[data-section-type="footer"]')) : null) ||
+                             (sec.type ? document.querySelector('[data-section-type="' + sec.type + '"]') : null);
+                    if (!el && sec.type === 'announcement') {
+                        el = document.createElement('div');
+                        el.id = sec.id || 'mp-announcement-bar';
+                        el.setAttribute('data-section-id', el.id);
+                        el.setAttribute('data-section-type', 'announcement');
+                        el.className = 'mp-announcement-bar w-full py-2.5 px-4 text-center text-xs font-medium bg-slate-900 dark:bg-primary text-white flex items-center justify-center gap-3 transition-all';
+                        el.innerHTML = '<span data-field="show_badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-bold uppercase tracking-wider shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span><span data-field="badge_text">NEW</span></span><span data-field="text" class="truncate"></span><a href="#product-grid" data-field="show_link" data-link-target class="hidden sm:inline-flex items-center gap-1 underline underline-offset-2 hover:no-underline whitespace-nowrap shrink-0"><span data-field="link_text">Shop Now</span><span>→</span></a>';
+                    }
+                    if (!el) return;
+                    if (sec.id && !el.id) el.id = sec.id;
+                    if (sec.id && !el.getAttribute('data-section-id')) el.setAttribute('data-section-id', sec.id);
+
+                    if (sec.visible === false) {
+                        el.style.setProperty('display', 'none', 'important');
+                    } else {
+                        el.style.removeProperty('display');
+                    }
+                    if (sec.type === 'announcement' && annSlot && idx === 0) {
+                        if (sec.visible === false) {
+                            annSlot.style.setProperty('display', 'none', 'important');
+                        } else {
+                            annSlot.style.removeProperty('display');
+                        }
+                    }
+                    if (sec.settings) {
+                        Object.keys(sec.settings).forEach(function(key) {
+                            var val = sec.settings[key];
+                            el.querySelectorAll('[data-field="' + key + '"]').forEach(function(targetEl) {
+                                if (typeof val === 'boolean') { val ? targetEl.style.removeProperty('display') : targetEl.style.setProperty('display', 'none', 'important'); }
+                                else if (typeof val === 'string' || typeof val === 'number') {
+                                    if (key === 'headline' && (!val || val === 'METRO PULSE STORE') && store_settings && store_settings.store_name) { targetEl.textContent = store_settings.store_name; }
+                                    else { targetEl.textContent = val; }
+                                }
+                            });
+                            if (key === 'link_url') {
+                                el.querySelectorAll('a[data-link-target], a[data-field="show_link"]').forEach(function(aTag) {
+                                    aTag.setAttribute('href', val || '#product-grid');
+                                });
+                            }
+                            if (key === 'bg_color') {
+                                if (val) {
+                                    el.style.setProperty('background-color', val, 'important');
+                                } else {
+                                    el.style.removeProperty('background-color');
+                                }
+                            }
+                        });
+                        if (sec.type === 'hero') {
+                            var staticWrap = el.querySelector('[data-hero-static-wrap]');
+                            var carouselWrap = el.querySelector('[data-hero-carousel-wrap]');
+                            if (sec.settings.show_product_carousel) {
+                                if (carouselWrap) carouselWrap.style.removeProperty('display');
+                                if (staticWrap) staticWrap.style.setProperty('display', 'none', 'important');
+                            } else {
+                                if (carouselWrap) carouselWrap.style.setProperty('display', 'none', 'important');
+                                if (staticWrap) staticWrap.style.removeProperty('display');
+                            }
+                        } else if (sec.type === 'video') {
+                            updateLiveVideoSection(el, sec.settings);
+                        }
+                    }
+
+                    // Maintain section order
+                    if (sec.type === 'announcement') {
+                        if (idx === 0) {
+                            if (annSlot && el.parentElement !== annSlot) {
+                                annSlot.appendChild(el);
+                            }
+                        } else if (container) {
+                            container.appendChild(el);
+                        }
+                    } else if (container) {
+                        container.appendChild(el);
+                    }
+                });
+
+                // Update announcement slot visibility
+                if (annSlot) {
+                    if (annSlot.children.length === 0) {
+                        annSlot.style.setProperty('display', 'none', 'important');
+                    } else {
+                        var firstSec = sections[0];
+                        if (firstSec && firstSec.type === 'announcement' && firstSec.visible !== false) {
+                            annSlot.style.removeProperty('display');
+                        } else {
+                            annSlot.style.setProperty('display', 'none', 'important');
+                        }
+                    }
+                }
+
+                // Re-init hero slider or image cycler based on show_product_carousel setting
+                sections.forEach(function(sec) {
+                    if (sec.type === 'hero' && sec.settings) {
+                        if (sec.settings.show_product_carousel && window._mpInitSliderById) {
+                            window._mpInitSliderById(sec.id);
+                        } else if (!sec.settings.show_product_carousel && window._mpInitImgCyclerById) {
+                            window._mpInitImgCyclerById(sec.id);
+                        }
+                    }
+                });
+            }
+            if (store_settings && typeof store_settings === 'object') {
+                if (store_settings.store_name !== undefined) {
+                    document.querySelectorAll('[data-store-name]').forEach(function(el) { el.textContent = store_settings.store_name; });
+                    document.querySelectorAll('[data-hero-store-name]').forEach(function(el) {
+                        var heroSec = Array.isArray(sections) ? sections.find(function(s) { return s.type === 'hero'; }) : null;
+                        if (!heroSec || !heroSec.settings || !heroSec.settings.headline || heroSec.settings.headline === 'METRO PULSE STORE') { el.textContent = store_settings.store_name; }
+                    });
+                }
+                if (store_settings.store_description !== undefined) {
+                    document.querySelectorAll('[data-store-description]').forEach(function(el) {
+                        var heroSec = Array.isArray(sections) ? sections.find(function(s) { return s.type === 'hero'; }) : null;
+                        if (!heroSec || !heroSec.settings || !heroSec.settings.tagline) {
+                            el.textContent = store_settings.store_description || '';
+                            if (!store_settings.store_description) el.style.setProperty('display', 'none', 'important');
+                            else el.style.removeProperty('display');
+                        }
+                    });
+                }
+                if (store_settings.hide_store_name !== undefined) {
+                    document.querySelectorAll('[data-hero-store-name]').forEach(function(el) {
+                        if (store_settings.hide_store_name) el.style.setProperty('display', 'none', 'important');
+                        else el.style.removeProperty('display');
+                    });
+                }
+                if (store_settings.hide_hot_products !== undefined) {
+                    document.querySelectorAll('[data-section-type="hot_products"]').forEach(function(el) {
+                        if (store_settings.hide_hot_products) el.style.setProperty('display', 'none', 'important');
+                        else el.style.removeProperty('display');
+                    });
+                }
+                if (store_settings.store_banner_url !== undefined) {
+                    document.querySelectorAll('[data-hero-banner-img]').forEach(function(img) {
+                        if (store_settings.store_banner_url) { img.src = store_settings.store_banner_url; img.style.removeProperty('display'); }
+                        else img.style.setProperty('display', 'none', 'important');
+                    });
+                    document.querySelectorAll('[data-hero-banner-wrap]').forEach(function(wrap) {
+                        if (store_settings.store_banner_url) wrap.style.removeProperty('display');
+                        else wrap.style.setProperty('display', 'none', 'important');
+                    });
+                }
+            }
+            if (window.lucide) lucide.createIcons();
+            reportStoreHeight();
+            setTimeout(reportStoreHeight, 50);
+            setTimeout(reportStoreHeight, 200);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initVideoElements(document);
+        });
+
+        window.addEventListener('message', function(e) {
+            if (!e.data) return;
+            if (e.data.type === 'flezpay_update_sections') { applyLiveSections(e.data.sections, e.data.store_settings); }
+            else if (e.data.type === 'flezpay_request_height') { reportStoreHeight(); }
+        });
+    })();
+    </script>
+</body>
+</html>

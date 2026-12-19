@@ -1,0 +1,38 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="feature_columns" class="py-8 bg-white transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto px-4 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Left Banner: The Book Available Worldwide -->
+        <a href="#product-grid" class="relative overflow-hidden min-h-[170px] sm:min-h-[190px] flex items-center justify-between p-6 sm:p-8 bg-[#f3eee6] border border-[#e5e5e5] group transition-transform hover:shadow-md">
+            <div class="space-y-2 z-10 max-w-[60%]">
+                <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight leading-none">The Book</h3>
+                <p class="text-xs sm:text-sm text-slate-600 italic">Available Worldwide</p>
+                <div class="pt-2">
+                    <span class="inline-block px-5 py-2 rounded-none bg-[#541812] text-white font-bold text-xs uppercase tracking-wider group-hover:bg-[#333] transition-colors">
+                        Shop Now
+                    </span>
+                </div>
+            </div>
+            <!-- Decorative Book Image -->
+            <div class="absolute right-0 top-0 bottom-0 w-1/2 flex items-center justify-end overflow-hidden">
+                <img src="https://smartbook-theme.myshopify.com/cdn/shop/files/img1-top-smartbooks1.jpg" alt="Promo Book" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            </div>
+        </a>
+
+        <!-- Right Banner: Red 40% OFF Sale Banner -->
+        <a href="#deal-of-the-day" class="relative overflow-hidden min-h-[170px] sm:min-h-[190px] flex items-center justify-between p-6 sm:p-8 bg-[#d91212] group transition-transform hover:shadow-md">
+            <div class="flex items-center justify-between w-full z-10 px-2 sm:px-6">
+                <span class="text-4xl sm:text-6xl font-black text-white tracking-wider">SALE</span>
+                <div class="relative bg-white text-[#d91212] font-black px-4 sm:px-6 py-3 text-sm sm:text-lg uppercase tracking-tight flex items-center shadow-lg">
+                    <span class="text-xs font-bold mr-1.5 opacity-80">UP TO</span>
+                    <span class="text-2xl sm:text-3xl">{{ max_promo_percentage|default:0 }}%</span>
+                    <span class="text-xs font-bold ml-1.5 opacity-80">OFF</span>
+                </div>
+            </div>
+            <img src="https://smartbook-theme.myshopify.com/cdn/shop/files/img2-top-smartbooks1.jpg" alt="Sale Banner" class="absolute inset-0 w-full h-full object-cover opacity-30 mix-blend-overlay group-hover:scale-105 transition-transform duration-500">
+        </a>
+
+    </div>
+</section>

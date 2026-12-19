@@ -1,0 +1,21 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="newsletter" class="py-12 px-4 md:px-8 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/15 dark:border-primary/10 p-8 md:p-12 text-center max-w-2xl mx-auto">
+        <div class="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="mail" class="w-5 h-5 text-primary"></i>
+        </div>
+        <h2 data-field="headline" class="text-2xl sm:text-3xl font-display font-black text-slate-900 dark:text-white tracking-tight mb-2">{{ sec.settings.headline|default:'Stay in the Loop' }}</h2>
+        <p data-field="subtext" class="text-sm text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">{{ sec.settings.subtext|default:'Get the latest deals, new arrivals, and exclusive offers delivered to your inbox.' }}</p>
+        {% if sec.settings.show_incentive_note %}
+        <p class="text-xs text-primary font-semibold mb-4">🎁 {{ sec.settings.incentive_note|default:'Subscribe today and get 10% off your first order!' }}</p>
+        {% endif %}
+        <form onsubmit="handleNewsletterSubmit(event, this)" class="flex flex-col sm:flex-row gap-2.5 max-w-sm mx-auto">
+            <input type="email" required placeholder="{{ sec.settings.placeholder_text|default:'Enter your email address' }}" class="flex-1 h-11 px-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all">
+            <button type="submit" class="h-11 px-5 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm shrink-0 transition-all active:scale-95 shadow-md shadow-primary/20">
+                {{ sec.settings.button_text|default:'Subscribe' }}
+            </button>
+        </form>
+    </div>
+</section>

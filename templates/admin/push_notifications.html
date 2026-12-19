@@ -1,0 +1,493 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Push Notifications - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .user-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+        background-color: #e0e7ff;
+        border-radius: 0.5rem;
+        margin: 0.25rem;
+        font-size: 0.875rem;
+      }
+      .user-chip button {
+        margin-left: 0.5rem;
+        color: #6366f1;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-2">
+          Push Notifications
+        </h1>
+        <p class="text-gray-600">Send push notifications to users</p>
+      </div>
+
+      <!-- Notification Form -->
+      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <form id="notificationForm" onsubmit="sendNotification(event)">
+          <!-- Recipients Section -->
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Recipients</label
+            >
+            <div class="flex items-center space-x-4 mb-3">
+              <label class="flex items-center">
+                <input
+                  type="radio"
+                  name="recipientType"
+                  value="all"
+                  checked
+                  class="mr-2"
+                  onchange="toggleRecipientType()"
+                />
+                <span>All Users</span>
+              </label>
+              <label class="flex items-center">
+                <input
+                  type="radio"
+                  name="recipientType"
+                  value="selected"
+                  class="mr-2"
+                  onchange="toggleRecipientType()"
+                />
+                <span>Selected Users</span>
+              </label>
+            </div>
+
+            <!-- User Search (hidden by default) -->
+            <div id="userSearchContainer" class="hidden">
+              <div class="relative mb-3">
+                <input
+                  type="text"
+                  id="userSearch"
+                  placeholder="Search users by name or email..."
+                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  onkeyup="searchUsers(event)"
+                />
+                <div
+                  id="userSearchResults"
+                  class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden"
+                ></div>
+              </div>
+              <div
+                id="selectedUsers"
+                class="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg min-h-[50px]"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <div class="mb-6">
+            <label
+              for="notificationTitle"
+              class="block text-sm font-medium text-gray-700 mb-2"
+              >Title</label
+            >
+            <input
+              type="text"
+              id="notificationTitle"
+              required
+              maxlength="100"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="Enter notification title"
+            />
+          </div>
+
+          <!-- Body -->
+          <div class="mb-6">
+            <label
+              for="notificationBody"
+              class="block text-sm font-medium text-gray-700 mb-2"
+              >Message</label
+            >
+            <textarea
+              id="notificationBody"
+              required
+              rows="4"
+              maxlength="500"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="Enter notification message"
+            ></textarea>
+            <div class="text-sm text-gray-500 mt-1">
+              <span id="bodyCharCount">0</span>/500 characters
+            </div>
+          </div>
+
+          <!-- Action URL (Optional) -->
+          <div class="mb-6">
+            <label
+              for="actionUrl"
+              class="block text-sm font-medium text-gray-700 mb-2"
+              >Action URL (Optional)</label
+            >
+            <input
+              type="url"
+              id="actionUrl"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="https://example.com/page"
+            />
+            <p class="text-sm text-gray-500 mt-1">
+              URL to open when notification is clicked
+            </p>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="flex justify-end space-x-4">
+            <button
+              type="button"
+              onclick="resetForm()"
+              class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Reset
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+            >
+              Send Notification
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      let selectedUsers = [];
+      let searchTimeout = null;
+
+      // Character counter for body
+      document
+        .getElementById("notificationBody")
+        .addEventListener("input", function () {
+          document.getElementById("bodyCharCount").textContent =
+            this.value.length;
+        });
+
+      function toggleRecipientType() {
+        const recipientType = document.querySelector(
+          'input[name="recipientType"]:checked',
+        ).value;
+        const userSearchContainer = document.getElementById(
+          "userSearchContainer",
+        );
+
+        if (recipientType === "selected") {
+          userSearchContainer.classList.remove("hidden");
+        } else {
+          userSearchContainer.classList.add("hidden");
+          selectedUsers = [];
+          updateSelectedUsersDisplay();
+        }
+      }
+
+      function searchUsers(event) {
+        clearTimeout(searchTimeout);
+        const query = event.target.value.trim();
+
+        if (query.length < 2) {
+          document.getElementById("userSearchResults").classList.add("hidden");
+          return;
+        }
+
+        searchTimeout = setTimeout(() => {
+          fetch(`/admin/api/users/search?q=${encodeURIComponent(query)}`)
+            .then((response) => response.json())
+            .then((data) => {
+              if (data.status) {
+                displaySearchResults(data.users || []);
+              } else {
+                console.error("Search error:", data.message || "Unknown error");
+                document.getElementById("userSearchResults").innerHTML =
+                  `<div class="p-4 text-red-500 text-center">Error: ${data.message || "Failed to search users"}</div>`;
+                document
+                  .getElementById("userSearchResults")
+                  .classList.remove("hidden");
+              }
+            })
+            .catch((error) => {
+              console.error("Error searching users:", error);
+              document.getElementById("userSearchResults").innerHTML =
+                '<div class="p-4 text-red-500 text-center">Error: Failed to search users</div>';
+              document
+                .getElementById("userSearchResults")
+                .classList.remove("hidden");
+            });
+        }, 300);
+      }
+
+      function displaySearchResults(users) {
+        const resultsContainer = document.getElementById("userSearchResults");
+        resultsContainer.innerHTML = "";
+
+        if (users.length === 0) {
+          resultsContainer.innerHTML =
+            '<div class="p-4 text-gray-500 text-center">No users found</div>';
+          resultsContainer.classList.remove("hidden");
+          return;
+        }
+
+        users.forEach((user) => {
+          const isSelected = selectedUsers.find(
+            (u) => u.user_id === user.user_id,
+          );
+          const userItem = document.createElement("div");
+          userItem.className = "p-3 hover:bg-gray-100 border-b border-gray-200";
+          const userData = JSON.stringify(user).replace(/"/g, "&quot;");
+          userItem.innerHTML = `
+                    <label class="flex items-center cursor-pointer">
+                        <input 
+                            type="checkbox" 
+                            class="mr-3 w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 user-checkbox"
+                            data-user-data='${userData}'
+                            ${isSelected ? "checked" : ""}
+                            onchange="toggleUserSelectionFromCheckbox(this)"
+                        >
+                        <div class="flex-1">
+                            <div class="font-medium">${(user.full_name || `${user.first_name} ${user.last_name}`.trim() || user.user_id).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+                            <div class="text-sm text-gray-500">${(user.email || "No email").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+                        </div>
+                    </label>
+                `;
+          resultsContainer.appendChild(userItem);
+        });
+
+        resultsContainer.classList.remove("hidden");
+      }
+
+      function toggleUserSelectionFromCheckbox(checkbox) {
+        try {
+          const userData = JSON.parse(
+            checkbox.getAttribute("data-user-data").replace(/&quot;/g, '"'),
+          );
+          const userId = userData.user_id;
+          const existingIndex = selectedUsers.findIndex(
+            (u) => u.user_id === userId,
+          );
+
+          if (existingIndex >= 0) {
+            // Remove if already selected
+            selectedUsers.splice(existingIndex, 1);
+          } else {
+            // Add if not selected
+            selectedUsers.push(userData);
+          }
+
+          updateSelectedUsersDisplay();
+        } catch (error) {
+          console.error("Error toggling user selection:", error);
+        }
+      }
+
+      function toggleUserSelection(userId, user) {
+        const existingIndex = selectedUsers.findIndex(
+          (u) => u.user_id === userId,
+        );
+
+        if (existingIndex >= 0) {
+          // Remove if already selected
+          selectedUsers.splice(existingIndex, 1);
+        } else {
+          // Add if not selected
+          selectedUsers.push(user);
+        }
+
+        updateSelectedUsersDisplay();
+      }
+
+      function selectUser(user) {
+        // Legacy function for backward compatibility
+        toggleUserSelection(user.user_id, user);
+      }
+
+      function removeUser(userId) {
+        selectedUsers = selectedUsers.filter((u) => u.user_id !== userId);
+        updateSelectedUsersDisplay();
+      }
+
+      function updateSelectedUsersDisplay() {
+        const container = document.getElementById("selectedUsers");
+        if (selectedUsers.length === 0) {
+          container.innerHTML =
+            '<div class="text-gray-400 text-sm">No users selected</div>';
+          return;
+        }
+
+        container.innerHTML = selectedUsers
+          .map((user) => {
+            const displayName =
+              user.full_name ||
+              `${user.first_name} ${user.last_name}`.trim() ||
+              user.user_id;
+            return `
+                <div class="user-chip">
+                    <span>${displayName}${user.email ? ` (${user.email})` : ""}</span>
+                    <button type="button" onclick="removeUser('${user.user_id}')" class="font-bold">×</button>
+                </div>
+            `;
+          })
+          .join("");
+      }
+
+      // Close search results when clicking outside (but not on checkboxes)
+      document.addEventListener("click", (e) => {
+        if (
+          !e.target.closest("#userSearchContainer") &&
+          !e.target.closest(".user-checkbox")
+        ) {
+          const searchInput = document.getElementById("userSearch");
+          const resultsContainer = document.getElementById("userSearchResults");
+          // Only hide if input is empty or focus is lost
+          if (
+            searchInput &&
+            (!searchInput.value.trim() ||
+              document.activeElement !== searchInput)
+          ) {
+            resultsContainer.classList.add("hidden");
+          }
+        }
+      });
+
+      function sendNotification(event) {
+        event.preventDefault();
+
+        const recipientType = document.querySelector(
+          'input[name="recipientType"]:checked',
+        ).value;
+        const title = document.getElementById("notificationTitle").value;
+        const body = document.getElementById("notificationBody").value;
+        const actionUrl = document.getElementById("actionUrl").value;
+
+        if (!title.trim()) {
+          Swal.fire("Error", "Please enter a title", "error");
+          return;
+        }
+
+        if (!body.trim()) {
+          Swal.fire("Error", "Please enter a message", "error");
+          return;
+        }
+
+        if (recipientType === "selected" && selectedUsers.length === 0) {
+          Swal.fire("Error", "Please select at least one user", "error");
+          return;
+        }
+
+        const payload = {
+          title: title,
+          body: body,
+          action_url: actionUrl || null,
+          recipient_type: recipientType,
+          user_ids:
+            recipientType === "selected"
+              ? selectedUsers.map((u) => u.user_id)
+              : [],
+        };
+
+        Swal.fire({
+          title: "Sending...",
+          text: "Please wait while we send the notifications",
+          allowOutsideClick: false,
+          didOpen: () => {
+            Swal.showLoading();
+          },
+        });
+
+        fetch("/admin/api/push-notifications/send", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          body: JSON.stringify(payload),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.status) {
+              Swal.fire(
+                "Success",
+                data.message || "Notifications sent successfully",
+                "success",
+              );
+              resetForm();
+            } else {
+              Swal.fire(
+                "Error",
+                data.message || "Failed to send notifications",
+                "error",
+              );
+            }
+          })
+          .catch((error) => {
+            console.error("Error sending notification:", error);
+            Swal.fire("Error", "Failed to send notifications", "error");
+          });
+      }
+
+      function resetForm() {
+        document.getElementById("notificationTitle").value = "";
+        document.getElementById("notificationBody").value = "";
+        document.getElementById("actionUrl").value = "";
+        document.getElementById("bodyCharCount").textContent = "0";
+        selectedUsers = [];
+        updateSelectedUsersDisplay();
+        document.querySelector(
+          'input[name="recipientType"][value="all"]',
+        ).checked = true;
+        toggleRecipientType();
+      }
+
+      function logout() {
+        fetch("/admin/api/logout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.status) {
+              window.location.href = "/admin/login/";
+            }
+          });
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(
+                cookie.substring(name.length + 1),
+              );
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+    </script>
+  </body>
+</html>

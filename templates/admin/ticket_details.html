@@ -1,0 +1,431 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Ticket Details - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body { font-family: "Inter", sans-serif; }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <div class="mb-6 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <button onclick="window.history.back()" class="p-2 border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors text-gray-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+          </button>
+          <div>
+            <h1 class="text-2xl font-bold text-gray-900" id="headerTicketSubject">Loading...</h1>
+            <p class="text-sm text-gray-500" id="headerTicketNumber">...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-6">
+        
+        <!-- Main Conversation Area -->
+        <div class="flex-1 flex flex-col space-y-6">
+          <div class="bg-white rounded-lg border border-gray-200 flex-1 flex flex-col min-h-[500px]">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-lg">
+              <h2 class="font-semibold text-gray-800">Conversation</h2>
+              <button onclick="loadMessages()" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">Refresh</button>
+            </div>
+            
+            <div id="messagesContainer" class="flex-1 p-6 overflow-y-auto space-y-6 max-h-[600px]">
+              <div class="flex items-center justify-center h-full">
+                <svg class="w-8 h-8 animate-spin text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+              </div>
+            </div>
+            
+            <div class="p-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+              <div class="mb-3 flex gap-4">
+                <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer">
+                  <input type="radio" name="replyType" value="public_reply" checked class="text-indigo-600 focus:ring-indigo-500 border-gray-300">
+                  <span>Public Reply</span>
+                </label>
+                <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer">
+                  <input type="radio" name="replyType" value="internal_note" class="text-orange-600 focus:ring-orange-500 border-gray-300">
+                  <span>Internal Note</span>
+                </label>
+              </div>
+              <div id="replyMessageEditor" style="height: 120px;" class="mb-3 w-full bg-white rounded-b-lg"></div>
+              <div class="flex justify-end">
+                <button id="replyTicketBtn" onclick="submitReply()" class="px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors">Send Reply</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Sidebar Metadata -->
+        <div class="w-full lg:w-80 flex flex-col space-y-6">
+          <div class="bg-white rounded-lg border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-900 mb-4 border-b border-gray-100 pb-2">Ticket Info</h3>
+            
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Status</label>
+                <select id="metaStatus" onchange="updateTicket('status', this.value)" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-indigo-500 outline-none text-sm">
+                  <option value="pending">Pending</option>
+                  <option value="active">Active</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Priority</label>
+                <select id="metaPriority" onchange="updateTicket('priority', this.value)" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-indigo-500 outline-none text-sm">
+                  <option value="low">Low</option>
+                  <option value="mid">Mid</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Department</label>
+                <select id="metaDepartment" onchange="updateTicket('department_id', this.value)" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-indigo-500 outline-none text-sm">
+                  <option value="">Select Department...</option>
+                </select>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Assigned Admin ID</label>
+                <div class="flex space-x-2">
+                  <input type="text" id="metaAdminId" placeholder="Admin ID or blank" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-indigo-500 outline-none text-sm">
+                  <button onclick="updateTicket('assigned_admin_id', document.getElementById('metaAdminId').value)" class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm font-medium hover:bg-gray-200">Set</button>
+                </div>
+              </div>
+              
+              <div class="pt-4 border-t border-gray-100">
+                <label class="block text-sm font-medium text-gray-500 mb-2">Affected Users</label>
+                <div id="metaAffectedUsers" class="space-y-2 text-sm text-gray-800 mb-3">
+                  <!-- Users will be listed here -->
+                </div>
+                <div class="relative mt-3">
+                  <input type="text" id="userSearchInput" autocomplete="off" placeholder="Search to add user..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-indigo-500 outline-none text-sm">
+                  <div id="userSearchResults" class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md max-h-48 overflow-y-auto hidden"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+
+    <script>
+      const ticketId = '{{ ticket_id }}';
+      let currentAffectedUserIds = [];
+
+      let quill;
+      document.addEventListener('DOMContentLoaded', () => {
+        quill = new Quill('#replyMessageEditor', {
+          theme: 'snow',
+          placeholder: 'Type your reply here...',
+          modules: {
+            toolbar: [
+              ['bold', 'italic', 'underline', 'strike'],
+              ['blockquote', 'code-block'],
+              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+              ['link', 'clean']
+            ]
+          }
+        });
+        loadDepartments();
+        loadTicketDetails();
+        loadMessages();
+      });
+
+      async function loadDepartments() {
+        try {
+          const response = await fetch('/admin/api/departments', { credentials: 'include' });
+          const data = await response.json();
+          if (data.status) {
+            const select = document.getElementById('metaDepartment');
+            select.innerHTML = '<option value="">Select Department...</option>';
+            data.departments.forEach(dept => {
+              const option = document.createElement('option');
+              option.value = dept.id;
+              option.textContent = dept.name;
+              select.appendChild(option);
+            });
+          }
+        } catch (e) {
+          console.error('Failed to load departments', e);
+        }
+      }
+
+      async function loadTicketDetails() {
+        try {
+          const response = await fetch(`/admin/api/tickets/${ticketId}`, { credentials: 'include' });
+          const data = await response.json();
+          if (data.status) {
+            const t = data.ticket;
+            document.getElementById('headerTicketSubject').textContent = t.subject;
+            document.getElementById('headerTicketNumber').textContent = t.ticket_number;
+            
+            document.getElementById('metaStatus').value = t.status;
+            document.getElementById('metaPriority').value = t.priority;
+            
+            // Wait for departments to load before setting
+            setTimeout(() => {
+              if(t.department) {
+                document.getElementById('metaDepartment').value = t.department.id;
+              }
+            }, 500);
+            
+            if(t.assigned_admin) {
+              document.getElementById('metaAdminId').value = t.assigned_admin.user_id;
+            } else {
+              document.getElementById('metaAdminId').value = '';
+            }
+            
+            currentAffectedUserIds = t.affected_users.map(u => u.user_id);
+            renderAffectedUsers(t.affected_users);
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      
+      function renderAffectedUsers(users) {
+        const container = document.getElementById('metaAffectedUsers');
+        container.innerHTML = '';
+        if(users.length === 0) {
+          container.innerHTML = '<p class="text-gray-400 italic">None</p>';
+          return;
+        }
+        users.forEach(u => {
+          const div = document.createElement('div');
+          div.className = 'flex justify-between items-center bg-gray-50 p-2 rounded border border-gray-200';
+          div.innerHTML = `
+            <div class="truncate mr-2">
+              <div class="font-medium">${u.email}</div>
+              <div class="text-xs text-gray-500">${u.user_id}</div>
+            </div>
+            <button onclick="removeAffectedUser('${u.user_id}')" class="text-red-500 hover:text-red-700 p-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+          `;
+          container.appendChild(div);
+        });
+      }
+      
+      async function addAffectedUser(id) {
+        if(!id) return;
+        if(currentAffectedUserIds.includes(id)) {
+          return;
+        }
+        const updatedUsers = [...currentAffectedUserIds, id];
+        await updateTicket('affected_users', updatedUsers);
+      }
+
+      let userSearchTimeout = null;
+
+      document.getElementById('userSearchInput').addEventListener('input', (e) => {
+        clearTimeout(userSearchTimeout);
+        const query = e.target.value.trim();
+        const resultsContainer = document.getElementById('userSearchResults');
+        
+        if (query.length < 2) {
+          resultsContainer.classList.add('hidden');
+          return;
+        }
+        
+        userSearchTimeout = setTimeout(async () => {
+          try {
+            const response = await fetch(`/admin/api/users/search?q=${encodeURIComponent(query)}`, { credentials: 'include' });
+            const data = await response.json();
+            if (data.status) {
+              resultsContainer.innerHTML = '';
+              if (data.users.length === 0) {
+                resultsContainer.innerHTML = '<div class="p-2 text-xs text-gray-500">No users found</div>';
+              } else {
+                data.users.forEach(user => {
+                  const div = document.createElement('div');
+                  div.className = 'p-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0';
+                  div.innerHTML = `
+                    <div class="font-medium text-sm text-gray-900">${user.full_name}</div>
+                    <div class="text-xs text-gray-500">${user.email} &bull; ${user.user_id}</div>
+                  `;
+                  div.onclick = () => {
+                    addAffectedUser(user.user_id);
+                    document.getElementById('userSearchInput').value = '';
+                    resultsContainer.classList.add('hidden');
+                  };
+                  resultsContainer.appendChild(div);
+                });
+              }
+              resultsContainer.classList.remove('hidden');
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        }, 300);
+      });
+      
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#userSearchResults') && !e.target.closest('#userSearchInput')) {
+          document.getElementById('userSearchResults').classList.add('hidden');
+        }
+      });
+      
+      async function removeAffectedUser(id) {
+        const updatedUsers = currentAffectedUserIds.filter(u => u !== id);
+        await updateTicket('affected_users', updatedUsers);
+      }
+
+      async function updateTicket(field, value) {
+        try {
+          const payload = {};
+          payload[field] = value;
+          
+          const response = await fetch(`/admin/api/tickets/${ticketId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+          });
+          const data = await response.json();
+          if (data.status) {
+            const Toast = Swal.mixin({
+              toast: true,
+              position: 'top-end',
+              showConfirmButton: false,
+              timer: 3000
+            });
+            Toast.fire({ icon: 'success', title: 'Updated successfully' });
+            loadTicketDetails();
+            loadMessages();
+          } else {
+            Swal.fire('Error', data.message || 'Failed to update ticket', 'error');
+            loadTicketDetails();
+          }
+        } catch (e) {
+          console.error(e);
+          Swal.fire('Error', 'An unexpected error occurred', 'error');
+        }
+      }
+
+      async function loadMessages() {
+        try {
+          const response = await fetch(`/admin/api/tickets/${ticketId}/messages`, { credentials: 'include' });
+          const data = await response.json();
+          if (data.status) {
+            renderMessages(data.messages);
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      
+      function renderMessages(messages) {
+        const container = document.getElementById('messagesContainer');
+        container.innerHTML = '';
+        
+        if (messages.length === 0) {
+          container.innerHTML = '<p class="text-center text-gray-500 italic mt-10">No messages yet.</p>';
+          return;
+        }
+        
+        messages.forEach(msg => {
+          const div = document.createElement('div');
+          
+          let bgClass = 'bg-white border-gray-200';
+          let alignClass = '';
+          let badge = '';
+          
+          if (msg.message_type === 'internal_note') {
+            bgClass = 'bg-orange-50 border-orange-200';
+            badge = '<span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider text-orange-600 bg-orange-100 rounded border border-orange-200 ml-2">Internal Note</span>';
+          } else if (msg.message_type === 'system') {
+            bgClass = 'bg-gray-50 border-gray-200';
+            alignClass = 'mx-auto text-center max-w-xl';
+          } else {
+            if (msg.sender_type === 'admin') {
+              bgClass = 'bg-indigo-50 border-indigo-200';
+              alignClass = 'ml-8';
+              badge = '<span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider text-indigo-600 bg-indigo-100 rounded border border-indigo-200 ml-2">Admin</span>';
+            } else {
+              bgClass = 'bg-white border-gray-200';
+              alignClass = 'mr-8';
+              badge = '<span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider text-gray-600 bg-gray-100 rounded border border-gray-200 ml-2">User</span>';
+            }
+          }
+          
+          if (msg.message_type === 'system') {
+             div.className = `${alignClass} text-sm text-gray-500 italic my-4`;
+             div.innerHTML = `
+                <span class="font-semibold">System:</span> ${msg.message}
+                <div class="text-xs mt-1">${new Date(msg.created_at).toLocaleString()}</div>
+             `;
+          } else {
+            div.className = `${alignClass} border rounded-lg p-4 ${bgClass} mb-4`;
+            div.innerHTML = `
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center">
+                  <span class="font-semibold text-gray-800">${msg.sender}</span>
+                  ${badge}
+                </div>
+                <span class="text-xs text-gray-500">${new Date(msg.created_at).toLocaleString()}</span>
+              </div>
+              <div class="text-gray-700 ql-editor" style="padding: 0;">${msg.message}</div>
+            `;
+          }
+          
+          container.appendChild(div);
+        });
+        
+        container.scrollTop = container.scrollHeight;
+      }
+      
+      async function submitReply() {
+        const text = quill.root.innerHTML;
+        const plainText = quill.getText().trim();
+        const type = document.querySelector('input[name="replyType"]:checked').value;
+        const btn = document.getElementById('replyTicketBtn');
+        
+        if(!plainText) return;
+        
+        const originalText = btn.textContent;
+        btn.textContent = 'Sending...';
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        
+        try {
+          const response = await fetch(`/admin/api/tickets/${ticketId}/messages`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+            credentials: 'include',
+            body: JSON.stringify({
+              message: text,
+              message_type: type
+            })
+          });
+          const data = await response.json();
+          if (data.status) {
+            quill.root.innerHTML = '';
+            loadMessages();
+          } else {
+            Swal.fire('Error', data.message || 'Failed to send message', 'error');
+          }
+        } catch (error) {
+          console.error(error);
+          Swal.fire('Error', 'An unexpected error occurred', 'error');
+        } finally {
+          btn.textContent = originalText;
+          btn.disabled = false;
+          btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        }
+      }
+    </script>
+  </body>
+</html>

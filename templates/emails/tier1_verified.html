@@ -1,0 +1,63 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Tier 1 Verification Approved - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#10b981"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="lucide-icon"
+  >
+    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </svg>
+  Tier 1 Identity Verified!
+</h1>
+
+<p class="body-text">
+  Hello {% if user_name %}<strong>{{ user_name }}</strong>{% else %}there{% endif %},
+</p>
+
+<p class="body-text">
+  Great news! Your <strong>Tier 1 Personal Identity Verification</strong> has been successfully approved.
+</p>
+
+<div class="info-card" style="background-color: #f0fdf4; border-color: #bbf7d0">
+  <p style="margin-top: 0; color: #166534">
+    Verification Level: <strong style="color: #14532d">Tier 1 (Personal Identity)</strong>
+  </p>
+  <p style="margin-top: 6px; color: #166534">
+    Daily Withdrawal Limit: <strong style="color: #14532d">Activated ({{ daily_limit_formatted|default:"Up to ₦50,000 / day" }})</strong>
+  </p>
+  {% if verification_date %}
+  <p style="margin-bottom: 0; margin-top: 6px; color: #166534">
+    Verified Date: <strong style="color: #14532d">{{ verification_date }}</strong>
+  </p>
+  {% endif %}
+</div>
+
+<p class="body-text">
+  Your daily withdrawal limit is now active. You can also unlock <strong>unlimited platform withdrawals</strong> by proceeding with <strong>Tier 2 Corporate Business Verification</strong>.
+</p>
+
+<a href="https://flezpay.com/verification" class="btn-primary">Proceed to Tier 2 Verification</a>
+
+<p class="body-text" style="margin-bottom: 0">
+  Warm regards,<br /><strong>The Flezpay Compliance Team</strong>
+</p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0">
+  Need assistance? Contact our compliance support at
+  <a href="mailto:verification@flezpay.com" style="color: #10b981">verification@flezpay.com</a>.
+</p>
+{% endblock %}

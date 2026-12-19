@@ -7,10 +7,14 @@ from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
+from django.core import signing
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+from api.crypto.chain_config import (
+    BLOCKCHAINS, SUPPORTED_ASSET_CHAINS, chain_environment, normalize_chain,
+)
 from crypto_payments.models import (
     CryptoPaymentV1Quarantine, CryptoPaymentV1Route, CryptoPaymentV1Session,
     CryptoPaymentV1Transfer, CryptoPaymentV1Sweep,
@@ -23,6 +27,9 @@ logger = logging.getLogger('crypto_payments.v1')
 
 def _canonical_network(value):
     label = str(value or '').strip().upper().replace('_', ' ').replace('-', ' ')
+    normalized = normalize_chain(label)
+    if normalized:
+        return normalized
     aliases = {
         'BTC': 'BITCOIN', 'BITCOIN': 'BITCOIN', 'BITCOIN MAINNET': 'BITCOIN',
         'BSC': 'BSC', '56': 'BSC', 'BNB': 'BSC',
@@ -31,37 +38,73 @@ def _canonical_network(value):
         'TRON': 'TRON', 'TRX': 'TRON', 'TRON MAINNET': 'TRON',
         '728126428': 'TRON',
     }
-    return aliases.get(label)
+    if label in aliases:
+        return aliases[label]
+    # Preserve configured chain names so newly added networks can be matched
+    # to their sweep wallets without requiring a code change for each EVM chain.
+    return '_'.join(label.split()) or None
 
 
 def apply_v1_env_config(route):
     """Overlay operational route settings from .env, retaining DB asset/network identity."""
-    suffix = f'{route.asset.strip().upper()}_{route.network.strip().upper()}'
+    suffix = f'{route.asset.strip().upper()}_{route.network.strip().upper()}'.replace('-', '_')
     prefix = f'CRYPTO_PAYMENT_V1_TESTNET_{suffix}_'
+    # Compatibility for the original ETH/BASE row, which was configured with
+    # BASE Sepolia endpoints before the network was correctly named BASE-SEPOLIA.
+    legacy_prefixes = (
+        ['CRYPTO_PAYMENT_V1_TESTNET_ETH_BASE_']
+        if route.asset.strip().upper() == 'ETH' and route.network.strip().upper() == 'BASE-SEPOLIA'
+        else []
+    )
+
+    def env_value(name, default=''):
+        value = os.getenv(prefix + name, '').strip()
+        if value:
+            return value
+        for legacy_prefix in legacy_prefixes:
+            value = os.getenv(legacy_prefix + name, '').strip()
+            if value:
+                return value
+        return default
 
     # The database remains authoritative for which asset/network pairs exist
     # and whether they are enabled. Chain-specific runtime parameters are read
     # from environment variables so stale model copies cannot hide new config.
-    route.rpc_url = os.getenv(prefix + 'RPC_URL', '').strip()
-    route.explorer_url = os.getenv(prefix + 'EXPLORER_URL', '').strip()
-    route.token_contract = os.getenv(prefix + 'TOKEN_CONTRACT', '').strip()
+    route.rpc_url = env_value('RPC_URL')
+    route.explorer_url = env_value('EXPLORER_URL')
+    route.token_contract = '' if route.protocol == 'circle_wallet' else env_value('TOKEN_CONTRACT')
     if not route.token_contract or route.token_contract.startswith('REPLACE_'):
         # Accept the legacy descriptive key used by the local testnet setup.
         route.token_contract = os.getenv(
-            f'{route.asset.strip().upper()}_{route.network.strip().upper()}_TESTNET_CONTRACT_ADDRESS',
+            f'{route.asset.strip().upper()}_{route.network.strip().upper().replace("-", "_")}_TESTNET_CONTRACT_ADDRESS',
             '',
         ).strip()
-    route.protocol = os.getenv(prefix + 'PROTOCOL', route.protocol).strip().lower()
-    route.price_id = os.getenv(prefix + 'PRICE_ID', route.price_id).strip()
-    route.token_decimals = int(os.getenv(prefix + 'DECIMALS', str(route.token_decimals)).strip())
-    route.finality_blocks = int(os.getenv(prefix + 'FINALITY_BLOCKS', str(route.finality_blocks)).strip())
-    route.start_block = int(os.getenv(prefix + 'START_BLOCK', str(route.start_block)).strip())
-    chain_id = os.getenv(prefix + 'CHAIN_ID', '').strip()
+    route.protocol = env_value('PROTOCOL', route.protocol).strip().lower()
+    route.price_id = env_value('PRICE_ID', route.price_id).strip()
+    route.token_decimals = int(env_value('DECIMALS', str(route.token_decimals)).strip())
+    route.finality_blocks = int(env_value('FINALITY_BLOCKS', str(route.finality_blocks)).strip())
+    route.start_block = int(env_value('START_BLOCK', str(route.start_block)).strip())
+    chain_id = env_value('CHAIN_ID').strip()
     if chain_id:
         route.chain_id = int(chain_id)
     testnet = os.getenv(prefix + 'IS_TESTNET', '').strip().lower()
     if testnet:
         route.is_testnet = testnet in {'1', 'true', 'yes', 'on'}
+
+    # USDC checkouts are Circle-managed on every supported chain. Normalize
+    # stale DB/env route types so this path never depends on RPCs or contracts.
+    circle_network = normalize_chain(route.network)
+    if route.asset.strip().upper() == 'USDC' and circle_network in SUPPORTED_ASSET_CHAINS['USDC']:
+        from crypto_payments.config import get_circle_usdc_config
+
+        circle_config = get_circle_usdc_config(circle_network)
+        route.protocol = 'circle_wallet'
+        route.rpc_url = ''
+        route.token_contract = ''
+        route.token_decimals = 6
+        route.chain_id = circle_config['chain_id']
+        route.price_id = route.price_id or 'usd-coin'
+        route.is_testnet = chain_environment(circle_network) == 'testnet'
     return route
 
 
@@ -75,12 +118,23 @@ def get_v1_sweep_destination(route):
         wallet for wallet in CryptoLedgerSweepWallet.objects.filter(
             asset__iexact=route.asset, is_active=True,
         )
-        if _canonical_network(wallet.asset_chain) == route.network.upper()
+        if (
+            _canonical_network(wallet.asset_chain) == _canonical_network(route.network)
+            or (
+                route.protocol in {'evm_native', 'erc20'}
+                and str(wallet.asset_chain).strip() == str(route.chain_id)
+            )
+        )
     ]
     if len(matches) != 1:
         return ''
     try:
-        return _decrypt_field(Encryption(), matches[0].public_key).strip()
+        address = _decrypt_field(Encryption(), matches[0].public_key).strip()
+        if route.protocol == 'solana_spl':
+            from api.crypto.solana import get_associated_token_address
+
+            return get_associated_token_address(address, route.token_contract)
+        return address
     except (TypeError, ValueError):
         return ''
 
@@ -92,6 +146,19 @@ def _valid_sweep_destination(route, address):
         return bool(re.fullmatch(r'0x[a-fA-F0-9]{40}', address))
     if route.protocol in {'tron_native', 'trc20'}:
         return len(address) == 34 and address.startswith('T')
+    if route.protocol == 'circle_wallet':
+        network = normalize_chain(route.network) or str(route.network or '').strip().upper()
+        if network in {'SOL', 'SOL-DEVNET'}:
+            return bool(re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}', address))
+        return bool(re.fullmatch(r'0x[a-fA-F0-9]{40}', address))
+    if route.protocol == 'solana_spl':
+        from api.crypto.solana import is_valid_pubkey
+
+        return is_valid_pubkey(address)
+    if route.protocol == 'solana_native':
+        from api.crypto.solana import is_valid_pubkey
+
+        return is_valid_pubkey(address)
     if route.protocol == 'bitcoin':
         if route.is_testnet:
             return (
@@ -121,41 +188,78 @@ def get_enabled_v1_routes():
     routes = []
     for route in CryptoPaymentV1Route.objects.filter(enabled=True).order_by('network', 'asset'):
         route = apply_v1_env_config(route)
-        parsed = urlparse(route.rpc_url)
-        if parsed.scheme != 'https' or not parsed.hostname:
+        if route.protocol == 'circle_wallet':
+            network = normalize_chain(route.network) or route.network.strip().upper()
+            is_supported_protocol = (
+                route.asset.upper() == 'USDC'
+                and network in SUPPORTED_ASSET_CHAINS['USDC']
+            )
+        elif route.protocol in {'evm_native', 'erc20'}:
+            is_supported_protocol = True
+        elif route.protocol == 'bitcoin':
+            is_supported_protocol = route.network.upper() in {'BITCOIN', 'BTC'}
+        elif route.protocol in {'tron_native', 'trc20'}:
+            is_supported_protocol = route.network.upper() in {'TRON', 'TRX'}
+        elif route.protocol == 'solana_spl':
+            is_supported_protocol = (
+                route.asset.upper() == 'USDT'
+                and (normalize_chain(route.network) or route.network.upper()) in {'SOL', 'SOL-DEVNET'}
+            )
+        elif route.protocol == 'solana_native':
+            is_supported_protocol = (
+                route.asset.upper() == 'SOL'
+                and (normalize_chain(route.network) or route.network.upper()) in {'SOL', 'SOL-DEVNET'}
+            )
+        else:
+            is_supported_protocol = False
+        if not is_supported_protocol:
             continue
-        expected_protocols = {
-            'BITCOIN': {'bitcoin'}, 'BSC': {'evm_native', 'erc20'},
-            'BASE': {'evm_native', 'erc20'}, 'TRON': {'tron_native', 'trc20'},
-        }
-        if route.protocol not in expected_protocols.get(route.network.upper(), set()):
+        if route.protocol != 'circle_wallet':
+            parsed = urlparse(route.rpc_url)
+            if parsed.scheme != 'https' or not parsed.hostname:
+                continue
+        native_asset = {'BITCOIN': 'BTC', 'BTC': 'BTC', 'TRON': 'TRX', 'TRX': 'TRX', 'SOL': 'SOL', 'SOL-DEVNET': 'SOL'}.get(route.network.upper())
+        if route.protocol in {'bitcoin', 'tron_native', 'solana_native'} and route.asset.upper() != native_asset:
             continue
-        native_asset = {'BITCOIN': 'BTC', 'BSC': 'BNB', 'BASE': 'ETH', 'TRON': 'TRX'}.get(route.network.upper())
-        if route.protocol in {'bitcoin', 'evm_native', 'tron_native'} and route.asset.upper() != native_asset:
+        native_decimals = {'BITCOIN': 8, 'BTC': 8, 'TRON': 6, 'TRX': 6, 'SOL': 9, 'SOL-DEVNET': 9}.get(route.network.upper())
+        if route.protocol in {'bitcoin', 'tron_native', 'solana_native'} and route.token_decimals != native_decimals:
             continue
-        native_decimals = {'BITCOIN': 8, 'BSC': 18, 'BASE': 18, 'TRON': 6}.get(route.network.upper())
-        if route.protocol in {'bitcoin', 'evm_native', 'tron_native'} and route.token_decimals != native_decimals:
+        if route.protocol == 'evm_native' and route.token_decimals != 18:
             continue
         sweep_destination = get_v1_sweep_destination(route)
         if not route.price_id or not _valid_sweep_destination(route, sweep_destination):
             continue
+        if route.protocol == 'bitcoin':
+            from crypto_payments.v1_sweeps import route_sweep_destination_ready
+
+            if not route_sweep_destination_ready(route, sweep_destination):
+                continue
         if route.protocol in {'erc20', 'trc20'} and not route.token_contract:
             continue
         if route.protocol in {'evm_native', 'erc20'} and not route.chain_id:
             continue
-        expected_chain_ids = {
-            ('BSC', False): 56, ('BSC', True): 97,
-            ('BASE', False): 8453, ('BASE', True): 84532,
-        }
-        expected_chain_id = expected_chain_ids.get((route.network.upper(), route.is_testnet))
-        if expected_chain_id and route.chain_id != expected_chain_id:
+        if route.protocol in {'evm_native', 'erc20'} and route.start_block <= 0:
+            continue
+        if route.protocol in {'solana_spl', 'solana_native'} and route.chain_id:
             continue
         if route.finality_blocks < 1 or not (0 <= route.token_decimals <= 36):
             continue
         if route.protocol == 'erc20' and not re.fullmatch(r'0x[a-fA-F0-9]{40}', route.token_contract):
             continue
+        if route.protocol == 'solana_spl':
+            from api.crypto.solana import is_valid_pubkey
+
+            if not is_valid_pubkey(route.token_contract):
+                continue
+        if route.protocol == 'solana_native' and route.token_contract:
+            continue
         if route.protocol == 'trc20' and not (len(route.token_contract) == 34 and route.token_contract.startswith('T')):
             continue
+        if route.protocol in {'erc20', 'trc20', 'solana_spl'}:
+            from crypto_payments.v1_sweeps import route_sweep_signer_ready
+
+            if not route_sweep_signer_ready(route):
+                continue
         if route.protocol not in dict(CryptoPaymentV1Route.PROTOCOL_CHOICES):
             continue
         routes.append(route)
@@ -166,19 +270,17 @@ def get_catalogued_v1_routes():
     """Intersect enabled payment routes with the existing crypto asset catalogue."""
     from api.models import CryptoAssets
 
-    # Avoid advertising routes that cannot derive a deposit address at checkout.
-    if not v1_wallet_seed_is_valid():
-        return []
-
     catalogued = []
     for route in get_enabled_v1_routes():
+        if route.protocol != 'circle_wallet' and not v1_wallet_seed_is_valid():
+            continue
         asset = CryptoAssets.objects.filter(asset_id__iexact=route.asset).first()
         if not asset:
             continue
         chain = next((
             candidate for candidate in asset.chains.order_by('uniq_id')
-            if _canonical_network(candidate.chain_id) == route.network.upper()
-            or _canonical_network(candidate.name) == route.network.upper()
+            if _canonical_network(candidate.chain_id) == _canonical_network(route.network)
+            or _canonical_network(candidate.name) == _canonical_network(route.network)
         ), None)
         if not chain:
             continue
@@ -255,9 +357,25 @@ def create_v1_payment(invoice, store, merchant, asset, network, checkout_channel
     except Exception:
         currency = 'NGN'
     amount, rate = _quote(Decimal(str(order_amount)), currency, route)
-    index = reserve_v1_index(route)
-    private_key, address, _ = derive_v1_keypair(route, index)
-    encrypted_private_key = Encryption().encrypt(private_key.hex())
+    circle_wallet = None
+    if route.protocol == 'circle_wallet':
+        from api.crypto.circle_usdc import CircleUSDC
+
+        attempt = CryptoPaymentV1Session.objects.filter(
+            invoice=invoice, route=route, checkout_channel=checkout_channel,
+        ).count()
+        chain_code = normalize_chain(route.network) or route.network.strip().upper()
+        circle_wallet = CircleUSDC(chain=chain_code).create_checkout_wallet(
+            chain_code,
+            idempotency_key=f'v1:{invoice.pk}:{route.pk}:{checkout_channel}:{attempt}',
+        )
+        index = None
+        address = circle_wallet['address']
+        encrypted_private_key = None
+    else:
+        index = reserve_v1_index(route)
+        private_key, address, _ = derive_v1_keypair(route, index)
+        encrypted_private_key = Encryption().encrypt(private_key.hex())
     return CryptoPaymentV1Session.objects.create(
         invoice=invoice, store=store, merchant=merchant, route=route,
         checkout_channel=checkout_channel, order_currency=currency,
@@ -265,6 +383,8 @@ def create_v1_payment(invoice, store, merchant, asset, network, checkout_channel
         exchange_rate=rate, rate_timestamp=timezone.now(),
         deposit_address=address, derivation_index=index,
         private_key_encrypted=encrypted_private_key,
+        circle_wallet_id=circle_wallet['wallet_id'] if circle_wallet else '',
+        circle_wallet_set_id=circle_wallet['wallet_set_id'] if circle_wallet else '',
         status=CryptoPaymentV1Session.STATUS_AWAITING,
         expires_at=timezone.now() + timezone.timedelta(minutes=int(getattr(settings, 'CRYPTO_PAYMENT_EXPIRY_MINUTES', 15))),
     )
@@ -272,7 +392,7 @@ def create_v1_payment(invoice, store, merchant, asset, network, checkout_channel
 
 @transaction.atomic
 def process_v1_transfer(route, tx_hash, event_index, block_number, from_address,
-                        to_address, amount_raw, amount, confirmations):
+                        to_address, amount_raw, amount, confirmations, circle_token_id=''):
     """Record a finalized transfer; expired payments are held in internal quarantine."""
     if int(confirmations) < int(route.finality_blocks):
         return None
@@ -284,6 +404,7 @@ def process_v1_transfer(route, tx_hash, event_index, block_number, from_address,
         defaults={
             'block_number': block_number, 'from_address': from_address or '',
             'to_address': to_address, 'amount_raw': str(amount_raw), 'amount': amount,
+            'circle_token_id': circle_token_id,
         },
     )
     if not created and transfer.processed:
@@ -329,8 +450,97 @@ def process_v1_transfer(route, tx_hash, event_index, block_number, from_address,
             )
     else:
         session.status = CryptoPaymentV1Session.STATUS_UNDERPAID
-        session.save(update_fields=['received_amount', 'status'])
+        # Keep the same deposit wallet available long enough for the customer
+        # to follow the email link and complete the locked quote.
+        grace_hours = max(1, int(getattr(settings, 'CRYPTO_PAYMENT_UNDERPAID_EXPIRY_HOURS', 24)))
+        session.expires_at = max(
+            session.expires_at,
+            now + timezone.timedelta(hours=grace_hours),
+        )
+        session.save(update_fields=['received_amount', 'status', 'expires_at'])
+        if session.checkout_channel == CryptoPaymentV1Session.CHANNEL_ONLINE and session.underpayment_email_sent_at is None:
+            transaction.on_commit(lambda payment_id=session.payment_id: send_v1_underpayment_email(payment_id))
     return transfer
+
+
+def create_v1_underpayment_resume_token(session):
+    return signing.dumps(
+        {'payment_id': session.payment_id, 'store_id': session.store_id},
+        salt='crypto-payment-v1-underpayment-resume',
+    )
+
+
+def resolve_v1_underpayment_resume_token(token):
+    max_age = max(60, int(getattr(settings, 'CRYPTO_PAYMENT_UNDERPAID_LINK_MAX_AGE_SECONDS', 86400)))
+    payload = signing.loads(
+        token, salt='crypto-payment-v1-underpayment-resume', max_age=max_age,
+    )
+    session = CryptoPaymentV1Session.objects.select_related('route', 'store', 'invoice').filter(
+        payment_id=payload.get('payment_id'), store_id=payload.get('store_id'),
+        checkout_channel=CryptoPaymentV1Session.CHANNEL_ONLINE,
+    ).first()
+    if not session:
+        raise CryptoPaymentV1Session.DoesNotExist
+    if session.status != CryptoPaymentV1Session.STATUS_UNDERPAID:
+        raise ValueError('This payment continuation is no longer active.')
+    if session.expires_at <= timezone.now():
+        expire_v1_session(session.pk)
+        raise ValueError('This payment continuation has expired.')
+    return session
+
+
+def send_v1_underpayment_email(payment_id):
+    """Send one continuation email for an online-store v1 underpayment."""
+    try:
+        from urllib.parse import urlencode
+        from api.functions.send_mail import mailSender
+
+        with transaction.atomic():
+            session = CryptoPaymentV1Session.objects.select_for_update().select_related(
+                'route', 'store', 'invoice',
+            ).filter(
+                payment_id=payment_id,
+                checkout_channel=CryptoPaymentV1Session.CHANNEL_ONLINE,
+                status=CryptoPaymentV1Session.STATUS_UNDERPAID,
+                underpayment_email_sent_at__isnull=True,
+            ).first()
+            if not session or not session.invoice.customer_email:
+                return
+            domain = (session.store.store_custom_domain or session.store.store_domain or '').strip().rstrip('/')
+            protocol = getattr(settings, 'STORE_PROTOCOL', 'https')
+            if domain:
+                if domain.startswith(('http://', 'https://')):
+                    base_url = domain
+                else:
+                    base_url = f'{protocol}://{domain}'
+            else:
+                base_url = f"{protocol}://{session.store.store_slug}.{getattr(settings, 'STORE_BASE_DOMAIN', 'localhost:8000')}"
+            token = create_v1_underpayment_resume_token(session)
+            store_url = f'{base_url}/checkout/#crypto_resume={urlencode({"token": token})[6:]}'
+            remaining = max(Decimal('0'), session.payment_amount - session.received_amount)
+            sent = mailSender(
+                'store_order_underpaid.html',
+                f'Complete your crypto payment for order {session.invoice.invoice_id}',
+                [session.invoice.customer_email],
+                {
+                    'store_name': session.store.store_name or session.store.business_name or 'the store',
+                    'customer_name': session.invoice.customer_name or 'Customer',
+                    'invoice_id': session.invoice.invoice_id,
+                    'asset': session.route.asset,
+                    'network': session.route.network,
+                    'amount_expected': str(session.payment_amount),
+                    'amount_received': str(session.received_amount),
+                    'amount_remaining': str(remaining),
+                    'deposit_address': session.deposit_address,
+                    'store_url': store_url,
+                },
+            )
+            if sent:
+                CryptoPaymentV1Session.objects.filter(
+                    pk=session.pk, underpayment_email_sent_at__isnull=True,
+                ).update(underpayment_email_sent_at=timezone.now())
+    except Exception:
+        logger.exception('Failed sending v1 underpayment continuation email for %s.', payment_id)
 
 
 def _finalize_v1_invoice(session):
@@ -417,13 +627,15 @@ def _quarantine_v1_session(session, reason):
         record.save(update_fields=['received_amount', 'reason'])
     else:
         encrypted_private_key = session.private_key_encrypted
-        if not encrypted_private_key:
+        if not session.circle_wallet_id and not encrypted_private_key:
             private_key = derive_v1_private_key(session.route, session.derivation_index)
             encrypted_private_key = Encryption().encrypt(private_key.hex())
         record = CryptoPaymentV1Quarantine.objects.create(
             payment=session,
             public_key=session.deposit_address,
             private_key=encrypted_private_key,
+            circle_wallet_id=session.circle_wallet_id,
+            circle_wallet_set_id=session.circle_wallet_set_id,
             derivation_index=session.derivation_index,
             payment_amount=session.payment_amount,
             received_amount=received_amount,

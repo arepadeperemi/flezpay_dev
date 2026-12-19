@@ -1,0 +1,15 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}{% if subject %}{{ subject }}{% else %}Flezpay Notification{% endif %}{% endblock %}
+
+{% block content %}
+<div class="body-text">
+  {{ content|safe }}
+</div>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">Need help? Contact our support team at <a href="mailto:info@flezpay.com" style="color: #10b981;">info@flezpay.com</a>.</p>
+{% endblock %}
+
+{% block year %}{% if current_year %}{{ current_year }}{% else %}2026{% endif %}{% endblock %}

@@ -1,0 +1,1856 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Edit Promotion | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-screen w-full">
+    <div id="sidebar-container"></div>
+
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      <style>
+        .swup-transition-main { transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); opacity: 1; transform: translate3d(0, 0, 0); }
+        html.is-animating .swup-transition-main { opacity: 0; transform: translate3d(0, 20px, 0); }
+        .glass-card { background: white; border: 1px solid rgba(0, 0, 0, 0.05); box-shadow: none; }
+        html.dark .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        
+        .selectable-card.selected {
+            background-color: rgba(207, 255, 69, 0.12);
+            border-color: rgba(34, 197, 94, 0.5);
+        }
+        html.dark .selectable-card.selected {
+            background-color: rgba(207, 255, 69, 0.25);
+        }
+        .selectable-card.selected .check-circle {
+            background-color: #cfff45;
+            border-color: #cfff45;
+        }
+      </style>
+
+      <header class="h-20 border-b border-slate-200 dark:border-white/5 flex items-center justify-between px-4 lg:px-8 bg-white/50 dark:bg-bg-dark/50 backdrop-blur-md shrink-0  z-50 sticky top-0 relative">
+        <div class="flex items-center gap-4 flex-1 min-w-0">
+          <button id="sidebar-toggle" class="p-2 hover:bg-slate-100 dark:bg-white/5 rounded-lg lg:hidden text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <a href="#" id="back-button" class="p-2 hover:bg-slate-100 dark:bg-white/5 rounded-lg transition-colors text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-white hidden lg:block">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </a>
+          <div class="min-w-0 flex-1 hidden sm:block">
+            <div class="flex items-center gap-3">
+                <h2 class="text-xl font-display font-bold text-slate-900 dark:text-white leading-tight truncate" id="promo-title">Edit Promotion</h2>
+                <span id="promo-status" class="px-2 py-0.5 bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white rounded text-xs font-semibold capitalize">Loading</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate" id="promo-subtitle">Last updated ...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0 hidden md:block"></div>
+            <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+              <i data-lucide="sun" class="w-5 h-5"></i>
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+            <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary shrink-0 overflow-hidden">
+              {% if request.user.is_authenticated and request.user.details.first.user_avatar and 'placeholder' not in request.user.details.first.user_avatar.url %}
+                <img src="{{ request.user.details.first.user_avatar.url }}" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+              {% else %}
+                {% if request.user.is_authenticated %}
+                  <img src="https://ui-avatars.com/api/?name={{ request.user.details.first.first_name|default:'J'|slice:':1'|upper }}+{{ request.user.details.first.last_name|default:'F'|slice:':1'|upper }}&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                {% else %}
+                  <img src="https://ui-avatars.com/api/?name=JF&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                {% endif %}
+              {% endif %}
+            </div>
+        </div>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-4 lg:p-8 relative">
+        <!-- Loading State -->
+        <div id="loading-state" class="absolute inset-0 z-10 bg-slate-50 dark:bg-bg-dark flex items-center justify-center">
+            <div class="text-center">
+                <i data-lucide="loader-2" class="w-8 h-8 text-primary animate-spin mx-auto mb-4"></i>
+                <p class="text-slate-500 dark:text-slate-400">Loading promotion details...</p>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-4 opacity-0 transition-opacity duration-300" id="main-content">
+            <!-- Left Column: Form -->
+            <div class="lg:col-span-2 space-y-8 pb-20 lg:pb-0">
+                
+                <!-- Section 1: What You're Promoting -->
+                <section>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">1</span>
+                        What are you promoting?
+                    </h3>
+                    <div class="glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <div id="product-icon-container" class="w-12 h-12 bg-slate-100 dark:bg-white/5 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 overflow-hidden shrink-0">
+                                <i data-lucide="image" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-white" id="product-name">Loading...</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400" id="product-type">Product</p>
+                            </div>
+                        </div>
+                        <button id="btn-change-product" class="px-3 py-1.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:bg-white/10 rounded-lg text-sm font-medium transition-colors">
+                            Change
+                        </button>
+                    </div>
+                    
+                    <!-- Inline Dropdown Selector -->
+                    <div id="inline-promote-options" class="hidden mt-4 space-y-2">
+                        <!-- A product -->
+                        <div class="glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer flex items-center gap-4 transition-colors" onclick="selectPromoteType('product')">
+                            <div class="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="package" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-white text-sm">A product</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Promote a specific item from your inventory.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Inline Product Search (Hidden by default, shown when 'product' is selected) -->
+                        <div id="inline-product-selector" class="hidden glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 ml-14">
+                            <div class="relative">
+                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                                <input type="text" id="inline-product-search" placeholder="Search products..." class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                            </div>
+                            <div id="inline-product-list" class="space-y-2 max-h-60 overflow-y-auto mt-3 pr-2">
+                                <!-- Products injected via JS -->
+                            </div>
+                        </div>
+                        <!-- A group of products -->
+                        <div class="glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer flex items-center gap-4 transition-colors" onclick="selectPromoteType('group')">
+                            <div class="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="layers" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-white text-sm">A group of products</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Promote a category or collection.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Inline Category Search -->
+                        <div id="inline-category-selector" class="hidden glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 ml-14">
+                            <div class="relative">
+                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                                <input type="text" id="inline-category-search" placeholder="Search categories..." class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                            </div>
+                            <div id="inline-category-list" class="space-y-2 max-h-60 overflow-y-auto mt-3 pr-2">
+                                <!-- Categories injected via JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- My whole store -->
+                        <div class="glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer flex items-center gap-4 transition-colors" onclick="selectPromoteType('store')">
+                            <div class="w-10 h-10 rounded-full bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="store" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-white text-sm">My whole store</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Bring visitors to your main shop page.</p>
+                            </div>
+                        </div>
+                        <!-- A discount -->
+                        <div class="glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer flex items-center gap-4 transition-colors" onclick="selectPromoteType('discount')">
+                            <div class="w-10 h-10 rounded-full bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="tag" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-white text-sm">A discount or special offer</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Tell people about a current sale.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Inline Discount Input -->
+                        <div id="inline-discount-selector" class="hidden glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 ml-14">
+                            <input type="text" id="inline-discount-input" oninput="window.markChanged('discount_text')" placeholder="e.g. 20% off all winter wear / Buy 1 Get 1 Free (code: BOGO)" class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                        </div>
+                        <!-- Something new -->
+                        <div class="glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer flex items-center gap-4 transition-colors" onclick="selectPromoteType('new')">
+                            <div class="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 dark:text-white text-sm">Something new</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Announce an upcoming launch or event.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Inline New Launch Input -->
+                        <div id="inline-new-selector" class="hidden glass-card rounded-xl p-4 border border-slate-200 dark:border-white/10 ml-14">
+                            <input type="text" id="inline-new-input" oninput="window.markChanged('new_text')" placeholder="e.g. Announcing our new cosmetics range launching next week / New storefront grand opening" class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Goal -->
+                <section>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">2</span>
+                        What would you like people to do?
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="glass-card rounded-xl p-4 flex items-center gap-4 selectable-card cursor-pointer" onclick="selectOption('action-type', 'buy', this)" data-val="buy">
+                            <div class="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-900 dark:text-white text-sm">Buy something</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Drive sales to your products</div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 ml-auto flex items-center justify-center check-circle"></div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4 flex items-center gap-4 selectable-card cursor-pointer" onclick="selectOption('action-type', 'visit', this)" data-val="visit">
+                            <div class="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="mouse-pointer-click" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-900 dark:text-white text-sm">Visit my store</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Get more traffic to your storefront</div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 ml-auto flex items-center justify-center check-circle"></div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4 flex items-center gap-4 selectable-card cursor-pointer" onclick="selectOption('action-type', 'message', this)" data-val="message">
+                            <div class="w-10 h-10 rounded-full bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
+                                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-900 dark:text-white text-sm">Send me a message</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Start conversations with customers</div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 ml-auto flex items-center justify-center check-circle"></div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4 flex items-center gap-4 selectable-card cursor-pointer" onclick="selectOption('action-type', 'learn', this)" data-val="learn">
+                            <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-500/10 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                                <i data-lucide="info" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-slate-900 dark:text-white text-sm">Learn about my business</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">Build brand awareness</div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 ml-auto flex items-center justify-center check-circle"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 3: Budget -->
+                <section>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">3</span>
+                        Daily Budget
+                    </h3>
+                    <div class="glass-card rounded-xl p-5 border border-slate-200 dark:border-white/10 space-y-4">
+                        <div class="flex items-center justify-center gap-4">
+                            <button type="button" onclick="window.adjustBudgetStep(-1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300 font-bold transition-all text-lg shrink-0 border border-slate-200 dark:border-white/10">−</button>
+                            <div class="text-center">
+                                <div class="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-white">
+                                    <span class="currency-sym"></span><span id="budget-amount">--</span>
+                                </div>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">per day</span>
+                            </div>
+                            <button type="button" onclick="window.adjustBudgetStep(1)" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300 font-bold transition-all text-lg shrink-0 border border-slate-200 dark:border-white/10">+</button>
+                        </div>
+
+                        <div>
+                            <input type="range" id="budget-slider" class="w-full h-2 bg-slate-200 dark:bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary mb-2" oninput="window.onBudgetSliderChange(this.value)">
+                            <div class="flex justify-between items-center text-[11px] font-mono text-slate-400">
+                                <span>Min: <span class="currency-sym"></span><span id="min-budget-label">--</span>/day</span>
+                                <span>Max: <span class="currency-sym"></span><span id="max-budget-label">--</span>/day</span>
+                            </div>
+                        </div>
+
+                        <!-- Budget Adjustment Live Notice -->
+                        <div id="budget-adjustment-notice" class="hidden p-3 rounded-xl border transition-all text-xs flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div id="budget-adjustment-icon" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"></div>
+                                <div>
+                                    <div id="budget-adjustment-title" class="font-bold text-slate-900 dark:text-white"></div>
+                                    <div id="budget-adjustment-desc" class="text-slate-500 dark:text-slate-400 text-[11px]"></div>
+                                </div>
+                            </div>
+                            <div id="budget-adjustment-badge" class="font-mono font-bold text-xs px-2.5 py-1 rounded-lg shrink-0"></div>
+                        </div>
+
+                        <p class="text-xs text-slate-500 dark:text-slate-400 text-center">You can scale or reduce this daily budget at any time. Changes take effect on active Meta deliveries.</p>
+                        
+                        <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-200 dark:border-white/10">
+                            <div class="text-center p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02]">
+                                <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Estimated Reach</div>
+                                <div class="font-bold text-slate-900 dark:text-white text-sm sm:text-base"><span id="est-reach">Calculating...</span> <span class="text-xs font-normal text-slate-400">people/day</span></div>
+                            </div>
+                            <div class="text-center p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02]">
+                                <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Estimated Results</div>
+                                <div class="font-bold text-slate-900 dark:text-white text-sm sm:text-base"><span id="est-clicks">Calculating...</span> <span class="text-xs font-normal text-slate-400">actions/day</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 4: Audience -->
+                <section>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">4</span>
+                        Who should see this promotion?
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="glass-card rounded-xl p-4 selectable-card cursor-pointer" onclick="selectOption('audience-type', 'near', this)" data-val="near">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0 mt-1">
+                                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-900 dark:text-white text-sm mb-1">People near my business</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Great for local shops and restaurants</div>
+                                </div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 absolute top-4 right-4 flex items-center justify-center check-circle"></div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4 selectable-card cursor-pointer" onclick="selectOption('audience-type', 'past', this)" data-val="past">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0 mt-1">
+                                    <i data-lucide="users" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-900 dark:text-white text-sm mb-1">Previous customers</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Encourage repeat purchases</div>
+                                </div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 absolute top-4 right-4 flex items-center justify-center check-circle"></div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4 selectable-card cursor-pointer" onclick="selectOption('audience-type', 'similar', this)" data-val="similar">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 mt-1">
+                                    <i data-lucide="venetian-mask" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-900 dark:text-white text-sm mb-1">People similar to my customers</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Find new high-quality leads</div>
+                                </div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 absolute top-4 right-4 flex items-center justify-center check-circle"></div>
+                        </div>
+                        <div class="glass-card rounded-xl p-4 selectable-card cursor-pointer" onclick="selectOption('audience-type', 'custom', this)" data-val="custom">
+                            <div class="flex items-start gap-4">
+                                <div class="w-10 h-10 rounded-full bg-slate-500/10 text-slate-400 flex items-center justify-center shrink-0 mt-1">
+                                    <i data-lucide="settings" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-900 dark:text-white text-sm mb-1">Choose myself</div>
+                                    <div class="text-xs text-slate-500 dark:text-slate-400">Manually select location, age, and interests.</div>
+                                </div>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border border-slate-300 dark:border-white/20 absolute top-4 right-4 flex items-center justify-center check-circle"></div>
+                        </div>
+                    </div>
+                    
+                    <div id="advanced-audience" class="hidden mt-4">
+                        <div class="glass-card p-4 rounded-xl border border-slate-200 dark:border-white/10 space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Locations</label>
+                                <div class="flex gap-2">
+                                  <input type="text" id="custom-location" oninput="window.markChanged('custom_locations')" placeholder="e.g. New York, United States" class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                                  <button type="button" onclick="window.openMapModal()" title="Pick on map" class="px-3 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors flex items-center justify-center shrink-0">
+                                    <i data-lucide="map-pin" class="w-4 h-4"></i>
+                                  </button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Age Range</label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="number" id="age-min" oninput="window.markChanged('custom_age_min')" value="18" class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                                        <span class="text-slate-500">to</span>
+                                        <input type="number" id="age-max" oninput="window.markChanged('custom_age_max')" value="65" class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Interests</label>
+                                <input type="text" id="custom-interests" oninput="window.markChanged('custom_interests')" placeholder="e.g. Fashion, Food, Technology" class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-colors">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 5: Promotion Message -->
+                <section>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">5</span>
+                        Your Promotion Message
+                    </h3>
+                    
+                    <div class="glass-card p-4 rounded-xl space-y-4 relative">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Headline</label>
+                            <input type="text" id="promo-title-input" class="w-full px-4 py-2 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-primary/50" placeholder="e.g. Summer Sale is here!" oninput="markChanged('title')">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Description</label>
+                            <textarea id="promo-msg-input" rows="4" class="w-full px-4 py-2 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 resize-none" placeholder="Tell people why they should care..." oninput="markChanged('message')"></textarea>
+                        </div>
+                        
+                        <!-- AI Helper -->
+                        <div class="mt-4 p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i> Need help improving this?
+                            </h4>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" class="px-3 py-1.5 bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-white/20 transition-colors flex items-center gap-1.5" onclick="window.runAICopyImprove('friendly', this)"><i data-lucide="smile" class="w-3.5 h-3.5 text-primary"></i> More Friendly</button>
+                                <button type="button" class="px-3 py-1.5 bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-white/20 transition-colors flex items-center gap-1.5" onclick="window.runAICopyImprove('shorter', this)"><i data-lucide="scissors" class="w-3.5 h-3.5 text-primary"></i> Shorter</button>
+                                <button type="button" class="px-3 py-1.5 bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-white/20 transition-colors flex items-center gap-1.5" onclick="window.runAICopyImprove('professional', this)"><i data-lucide="briefcase" class="w-3.5 h-3.5 text-primary"></i> Professional</button>
+                                <button type="button" class="px-3 py-1.5 bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-white/20 transition-colors flex items-center gap-1.5" onclick="window.runAICopyImprove('exciting', this)"><i data-lucide="zap" class="w-3.5 h-3.5 text-primary"></i> High Energy</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                
+                <!-- Section 6: Cover Image / Video -->
+                <section>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">6</span>
+                        Cover Image / Video
+                    </h3>
+                    <div class="glass-card p-4 rounded-xl space-y-4">
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Update the cover image or video for your campaign.</p>
+                        
+                        <div id="cover-preview-container" class="w-full h-48 rounded-lg overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 relative flex flex-col items-center justify-center">
+                            <img id="current-cover-img" src="" class="w-full h-full object-cover hidden" alt="Current Cover">
+                            <video id="current-cover-video" src="" class="w-full h-full object-cover hidden" controls playsinline></video>
+                            <div id="no-cover-placeholder" class="text-center p-4">
+                                <i data-lucide="image" class="w-8 h-8 mx-auto text-slate-400 mb-2"></i>
+                                <span class="text-xs text-slate-500">No cover image set</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-4 mt-4">
+                            <input type="file" id="cover-upload-input" accept="image/*,video/*" class="hidden">
+                            <button type="button" onclick="document.getElementById('cover-upload-input').click()" class="px-4 py-2 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors rounded-lg text-sm font-medium flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                                Upload New Media
+                            </button>
+                            <span id="upload-status" class="text-xs text-primary font-medium hidden">Uploading...</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Desktop Action Buttons -->
+                <div class="hidden lg:flex items-center gap-4 mt-8 pt-6 border-t border-slate-200 dark:border-white/10">
+                    <button id="btn-pause" class="px-5 py-2.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white font-medium rounded-xl transition-colors text-sm flex items-center gap-2 border border-slate-200 dark:border-white/10">
+                        <i data-lucide="pause" class="w-4 h-4" id="icon-pause"></i> <span id="text-pause">Pause</span>
+                    </button>
+                    <div class="flex-1"></div>
+                    <a href="#" id="desktop-back" class="px-5 py-2.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white font-medium rounded-xl transition-colors text-sm text-center">Cancel</a>
+                    <button id="btn-save-header" class="px-6 py-2.5 bg-primary text-black font-semibold rounded-xl hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i> Save Changes
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Summary & AI -->
+            <div class="space-y-6 sticky top-24 self-start">
+                <!-- Status & Action Card -->
+                <div class="glass-card rounded-xl p-5 border border-slate-200 dark:border-white/10 space-y-4">
+                    <h4 class="font-bold text-slate-900 dark:text-white pb-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between text-sm">
+                        <span>Current Performance</span>
+                        <span class="text-[10px] font-mono text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0 whitespace-nowrap">Meta Verified</span>
+                    </h4>
+                    <div class="space-y-3 font-mono text-xs">
+                        <div class="flex justify-between items-center py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-500">Money Spent</span>
+                            <span class="font-bold text-slate-900 dark:text-white"><span class="currency-sym"></span><span id="summ-spent">0.00</span></span>
+                        </div>
+                        <div class="flex justify-between items-center py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-500">Sales Generated</span>
+                            <span class="font-bold text-emerald-500" id="summ-sales">0</span>
+                        </div>
+                        <div class="flex justify-between items-center py-1">
+                            <span class="text-slate-500">Verified Reach</span>
+                            <span class="font-bold text-slate-900 dark:text-white" id="summ-reach">0</span>
+                        </div>
+                    </div>
+                    
+                    <a href="#" id="view-report-link" class="block w-full py-2.5 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-center rounded-xl text-xs font-semibold font-mono transition-colors border border-slate-200 dark:border-white/10">View Detailed Report &rarr;</a>
+                    
+                    <!-- Advanced Details Collapsible -->
+                    <div class="border-t border-slate-200 dark:border-white/10 pt-3">
+                        <button type="button" class="flex justify-between items-center w-full text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors" onclick="document.getElementById('advanced-details').classList.toggle('hidden')">
+                            <span>Delivery Breakdown</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500"></i>
+                        </button>
+                        <div id="advanced-details" class="hidden mt-3 space-y-2 text-xs font-mono">
+                            <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                                <span class="text-slate-500">Impressions</span>
+                                <span class="text-slate-900 dark:text-white font-semibold" id="adv-imp">0</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                                <span class="text-slate-500">Link Clicks</span>
+                                <span class="text-slate-900 dark:text-white font-semibold" id="adv-clicks">0</span>
+                            </div>
+                            <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                                <span class="text-slate-500">Click-Through Rate (CTR)</span>
+                                <span class="text-emerald-500 font-semibold" id="adv-ctr">0.00%</span>
+                            </div>
+                            <div class="flex justify-between py-1">
+                                <span class="text-slate-500">Avg. Cost Per Click (CPC)</span>
+                                <span class="text-slate-900 dark:text-white font-semibold" id="adv-cpc">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Insight Panel -->
+                <div class="bg-gradient-to-r from-primary/10 to-transparent border border-primary/20 rounded-xl p-5 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-black shrink-0">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white text-sm">Business Assistant</h4>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed" id="ai-assistant-insight">Analyzing live promotion telemetry...</p>
+                </div>
+            </div>
+        </div>
+      </div>
+      
+      <!-- Mobile Sticky Bottom Action Bar -->
+      <div class="lg:hidden fixed bottom-0 left-0 right-0 p-4 bg-white dark:bg-bg-card border-t border-slate-200 dark:border-white/10 z-20 flex gap-4">
+          <a href="#" id="mobile-back" class="flex-1 py-3 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:bg-white/10 text-center rounded-lg text-sm font-medium transition-colors">Cancel</a>
+          <button id="btn-save-mobile" class="flex-1 py-3 bg-primary text-black font-semibold rounded-lg hover:bg-primary/90 transition-colors text-sm shadow-lg shadow-primary/20">Save Changes</button>
+      </div>
+         <script>
+(function() {
+    // CSRF helper
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    window.getCookie = getCookie;
+
+    // Unified Toast / Notification Helper
+    function showToast(titleOrMsg, msgOrType, typeOpt) {
+        let title = titleOrMsg;
+        let message = msgOrType || '';
+        let type = typeOpt || 'info';
+        if (!typeOpt && ['success', 'error', 'warning', 'info'].includes(msgOrType)) {
+            type = msgOrType;
+            message = '';
+        }
+        if (typeof Swal !== 'undefined') {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3500,
+                timerProgressBar: true,
+                didOpen: (toast) => {
+                    toast.onmouseenter = Swal.stopTimer;
+                    toast.onmouseleave = Swal.resumeTimer;
+                }
+            });
+            Toast.fire({
+                icon: type,
+                title: message ? `${title}: ${message}` : title
+            });
+        } else if (typeof window.showToast === 'function' && window.showToast !== showToast) {
+            window.showToast(titleOrMsg, msgOrType, typeOpt);
+        } else {
+            console.log(`[${type.toUpperCase()}] ${title} ${message}`);
+        }
+    }
+    window.showToast = showToast;
+
+    function escapeHtml(text) {
+        if (!text) return '';
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return text.toString().replace(/[&<>"']/g, m => map[m]);
+    }
+    window.escapeHtml = escapeHtml;
+
+    // State tracking
+    window.modifiedFields = window.modifiedFields || {};
+    window.originalData = window.originalData || {};
+
+    window.markChanged = function(field) {
+        if (!window.modifiedFields) window.modifiedFields = {};
+        if (field === 'title') {
+            window.modifiedFields['title'] = document.getElementById('promo-title-input')?.value || '';
+        } else if (field === 'message') {
+            window.modifiedFields['message'] = document.getElementById('promo-msg-input')?.value || '';
+        } else if (field === 'budget_per_day') {
+            window.modifiedFields['budget_per_day'] = parseFloat(document.getElementById('budget-slider')?.value) || 0;
+        } else if (field === 'custom_locations') {
+            window.modifiedFields['custom_locations'] = document.getElementById('custom-location')?.value || '';
+            window.calculateEstimates();
+        } else if (field === 'custom_age_min') {
+            window.modifiedFields['custom_age_min'] = parseInt(document.getElementById('age-min')?.value) || 18;
+            window.calculateEstimates();
+        } else if (field === 'custom_age_max') {
+            window.modifiedFields['custom_age_max'] = parseInt(document.getElementById('age-max')?.value) || 65;
+            window.calculateEstimates();
+        } else if (field === 'custom_interests') {
+            window.modifiedFields['custom_interests'] = document.getElementById('custom-interests')?.value || '';
+            window.calculateEstimates();
+        } else if (field === 'discount_text') {
+            window.modifiedFields['discount_text'] = document.getElementById('inline-discount-input')?.value || '';
+        } else if (field === 'new_text') {
+            window.modifiedFields['new_text'] = document.getElementById('inline-new-input')?.value || '';
+        }
+    };
+
+    window.updateBudgetAdjustmentNotice = function(currentVal) {
+        const noticeEl = document.getElementById('budget-adjustment-notice');
+        if (!noticeEl) return;
+        const orig = typeof window.originalBudget === 'number' ? window.originalBudget : null;
+        if (orig === null || isNaN(orig)) {
+            noticeEl.classList.add('hidden');
+            return;
+        }
+
+        const diffPerDay = currentVal - orig;
+        if (Math.abs(diffPerDay) < 0.01) {
+            noticeEl.classList.add('hidden');
+            return;
+        }
+
+        const remDays = window.remainingDays || 1;
+        const diffTotal = Math.abs(diffPerDay) * remDays;
+        const sym = window.currentCurrencySym || '$';
+
+        const iconEl = document.getElementById('budget-adjustment-icon');
+        const titleEl = document.getElementById('budget-adjustment-title');
+        const descEl = document.getElementById('budget-adjustment-desc');
+        const badgeEl = document.getElementById('budget-adjustment-badge');
+
+        noticeEl.classList.remove('hidden');
+
+        if (diffPerDay > 0) {
+            // Increased budget -> debit wallet
+            noticeEl.className = 'p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 transition-all text-xs flex items-center justify-between gap-3';
+            if (iconEl) {
+                iconEl.className = 'w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0';
+                iconEl.innerHTML = '<i data-lucide="wallet" class="w-4 h-4"></i>';
+            }
+            if (titleEl) titleEl.innerText = 'Wallet Debit on Save';
+            if (descEl) descEl.innerText = `+${sym}${diffPerDay.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}/day across ${remDays} remaining day${remDays > 1 ? 's' : ''}`;
+            if (badgeEl) {
+                badgeEl.className = 'font-mono font-bold text-xs px-2.5 py-1 rounded-lg shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-400';
+                badgeEl.innerText = `-${sym}${diffTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            }
+        } else {
+            // Decreased budget -> refund ad credit
+            noticeEl.className = 'p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 transition-all text-xs flex items-center justify-between gap-3';
+            if (iconEl) {
+                iconEl.className = 'w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0';
+                iconEl.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4"></i>';
+            }
+            if (titleEl) titleEl.innerText = 'Ad Credit Refund on Save';
+            if (descEl) descEl.innerText = `-${sym}${Math.abs(diffPerDay).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}/day across ${remDays} remaining day${remDays > 1 ? 's' : ''}`;
+            if (badgeEl) {
+                badgeEl.className = 'font-mono font-bold text-xs px-2.5 py-1 rounded-lg shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+                badgeEl.innerText = `+${sym}${diffTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            }
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    };
+
+    window.onBudgetSliderChange = function(val) {
+        const num = parseFloat(val) || 0;
+        const amountEl = document.getElementById('budget-amount');
+        if (amountEl) {
+            amountEl.innerText = num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+        window.markChanged('budget_per_day');
+        if (typeof window.updateBudgetAdjustmentNotice === 'function') {
+            window.updateBudgetAdjustmentNotice(num);
+        }
+        window.calculateEstimates();
+    };
+
+    window.adjustBudgetStep = function(direction) {
+        const slider = document.getElementById('budget-slider');
+        if (!slider) return;
+        const step = parseFloat(slider.step) || 1;
+        const min = parseFloat(slider.min) || 1;
+        const max = parseFloat(slider.max) || 500;
+        let val = parseFloat(slider.value) || min;
+        val += direction * step;
+        if (val < min) val = min;
+        if (val > max) val = max;
+        slider.value = val;
+        window.onBudgetSliderChange(val);
+    };
+
+    window.selectOption = function(group, val, element) {
+        document.querySelectorAll(`.selectable-card[onclick*="selectOption('${group}'"]`).forEach(el => {
+            el.classList.remove('selected');
+            const check = el.querySelector('.check-circle');
+            if (check) check.innerHTML = '';
+        });
+        element.classList.add('selected');
+        const check = element.querySelector('.check-circle');
+        if (check) check.innerHTML = '<i data-lucide="check" class="w-3 h-3 text-white"></i>';
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        
+        let fieldName = group.replace('-', '_');
+        window.modifiedFields[fieldName] = val;
+        
+        if (group === 'audience-type') {
+            const advAudience = document.getElementById('advanced-audience');
+            if (val === 'custom') {
+                if (advAudience) advAudience.classList.remove('hidden');
+            } else {
+                if (advAudience) advAudience.classList.add('hidden');
+            }
+            window.calculateEstimates();
+        }
+    };
+
+    let estimateDebounceTimer = null;
+    window.calculateEstimates = function() {
+        const slider = document.getElementById('budget-slider');
+        if (!slider) return;
+        const budget = parseFloat(slider.value) || 0;
+        const usdRate = parseFloat("{{ usd_exchange_rate|default:'1.0' }}") || 1.0;
+        const budgetInUsd = Math.max(1, budget / usdRate);
+
+        // Immediate responsive estimate based on currency-normalized scale
+        const estReachLow = Math.floor(budgetInUsd * 90);
+        const estReachHigh = Math.floor(budgetInUsd * 210);
+        const estClicksLow = Math.max(1, Math.floor(budgetInUsd * 2));
+        const estClicksHigh = Math.max(2, Math.floor(budgetInUsd * 6));
+
+        const estReachEl = document.getElementById('est-reach');
+        const estClicksEl = document.getElementById('est-clicks');
+        const estDailyBadge = document.getElementById('est-daily-badge');
+
+        if (estReachEl) estReachEl.innerText = `${estReachLow.toLocaleString()} - ${estReachHigh.toLocaleString()}`;
+        if (estClicksEl) estClicksEl.innerText = `${estClicksLow.toLocaleString()} - ${estClicksHigh.toLocaleString()}`;
+        if (estDailyBadge) estDailyBadge.innerText = `~${estReachHigh.toLocaleString()} / day`;
+
+        // Debounced backend delivery telemetry estimate
+        clearTimeout(estimateDebounceTimer);
+        estimateDebounceTimer = setTimeout(async () => {
+            try {
+                const audienceType = window.modifiedFields['audience_type'] || (window.originalData && window.originalData.audience_type) || 'near';
+                const payload = {
+                    budget_per_day: budget,
+                    audience_type: audienceType,
+                    custom_locations: document.getElementById('custom-location')?.value || '',
+                    custom_age_min: parseInt(document.getElementById('age-min')?.value) || 18,
+                    custom_age_max: parseInt(document.getElementById('age-max')?.value) || 65,
+                    custom_interests: document.getElementById('custom-interests')?.value || ''
+                };
+
+                const res = await fetch('/api/growth/estimate-reach', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const d = await res.json();
+                if (d && d.success && d.estimated_reach_low) {
+                    if (estReachEl) estReachEl.innerText = `${d.estimated_reach_low.toLocaleString()} - ${d.estimated_reach_high.toLocaleString()}`;
+                    if (estClicksEl) estClicksEl.innerText = `${d.estimated_clicks_low.toLocaleString()} - ${d.estimated_clicks_high.toLocaleString()}`;
+                    if (estDailyBadge) estDailyBadge.innerText = `~${d.estimated_reach_high.toLocaleString()} / day`;
+                }
+            } catch (e) {
+                // Silently fallback to calculated local estimates
+            }
+        }, 400);
+    };
+
+    // AI Copywriting Assistant
+    window.runAICopyImprove = async function(style) {
+        const titleInput = document.getElementById('promo-title-input');
+        const msgInput = document.getElementById('promo-msg-input');
+        const currentTitle = titleInput ? titleInput.value.trim() : '';
+        const currentMsg = msgInput ? msgInput.value.trim() : '';
+
+        const toneMap = {
+            'Friendly': 'friendly',
+            'Shorter': 'friendly',
+            'Professional': 'professional',
+            'High Energy': 'exciting'
+        };
+
+        const stylePrompts = {
+            'Shorter': 'Make the copy very short, punchy, direct and concise (under 20 words total).',
+            'Friendly': 'Make the tone warm, welcoming, friendly, and approachable.',
+            'Professional': 'Make the tone sophisticated, authoritative, credible, and trustworthy.',
+            'High Energy': 'Make the copy bold, high energy, urgent, and exciting.'
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: `Refining ${style} Copy...`,
+                html: '<div class="py-4"><div class="animate-spin inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full mb-3"></div><p class="text-sm text-slate-500">Antigravity AI is writing tailored headlines and descriptions...</p></div>',
+                showConfirmButton: false,
+                allowOutsideClick: false
+            });
+        }
+
+        let generatedTitle = '';
+        let generatedMsg = '';
+
+        try {
+            const payload = {
+                promote_type: window.modifiedFields['promote_type'] || window.originalData.promote_type || 'store',
+                action_type: window.modifiedFields['action_type'] || window.originalData.action_type || 'buy',
+                audience_type: window.modifiedFields['audience_type'] || window.originalData.audience_type || 'near',
+                tone: toneMap[style] || 'friendly',
+                product_name: (window.originalData.product && window.originalData.product.name) || currentTitle || '',
+                budget: parseFloat(document.getElementById('budget-slider')?.value) || 5,
+                custom_instructions: `${stylePrompts[style] || ''} Original headline: "${currentTitle}". Original message: "${currentMsg}".`
+            };
+
+            const res = await fetch('/api/growth/generate-campaign', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (data.success && (data.title || data.message)) {
+                generatedTitle = data.title || currentTitle;
+                generatedMsg = data.message || currentMsg;
+            } else {
+                throw new Error(data.error || 'Generation fallback');
+            }
+        } catch (err) {
+            // High quality dynamic fallback when AI engine is offline
+            if (style === 'Shorter') {
+                generatedTitle = currentTitle.length > 25 ? currentTitle.substring(0, 22) + '...' : (currentTitle || "Limited Offer");
+                generatedMsg = "Don't miss our latest offer. Shop today while supplies last!";
+            } else if (style === 'Friendly') {
+                generatedTitle = currentTitle || "Something Special For You";
+                generatedMsg = "We're so glad you're here! Check out what we have in store today—we know you'll love it.";
+            } else if (style === 'Professional') {
+                generatedTitle = currentTitle || "Quality You Can Rely On";
+                generatedMsg = "Discover thoughtfully crafted products and dedicated service. Explore our latest collection now.";
+            } else {
+                generatedTitle = currentTitle || "Act Fast! Exclusive Deals Live";
+                generatedMsg = "Big excitement is here! Grab the best selections right now before they sell out.";
+            }
+        }
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: `Apply ${style} Copy?`,
+                html: `
+                    <div class="text-left space-y-3 p-3 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 text-xs mt-2">
+                        <div>
+                            <span class="text-slate-400 font-semibold block mb-1 uppercase tracking-wider text-[10px]">Headline</span>
+                            <p class="font-bold text-slate-900 dark:text-white text-sm">${escapeHtml(generatedTitle)}</p>
+                        </div>
+                        <div class="border-t border-slate-200 dark:border-white/10 pt-2">
+                            <span class="text-slate-400 font-semibold block mb-1 uppercase tracking-wider text-[10px]">Description</span>
+                            <p class="text-slate-700 dark:text-slate-300 leading-relaxed">${escapeHtml(generatedMsg)}</p>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Apply Suggestion',
+                cancelButtonText: 'Keep Current',
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#64748b'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    if (titleInput && generatedTitle) {
+                        titleInput.value = generatedTitle;
+                        window.markChanged('title');
+                    }
+                    if (msgInput && generatedMsg) {
+                        msgInput.value = generatedMsg;
+                        window.markChanged('message');
+                    }
+                    showToast('Applied', 'Suggested copy applied to your promotion.', 'success');
+                }
+            });
+        } else {
+            if (titleInput && generatedTitle) {
+                titleInput.value = generatedTitle;
+                window.markChanged('title');
+            }
+            if (msgInput && generatedMsg) {
+                msgInput.value = generatedMsg;
+                window.markChanged('message');
+            }
+        }
+    };
+
+    function initGrowthEdit() {
+        if (typeof SidebarComponent !== 'undefined') {
+            const sidebarContainer = document.getElementById('sidebar-container');
+            if (sidebarContainer) {
+                if (!sidebarContainer.children.length) {
+                    SidebarComponent.render();
+                } else {
+                    SidebarComponent.initActiveLink();
+                }
+            }
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        
+        const pathParts = window.location.pathname.split('/');
+        const id = pathParts[pathParts.length - 1] || pathParts[pathParts.length - 2];
+        if (!id || id === 'edit') return;
+        
+        // Setup back links with data-back-url
+        const backUrl = `/growth/promotions/details/${id}`;
+        ['back-button', 'mobile-back', 'desktop-back'].forEach(btnId => {
+            const el = document.getElementById(btnId);
+            if (el) el.dataset.backUrl = backUrl;
+        });
+        const viewReportLink = document.getElementById('view-report-link');
+        if (viewReportLink) viewReportLink.href = backUrl;
+
+        // Reset change tracker
+        window.modifiedFields = {};
+        window.originalData = {};
+
+        // Fetch Promotion Details
+        fetch(`/api/growth/promotions/${id}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.promotion) {
+                    const promo = data.promotion;
+                    window.originalData = promo;
+                    
+                    // Currency symbols
+                    const currencySym = data.currency_symbol || window.STORE_CURRENCY_SYMBOL || '$';
+                    document.querySelectorAll('.currency-sym').forEach(el => el.innerText = currencySym);
+
+                    // Product / Target Information
+                    if (promo.product) {
+                        document.getElementById('product-name').innerText = promo.product.name || 'Product';
+                        document.getElementById('product-type').innerText = 'Product';
+                        const iconCont = document.getElementById('product-icon-container');
+                        if (iconCont) {
+                            if (promo.product.image) {
+                                iconCont.innerHTML = `<img src="${promo.product.image}" class="w-full h-full object-cover rounded-[inherit]">`;
+                            } else {
+                                iconCont.innerHTML = '<i data-lucide="package" class="w-5 h-5 text-slate-400"></i>';
+                            }
+                        }
+                    } else {
+                        const typeTitles = {
+                            'store': 'Store Promotion',
+                            'group': 'Product Group / Category',
+                            'discount': 'Discount Offer',
+                            'new': 'New Launch / Event'
+                        };
+                        const typeIcons = {
+                            'store': 'store',
+                            'group': 'layers',
+                            'discount': 'tag',
+                            'new': 'sparkles'
+                        };
+                        const pType = promo.promote_type || 'store';
+                        document.getElementById('product-name').innerText = typeTitles[pType] || 'Store Promotion';
+                        document.getElementById('product-type').innerText = pType.charAt(0).toUpperCase() + pType.slice(1);
+                        const iconCont = document.getElementById('product-icon-container');
+                        if (iconCont) {
+                            iconCont.innerHTML = `<i data-lucide="${typeIcons[pType] || 'store'}" class="w-5 h-5 text-slate-400"></i>`;
+                        }
+                    }
+
+                    // Header Info
+                    document.getElementById('promo-title').innerText = promo.title;
+                    const updatedDate = new Date((promo.updated_at || promo.created_at).replace(' ', 'T'));
+                    const formattedDate = updatedDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    document.getElementById('promo-subtitle').innerText = 'Last updated ' + formattedDate;
+
+                    const statusEl = document.getElementById('promo-status');
+                    if (statusEl) {
+                        statusEl.innerText = promo.status;
+                        if (promo.status === 'active') statusEl.className = 'px-2 py-0.5 bg-emerald-500/10 text-emerald-500 rounded text-xs font-semibold capitalize';
+                        else if (promo.status === 'reviewing') statusEl.className = 'px-2 py-0.5 bg-blue-500/10 text-blue-500 rounded text-xs font-semibold capitalize';
+                        else if (promo.status === 'completed') statusEl.className = 'px-2 py-0.5 bg-slate-100 dark:bg-slate-500/10 text-slate-500 dark:text-slate-400 rounded text-xs font-semibold capitalize';
+                        else statusEl.className = 'px-2 py-0.5 bg-amber-500/10 text-amber-500 rounded text-xs font-semibold capitalize';
+                    }
+
+                    // Pause / Resume Button
+                    const textPause = document.getElementById('text-pause');
+                    const iconPause = document.getElementById('icon-pause');
+                    if (textPause && iconPause) {
+                        if (promo.status === 'paused') {
+                            textPause.innerText = 'Resume';
+                            iconPause.setAttribute('data-lucide', 'play');
+                        } else {
+                            textPause.innerText = 'Pause';
+                            iconPause.setAttribute('data-lucide', 'pause');
+                        }
+                    }
+
+                    // Form Fields
+                    document.getElementById('promo-title-input').value = promo.title || '';
+                    document.getElementById('promo-msg-input').value = promo.message || '';
+
+                    // Cover Media
+                    if (promo.cover_image) {
+                        document.getElementById('no-cover-placeholder')?.classList.add('hidden');
+                        if (promo.cover_image.match(/\.(mp4|webm|ogg|mov)(\?|#|$)/i)) {
+                            const v = document.getElementById('current-cover-video');
+                            if (v) {
+                                v.src = promo.cover_image;
+                                v.classList.remove('hidden');
+                            }
+                            document.getElementById('current-cover-img')?.classList.add('hidden');
+                        } else {
+                            const i = document.getElementById('current-cover-img');
+                            if (i) {
+                                i.src = promo.cover_image;
+                                i.classList.remove('hidden');
+                            }
+                            document.getElementById('current-cover-video')?.classList.add('hidden');
+                        }
+                    }
+
+                    // Daily Budget Range & Value Configuration
+                    const usdRate = parseFloat("{{ usd_exchange_rate|default:'1.0' }}") || 1.0;
+                    const currentBudget = parseFloat(promo.budget_per_day) || (5 * usdRate);
+
+                    window.originalBudget = currentBudget;
+                    window.remainingDays = parseInt(promo.remaining_days || promo.duration_days || 7);
+                    window.currentCurrencySym = currencySym;
+
+                    const minBudget = Math.max(1, Math.ceil(1 * usdRate));
+                    const maxBudget = Math.max(Math.ceil(500 * usdRate), Math.ceil(currentBudget * 1.5), minBudget * 10);
+                    const budgetStep = Math.max(1, usdRate >= 100 ? 500 : (usdRate >= 10 ? 10 : 1));
+
+                    const slider = document.getElementById('budget-slider');
+                    if (slider) {
+                        slider.min = minBudget;
+                        slider.max = maxBudget;
+                        slider.step = budgetStep;
+                        slider.value = Math.min(Math.max(currentBudget, minBudget), maxBudget);
+                    }
+
+                    const minBudgetLabel = document.getElementById('min-budget-label');
+                    const maxBudgetLabel = document.getElementById('max-budget-label');
+                    const budgetAmount = document.getElementById('budget-amount');
+
+                    if (minBudgetLabel) minBudgetLabel.innerText = minBudget.toLocaleString();
+                    if (maxBudgetLabel) maxBudgetLabel.innerText = maxBudget.toLocaleString();
+                    if (budgetAmount) budgetAmount.innerText = currentBudget.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+                    if (typeof window.updateBudgetAdjustmentNotice === 'function') {
+                        window.updateBudgetAdjustmentNotice(currentBudget);
+                    }
+
+                    window.calculateEstimates();
+
+                    // Action Type Selector
+                    const actionCard = document.querySelector(`.selectable-card[data-val="${promo.action_type}"]`);
+                    if (actionCard) selectOption('action-type', promo.action_type, actionCard);
+
+                    // Audience Type Selector
+                    const audienceCard = document.querySelector(`.selectable-card[data-val="${promo.audience_type}"]`);
+                    if (audienceCard) selectOption('audience-type', promo.audience_type, audienceCard);
+
+                    if (promo.audience_type === 'custom') {
+                        if (promo.custom_locations) document.getElementById('custom-location').value = promo.custom_locations;
+                        if (promo.custom_age_min) document.getElementById('age-min').value = promo.custom_age_min;
+                        if (promo.custom_age_max) document.getElementById('age-max').value = promo.custom_age_max;
+                        if (promo.custom_interests) document.getElementById('custom-interests').value = promo.custom_interests;
+                    }
+
+                    // Telemetry & Reporting Summary Card
+                    const spent = parseFloat(promo.amount_spent) || 0;
+                    const clicks = parseInt(promo.clicks) || 0;
+                    const views = parseInt(promo.views) || 0;
+                    const sales = parseInt(promo.sales_generated) || 0;
+                    const reach = (parseInt(promo.customers_gained) || 0) * 15 || views;
+
+                    document.getElementById('summ-spent').innerText = spent.toFixed(2);
+                    document.getElementById('summ-sales').innerText = sales.toLocaleString();
+                    document.getElementById('summ-reach').innerText = reach.toLocaleString();
+                    document.getElementById('adv-imp').innerText = views.toLocaleString();
+                    document.getElementById('adv-clicks').innerText = clicks.toLocaleString();
+
+                    const ctr = views > 0 ? ((clicks / views) * 100).toFixed(2) : '0.00';
+                    document.getElementById('adv-ctr').innerText = `${ctr}%`;
+
+                    const cpc = clicks > 0 ? (spent / clicks).toFixed(2) : '--';
+                    document.getElementById('adv-cpc').innerText = cpc !== '--' ? `${currencySym}${cpc}` : '--';
+
+                    // Dynamic AI Business Assistant Insight
+                    const insightEl = document.getElementById('ai-assistant-insight');
+                    if (insightEl) {
+                        if (spent === 0 && views === 0) {
+                            insightEl.innerText = "This promotion is configured and ready. Once active, Meta will automatically optimize delivery towards users most likely to engage.";
+                        } else if (clicks > 0 && parseFloat(ctr) > 1.5) {
+                            insightEl.innerText = `Strong performance! Your CTR is ${ctr}%, which is above average. Scaling your daily budget can help capture more qualified leads.`;
+                        } else if (clicks > 0) {
+                            insightEl.innerText = `Your promotion has generated ${clicks.toLocaleString()} clicks at an average of ${currencySym}${cpc} per click. Consider testing fresh creative copy to further boost engagement.`;
+                        } else {
+                            insightEl.innerText = `Promotion has generated ${views.toLocaleString()} impressions so far. Keep monitoring delivery as Meta's engine identifies high-intent audiences.`;
+                        }
+                    }
+
+                    // Clear modifiedFields after initial load
+                    window.modifiedFields = {};
+
+                    document.getElementById('loading-state')?.classList.add('hidden');
+                    document.getElementById('main-content')?.classList.remove('opacity-0');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                } else {
+                    document.getElementById('loading-state').innerHTML = `<div class="text-center py-12"><h3 class="text-xl font-bold mb-2">We couldn't load this promotion.</h3><a href="/growth/promotions" class="text-primary hover:underline">Back to Promotions</a></div>`;
+                }
+            })
+            .catch(err => {
+                document.getElementById('loading-state').innerHTML = `<div class="text-center py-12"><h3 class="text-xl font-bold mb-2">Error connecting to server.</h3><a href="/growth/promotions" class="text-primary hover:underline">Back to Promotions</a></div>`;
+            });
+
+        // Save Changes Logic
+        const doSave = () => {
+            // Check for custom audience inputs if custom is selected
+            const currentAudienceType = window.modifiedFields['audience_type'] || (window.originalData && window.originalData.audience_type);
+            if (currentAudienceType === 'custom') {
+                const locVal = document.getElementById('custom-location')?.value || '';
+                const ageMinVal = parseInt(document.getElementById('age-min')?.value) || 18;
+                const ageMaxVal = parseInt(document.getElementById('age-max')?.value) || 65;
+                const interVal = document.getElementById('custom-interests')?.value || '';
+
+                if (locVal !== (window.originalData.custom_locations || '')) window.modifiedFields['custom_locations'] = locVal;
+                if (ageMinVal !== (window.originalData.custom_age_min || 18)) window.modifiedFields['custom_age_min'] = ageMinVal;
+                if (ageMaxVal !== (window.originalData.custom_age_max || 65)) window.modifiedFields['custom_age_max'] = ageMaxVal;
+                if (interVal !== (window.originalData.custom_interests || '')) window.modifiedFields['custom_interests'] = interVal;
+            }
+
+            if (Object.keys(window.modifiedFields).length === 0) {
+                showToast('No Changes', 'There are no changes to save.', 'info');
+                return;
+            }
+
+            if ('title' in window.modifiedFields && !window.modifiedFields['title'].trim()) {
+                showToast('Please enter a headline title.', 'error');
+                document.getElementById('promo-title-input')?.focus();
+                return;
+            }
+            if ('message' in window.modifiedFields && !window.modifiedFields['message'].trim()) {
+                showToast('Please enter a description message.', 'error');
+                document.getElementById('promo-msg-input')?.focus();
+                return;
+            }
+
+            const actionType = window.modifiedFields['action_type'] || (window.originalData && window.originalData.action_type);
+            if (actionType === 'buy' && window.originalData.promote_type !== 'product' && !window.modifiedFields['product_id']) {
+                showToast('"Buy something" requires a specific product to be selected.', 'warning');
+                return;
+            }
+            if (actionType === 'visit' && '{{ user_has_online_store|lower }}' !== 'true') {
+                showToast('You need an active online store for "Visit my store". Please set one up in Store Settings first.', 'warning');
+                return;
+            }
+            if (actionType === 'call' && '{{ user_has_phone|lower }}' !== 'true') {
+                showToast('"Call my business" requires a phone number on your account. Please add one in Settings.', 'warning');
+                return;
+            }
+            if (actionType === 'message' && '{{ user_has_contact|lower }}' !== 'true') {
+                showToast('"Send me a message" requires contact details on your account. Please update your Settings.', 'warning');
+                return;
+            }
+
+            const executeSave = () => {
+                const btnHeader = document.getElementById('btn-save-header');
+                const btnMobile = document.getElementById('btn-save-mobile');
+                if (btnHeader) { btnHeader.innerText = 'Saving...'; btnHeader.disabled = true; }
+                if (btnMobile) { btnMobile.innerText = 'Saving...'; btnMobile.disabled = true; }
+
+                fetch(`/api/growth/promotions/${id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify(window.modifiedFields)
+                })
+                .then(res => res.json())
+                .then(d => {
+                    if (d.success) {
+                        window.modifiedFields = {};
+                        let successMsg = 'Your promotion settings and Meta delivery budget have been updated.';
+                        if (d.budget_action && d.budget_action.message) {
+                            successMsg = d.budget_action.message;
+                        }
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                title: 'Saved Successfully!',
+                                text: successMsg,
+                                icon: 'success',
+                                timer: 2200,
+                                showConfirmButton: false
+                            }).then(() => {
+                                if (window.flezSwup) window.flezSwup.navigate(`/growth/promotions/details/${id}`);
+                                else window.location.href = `/growth/promotions/details/${id}`;
+                            });
+                        } else {
+                            showToast('Saved!', successMsg, 'success');
+                            setTimeout(() => {
+                                if (window.flezSwup) window.flezSwup.navigate(`/growth/promotions/details/${id}`);
+                                else window.location.href = `/growth/promotions/details/${id}`;
+                            }, 800);
+                        }
+                    } else {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                title: 'Error Saving',
+                                text: d.error || 'Failed to save changes.',
+                                icon: 'error',
+                                confirmButtonColor: '#ef4444'
+                            });
+                        } else {
+                            showToast('Error', d.error || 'Failed to save changes.', 'error');
+                        }
+                    }
+                })
+                .catch(() => {
+                    showToast('Error', 'Network error. Please try again.', 'error');
+                })
+                .finally(() => {
+                    if (btnHeader) { btnHeader.innerText = 'Save Changes'; btnHeader.disabled = false; }
+                    if (btnMobile) { btnMobile.innerText = 'Save Changes'; btnMobile.disabled = false; }
+                });
+            };
+
+            // Check if budget is modified and confirm financial transaction
+            if (window.modifiedFields['budget_per_day'] !== undefined) {
+                const newB = parseFloat(window.modifiedFields['budget_per_day']) || 0;
+                const origB = parseFloat(window.originalBudget) || 0;
+                const remDays = window.remainingDays || 1;
+                const diffPerDay = newB - origB;
+
+                if (Math.abs(diffPerDay) >= 0.01) {
+                    const sym = window.currentCurrencySym || '$';
+                    const diffTotal = Math.abs(diffPerDay) * remDays;
+
+                    if (diffPerDay > 0) {
+                        // Increase -> Wallet debit confirmation
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                title: 'Confirm Budget Increase',
+                                html: `
+                                    <div class="text-left text-sm space-y-3 py-2">
+                                        <p class="text-slate-600 dark:text-slate-300">You are increasing your daily budget from <b>${sym}${origB.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}</b> to <b>${sym}${newB.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}</b> (+${sym}${diffPerDay.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}/day).</p>
+                                        <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl">
+                                            <div class="font-bold text-amber-600 dark:text-amber-400 text-xs uppercase tracking-wider mb-1">Estimated Wallet Debit</div>
+                                            <div class="text-base font-bold text-slate-900 dark:text-white">${sym}${diffTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400">Applies to the ${remDays} remaining day${remDays > 1 ? 's' : ''} of active delivery.</div>
+                                        </div>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Available ad credit will be applied first, with any remainder debited directly from your FlezPay wallet balance.</p>
+                                    </div>
+                                `,
+                                icon: 'question',
+                                showCancelButton: true,
+                                confirmButtonText: 'Confirm & Save',
+                                cancelButtonText: 'Cancel',
+                                confirmButtonColor: '#10b981',
+                                cancelButtonColor: '#64748b',
+                                reverseButtons: true
+                            }).then(result => {
+                                if (result.isConfirmed) {
+                                    executeSave();
+                                }
+                            });
+                            return;
+                        }
+                    } else {
+                        // Reduction -> Ad credit refund confirmation
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                title: 'Confirm Budget Reduction',
+                                html: `
+                                    <div class="text-left text-sm space-y-3 py-2">
+                                        <p class="text-slate-600 dark:text-slate-300">You are reducing your daily budget from <b>${sym}${origB.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}</b> to <b>${sym}${newB.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}</b> (-${sym}${Math.abs(diffPerDay).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}/day).</p>
+                                        <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                                            <div class="font-bold text-emerald-600 dark:text-emerald-400 text-xs uppercase tracking-wider mb-1">Ad Credit Refund</div>
+                                            <div class="text-base font-bold text-slate-900 dark:text-white">+${sym}${diffTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+                                            <div class="text-[11px] text-slate-500 dark:text-slate-400">The excess budget for the ${remDays} remaining day${remDays > 1 ? 's' : ''} will be returned immediately to your Ad Credit balance.</div>
+                                        </div>
+                                    </div>
+                                `,
+                                icon: 'info',
+                                showCancelButton: true,
+                                confirmButtonText: 'Confirm & Save',
+                                cancelButtonText: 'Cancel',
+                                confirmButtonColor: '#10b981',
+                                cancelButtonColor: '#64748b',
+                                reverseButtons: true
+                            }).then(result => {
+                                if (result.isConfirmed) {
+                                    executeSave();
+                                }
+                            });
+                            return;
+                        }
+                    }
+                }
+            }
+
+            executeSave();
+        };
+
+        const saveHeaderBtn = document.getElementById('btn-save-header');
+        if (saveHeaderBtn) {
+            saveHeaderBtn.onclick = doSave;
+        }
+        const saveMobileBtn = document.getElementById('btn-save-mobile');
+        if (saveMobileBtn) {
+            saveMobileBtn.onclick = doSave;
+        }
+
+        // Status Pause / Resume Handler
+        const btnPause = document.getElementById('btn-pause');
+        if (btnPause) {
+            btnPause.onclick = () => {
+                const currentStatus = (window.originalData && window.originalData.status) || 'active';
+                const newStatus = currentStatus === 'paused' ? 'active' : 'paused';
+                const actionWord = newStatus === 'active' ? 'resume' : 'pause';
+
+                const executeStatusChange = () => {
+                    fetch(`/api/growth/promotions/${id}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: JSON.stringify({ status: newStatus })
+                    })
+                    .then(res => res.json())
+                    .then(d => {
+                        if (d.success) {
+                            showToast('Status Updated', `Promotion delivery is now ${newStatus}.`, 'success');
+                            initGrowthEdit();
+                        } else {
+                            showToast('Error', d.error || 'Failed to update status on Meta.', 'error');
+                        }
+                    })
+                    .catch(() => showToast('Error', 'Network error updating status.', 'error'));
+                };
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: `${actionWord.charAt(0).toUpperCase() + actionWord.slice(1)} Delivery?`,
+                        text: `Are you sure you want to ${actionWord} live Meta delivery for this campaign?`,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: `Yes, ${actionWord}`,
+                        cancelButtonText: 'Cancel',
+                        confirmButtonColor: newStatus === 'active' ? '#10b981' : '#f59e0b'
+                    }).then((res) => {
+                        if (res.isConfirmed) executeStatusChange();
+                    });
+                } else {
+                    executeStatusChange();
+                }
+            };
+        }
+
+        // Back Navigation with Unsaved Changes Guard
+        const handleBack = (e) => {
+            e.preventDefault();
+            const targetUrl = e.currentTarget.dataset.backUrl || `/growth/promotions/details/${id}`;
+            if (window.modifiedFields && Object.keys(window.modifiedFields).length > 0) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Discard Unsaved Changes?',
+                        text: "You have changes that haven't been saved to Meta yet.",
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Discard & Leave',
+                        cancelButtonText: 'Stay & Continue Editing',
+                        confirmButtonColor: '#ef4444'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            window.modifiedFields = {};
+                            if (window.flezSwup) window.flezSwup.navigate(targetUrl);
+                            else window.location.href = targetUrl;
+                        }
+                    });
+                } else {
+                    if (confirm("You have unsaved changes. Leave without saving?")) {
+                        window.modifiedFields = {};
+                        if (window.flezSwup) window.flezSwup.navigate(targetUrl);
+                        else window.location.href = targetUrl;
+                    }
+                }
+            } else {
+                if (window.flezSwup) window.flezSwup.navigate(targetUrl);
+                else window.location.href = targetUrl;
+            }
+        };
+
+        ['back-button', 'mobile-back', 'desktop-back'].forEach(btnId => {
+            const el = document.getElementById(btnId);
+            if (el) el.onclick = handleBack;
+        });
+
+        // Cover Media Upload Handler
+        const uploadInput = document.getElementById('cover-upload-input');
+        if (uploadInput) {
+            uploadInput.onchange = async function() {
+                if (!this.files || !this.files[0]) return;
+                const file = this.files[0];
+                const isVideo = file.type.startsWith('video/');
+
+                const statusSpan = document.getElementById('upload-status');
+                if (statusSpan) {
+                    statusSpan.classList.remove('hidden');
+                    statusSpan.innerText = 'Uploading to CDN...';
+                }
+
+                const localUrl = URL.createObjectURL(file);
+                document.getElementById('no-cover-placeholder')?.classList.add('hidden');
+
+                if (isVideo) {
+                    const v = document.getElementById('current-cover-video');
+                    if (v) {
+                        v.src = localUrl;
+                        v.classList.remove('hidden');
+                    }
+                    document.getElementById('current-cover-img')?.classList.add('hidden');
+                } else {
+                    const i = document.getElementById('current-cover-img');
+                    if (i) {
+                        i.src = localUrl;
+                        i.classList.remove('hidden');
+                    }
+                    document.getElementById('current-cover-video')?.classList.add('hidden');
+                }
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    const res = await fetch('/api/growth/upload-media', {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+                        body: formData,
+                    });
+                    const data = await res.json();
+
+                    if (data.success) {
+                        if (statusSpan) statusSpan.innerText = isVideo ? '✓ Video uploaded' : '✓ Image uploaded';
+                        window.modifiedFields['cover_image'] = data.url;
+                        showToast('Uploaded', 'Media uploaded successfully.', 'success');
+                    } else {
+                        if (statusSpan) statusSpan.innerText = 'Upload failed';
+                        showToast('Upload failed', data.error || 'Upload failed', 'error');
+                    }
+                } catch (err) {
+                    if (statusSpan) statusSpan.innerText = 'Network error';
+                    showToast('Network error', 'Failed to upload media', 'error');
+                } finally {
+                    URL.revokeObjectURL(localUrl);
+                    if (statusSpan) setTimeout(() => statusSpan.classList.add('hidden'), 3000);
+                }
+            };
+        }
+
+        // Change Product / Promote Target Toggle
+        const btnChangeProduct = document.getElementById('btn-change-product');
+        if (btnChangeProduct) {
+            btnChangeProduct.onclick = () => {
+                const selector = document.getElementById('inline-promote-options');
+                if (selector) selector.classList.toggle('hidden');
+            };
+        }
+
+        // Product Selection Functionality
+        window.selectPromoteType = function(type) {
+            window.modifiedFields['promote_type'] = type;
+            
+            const typeLabels = {
+                'product': { title: 'A product', icon: 'package' },
+                'group': { title: 'A group of products', icon: 'layers' },
+                'store': { title: 'My whole store', icon: 'store' },
+                'discount': { title: 'A discount or special offer', icon: 'tag' },
+                'new': { title: 'Something new', icon: 'sparkles' }
+            };
+            
+            const info = typeLabels[type] || typeLabels['store'];
+            
+            if (type !== 'product') {
+                window.modifiedFields['product_id'] = null;
+                document.getElementById('product-name').innerText = info.title;
+                document.getElementById('product-type').innerText = 'Promotion Type';
+                document.getElementById('product-icon-container').innerHTML = `<i data-lucide="${info.icon}" class="w-5 h-5 text-slate-400"></i>`;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            document.querySelectorAll('#inline-promote-options > div[id$="-selector"]').forEach(el => {
+                el.classList.add('hidden');
+            });
+            
+            if (type === 'product') {
+                const prodSelector = document.getElementById('inline-product-selector');
+                if (prodSelector) prodSelector.classList.remove('hidden');
+                
+                const searchInput = document.getElementById('inline-product-search');
+                const listContainer = document.getElementById('inline-product-list');
+                if (!searchInput || !listContainer) return;
+                
+                searchInput.focus();
+                
+                let searchTimeout;
+                const fetchProducts = () => {
+                    const query = searchInput.value;
+                    listContainer.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">Searching inventory...</div>';
+                    
+                    const fetchFn = window.apiFetch || fetch;
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (!window.apiFetch) {
+                        headers['X-CSRFToken'] = getCookie('csrftoken');
+                    }
+                    
+                    fetchFn('/api/products/filter', {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify({ name: query, page: 1, limit: 10 })
+                    })
+                    .then(res => (typeof res.json === 'function' ? res.json() : res))
+                    .then(data => {
+                        if (data.status && data.data) {
+                            listContainer.innerHTML = '';
+                            
+                            if (data.data.length === 0) {
+                                const noRes = document.createElement('div');
+                                noRes.className = 'text-xs text-slate-500 text-center py-4';
+                                noRes.innerText = 'No products found.';
+                                listContainer.appendChild(noRes);
+                                return;
+                            }
+                            
+                            data.data.forEach(product => {
+                                const el = document.createElement('div');
+                                el.className = 'flex items-center gap-4 p-3 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer transition-colors border border-transparent hover:border-slate-200 dark:border-white/10';
+                                const imgHtml = (product.images && product.images.length > 0) ? `<img src="${product.images[0].image}" class="w-10 h-10 rounded-lg object-cover">` : `<div class="w-10 h-10 bg-slate-200 dark:bg-white/10 rounded-lg shrink-0 flex items-center justify-center"><i data-lucide="package" class="w-5 h-5 text-slate-400"></i></div>`;
+                                const currencySym = window.STORE_CURRENCY_SYMBOL || '$';
+                                el.innerHTML = `
+                                    ${imgHtml}
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(product.item_name)}</div>
+                                        <div class="text-xs text-slate-500">In stock • ${currencySym}${product.item_amount || '0.00'}</div>
+                                    </div>
+                                `;
+                                el.onclick = () => {
+                                    window.modifiedFields['product_id'] = product.id;
+                                    document.getElementById('product-name').innerText = product.item_name;
+                                    document.getElementById('product-type').innerText = 'Product';
+                                    document.getElementById('product-icon-container').innerHTML = imgHtml;
+                                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                                    document.getElementById('inline-promote-options').classList.add('hidden');
+                                };
+                                listContainer.appendChild(el);
+                            });
+                            if (typeof lucide !== 'undefined') lucide.createIcons();
+                        } else {
+                            listContainer.innerHTML = `<div class="text-sm text-red-500 text-center py-4">${data.message || 'Error fetching products'}</div>`;
+                        }
+                    })
+                    .catch(() => {
+                        listContainer.innerHTML = '<div class="text-sm text-red-500 text-center py-4">Error connecting to server.</div>';
+                    });
+                };
+                
+                searchInput.oninput = () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(fetchProducts, 300);
+                };
+                
+                fetchProducts();
+            } else if (type === 'group') {
+                const catSelector = document.getElementById('inline-category-selector');
+                if (catSelector) catSelector.classList.remove('hidden');
+                
+                const searchInput = document.getElementById('inline-category-search');
+                const listContainer = document.getElementById('inline-category-list');
+                if (!searchInput || !listContainer) return;
+                
+                searchInput.focus();
+                
+                let searchTimeout;
+                const fetchCategories = () => {
+                    const query = searchInput.value;
+                    listContainer.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">Searching categories...</div>';
+                    
+                    const fetchFn = window.apiFetch || fetch;
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (!window.apiFetch) {
+                        headers['X-CSRFToken'] = getCookie('csrftoken');
+                    }
+                    
+                    fetchFn('/api/categories/filter', {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify({ search: query })
+                    })
+                    .then(res => (typeof res.json === 'function' ? res.json() : res))
+                    .then(data => {
+                        listContainer.innerHTML = '';
+                        if (!data.status || !data.data || data.data.length === 0) {
+                            listContainer.innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No categories found.</div>';
+                            return;
+                        }
+                        data.data.forEach(cat => {
+                            const el = document.createElement('div');
+                            el.className = 'flex items-center gap-4 p-3 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer transition-colors border border-transparent hover:border-slate-200 dark:border-white/10';
+                            const icon = cat.icon || 'layers';
+                            el.innerHTML = `
+                                <div class="w-10 h-10 bg-slate-200 dark:bg-white/10 rounded-lg shrink-0 flex items-center justify-center"><i data-lucide="${icon}" class="w-5 h-5 text-slate-400"></i></div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(cat.category_name)}</div>
+                                    <div class="text-xs text-slate-500">${cat.active_products || 0} products</div>
+                                </div>
+                            `;
+                            el.onclick = () => {
+                                document.getElementById('product-name').innerText = cat.category_name;
+                                document.getElementById('product-type').innerText = 'Category';
+                                document.getElementById('product-icon-container').innerHTML = `<div class="w-full h-full flex items-center justify-center"><i data-lucide="${icon}" class="w-5 h-5 text-slate-400"></i></div>`;
+                                if (typeof lucide !== 'undefined') lucide.createIcons();
+                                document.getElementById('inline-promote-options').classList.add('hidden');
+                            };
+                            listContainer.appendChild(el);
+                        });
+                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                    })
+                    .catch(() => {
+                        listContainer.innerHTML = '<div class="text-sm text-red-500 text-center py-4">Error connecting to server.</div>';
+                    });
+                };
+                
+                searchInput.oninput = () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(fetchCategories, 300);
+                };
+                
+                fetchCategories();
+            } else if (type === 'discount') {
+                const discEl = document.getElementById('inline-discount-selector');
+                if (discEl) discEl.classList.remove('hidden');
+                document.getElementById('inline-discount-input')?.focus();
+            } else if (type === 'new') {
+                const newEl = document.getElementById('inline-new-selector');
+                if (newEl) newEl.classList.remove('hidden');
+                document.getElementById('inline-new-input')?.focus();
+            } else if (type === 'store') {
+                const optEl = document.getElementById('inline-promote-options');
+                if (optEl) optEl.classList.add('hidden');
+            }
+        };
+    }
+
+    // Map Picker Implementation
+    let mapInstance = null;
+    let mapMarker = null;
+
+    window.openMapModal = function() {
+        document.getElementById('map-modal').classList.remove('hidden');
+        
+        function initMap() {
+            if (!mapInstance) {
+                setTimeout(() => {
+                    mapInstance = L.map('leaflet-map').setView([9.0820, 8.6753], 5);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '© OpenStreetMap'
+                    }).addTo(mapInstance);
+                    
+                    mapInstance.on('click', async function(e) {
+                        if (mapMarker) mapInstance.removeLayer(mapMarker);
+                        mapMarker = L.marker(e.latlng).addTo(mapInstance);
+                        const lat = e.latlng.lat.toFixed(6);
+                        const lon = e.latlng.lng.toFixed(6);
+                        
+                        document.getElementById('selected-location-text').innerText = "Fetching address...";
+                        
+                        try {
+                            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                            const data = await res.json();
+                            if (data && data.display_name) {
+                                document.getElementById('selected-custom-location').value = data.display_name;
+                                document.getElementById('selected-location-text').innerText = "Selected: " + data.display_name;
+                            } else {
+                                const locStr = lat + ',' + lon;
+                                document.getElementById('selected-custom-location').value = locStr;
+                                document.getElementById('selected-location-text').innerText = "Selected Coordinates: " + locStr;
+                            }
+                        } catch (err) {
+                            const locStr = lat + ',' + lon;
+                            document.getElementById('selected-custom-location').value = locStr;
+                            document.getElementById('selected-location-text').innerText = "Selected Coordinates: " + locStr;
+                        }
+                    });
+                }, 100);
+            }
+        }
+
+        if (typeof L === 'undefined') {
+            if (!document.getElementById('leaflet-css')) {
+                const link = document.createElement('link');
+                link.id = 'leaflet-css';
+                link.rel = 'stylesheet';
+                link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                document.head.appendChild(link);
+            }
+            if (!document.getElementById('leaflet-js')) {
+                const script = document.createElement('script');
+                script.id = 'leaflet-js';
+                script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                script.onload = initMap;
+                document.head.appendChild(script);
+            } else {
+                document.getElementById('leaflet-js').addEventListener('load', initMap);
+            }
+        } else {
+            initMap();
+        }
+    };
+
+    window.closeMapModal = function() {
+        document.getElementById('map-modal').classList.add('hidden');
+    };
+
+    window.searchMap = async function() {
+        const query = document.getElementById('map-search-input').value;
+        if (!query) return;
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`);
+            const data = await res.json();
+            if (data && data.length > 0) {
+                const lat = parseFloat(data[0].lat);
+                const lon = parseFloat(data[0].lon);
+                mapInstance.setView([lat, lon], 12);
+                if (mapMarker) mapInstance.removeLayer(mapMarker);
+                mapMarker = L.marker([lat, lon]).addTo(mapInstance);
+                document.getElementById('selected-custom-location').value = data[0].display_name;
+                document.getElementById('selected-location-text').innerText = "Selected: " + data[0].display_name;
+            } else {
+                showToast("Location not found", "error");
+            }
+        } catch (e) {
+            showToast("Search failed", "error");
+        }
+    };
+
+    window.confirmMapSelection = function() {
+        const loc = document.getElementById('selected-custom-location').value;
+        if (!loc) {
+            showToast("Please select a location on the map.", "warning");
+            return;
+        }
+        const locInput = document.getElementById('custom-location');
+        if (locInput) locInput.value = loc;
+        window.markChanged('custom_locations');
+        window.closeMapModal();
+    };
+
+    // SPA Lifecycle & Swup Integration
+    if (window.flezSwup && window.flezSwup.hooks) {
+        if (!window._growthEditSwupHookAttached) {
+            window._growthEditSwupHookAttached = true;
+            window.flezSwup.hooks.on('page:view', () => {
+                if (window.location.pathname.includes('/growth/promotions/edit/')) {
+                    initGrowthEdit();
+                }
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGrowthEdit);
+    } else {
+        initGrowthEdit();
+    }
+})();
+  </script>
+            <!-- Map Modal -->
+            <div id="map-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                <div class="bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+                    <div class="p-4 border-b border-slate-200 dark:border-white/10 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-900 dark:text-white">Select Location</h3>
+                        <button type="button" onclick="window.closeMapModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="p-4 flex-1">
+                        <div class="mb-3 flex gap-2">
+                            <input type="text" id="map-search-input" placeholder="Search for a city or region..." class="flex-1 bg-slate-50 dark:bg-bg-dark border border-slate-200 dark:border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary">
+                            <button type="button" onclick="window.searchMap()" class="px-3 py-2 bg-slate-200 dark:bg-white/10 rounded-lg"><i data-lucide="search" class="w-4 h-4"></i></button>
+                        </div>
+                        <div id="leaflet-map" class="w-full h-64 bg-slate-100 dark:bg-white/5 rounded-lg border border-slate-200 dark:border-white/10 relative z-0"></div>
+                        <p class="text-[10px] text-slate-500 mt-2 font-mono" id="selected-location-text">No location selected.</p>
+                        <input type="hidden" id="selected-custom-location">
+                    </div>
+                    <div class="p-4 border-t border-slate-200 dark:border-white/10 flex justify-end gap-3">
+                        <button type="button" onclick="window.closeMapModal()" class="px-4 py-2 text-slate-500 text-xs font-bold rounded-lg hover:bg-slate-50 dark:hover:bg-white/5">Cancel</button>
+                        <button type="button" onclick="window.confirmMapSelection()" class="px-4 py-2 bg-primary text-black text-xs font-bold rounded-lg">Confirm</button>
+                    </div>
+                </div>
+            </div>
+</main>
+  </div>
+  
+  {% include "partials/scripts.html" %}
+</body>
+</html>

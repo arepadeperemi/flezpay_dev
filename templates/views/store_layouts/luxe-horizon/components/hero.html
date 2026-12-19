@@ -1,0 +1,120 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="hero" class="relative w-full min-h-[520px] md:min-h-[620px] border-b border-amber-500/10 dark:border-amber-500/15 overflow-hidden bg-stone-50 dark:bg-stone-950 transition-all flex items-center" style="{% if not sec.visible %}display: none !important;            {% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    
+                    <!-- 1. STATIC HERO COVER BACKGROUND (Shown when show_product_carousel is FALSE) -->
+                    <div data-hero-static-wrap class="absolute inset-0 w-full h-full overflow-hidden flex items-center" style="{% if sec.settings.show_product_carousel %}display: none !important;{% endif %}">
+                        <div data-hero-banner-wrap class="absolute inset-0 pointer-events-none overflow-hidden" style="{% if not business.store_banner and not sec.settings.cover_image and not sec.settings.banner_image %}display: none;{% endif %}">
+                            <img data-hero-banner-img src="{% if sec.settings.cover_image %}{{ sec.settings.cover_image }}{% elif sec.settings.banner_image %}{{ sec.settings.banner_image }}{% elif business.store_banner %}{{ business.store_banner.url }}{% endif %}" alt="Store Banner" class="w-full h-full object-cover" style="opacity: 0.88;">
+                        </div>
+                        <!-- Lightened overlays so the background image shows through -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/45 to-stone-950/10"></div>
+                        <div class="absolute inset-0 bg-gradient-to-r from-stone-950/80 via-stone-950/40 to-transparent"></div>
+                        
+                        <div class="relative z-10 max-w-7xl mx-auto px-8 md:px-16 w-full py-16 md:py-24 flex flex-col justify-center">
+                            <div class="max-w-3xl space-y-4">
+                                <div data-field="floating_badge_text" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 bg-amber-500/10 text-amber-300 text-xs font-serif italic tracking-wide mb-2" style="{% if not sec.settings.show_floating_badge %}display: none !important;{% endif %}">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                    <span>{{ sec.settings.floating_badge_text|default:'Spring/Summer 2026 Curations' }}</span>
+                                </div>
+                                <h1 data-field="headline" data-hero-store-name class="text-3xl sm:text-5xl md:text-6xl font-display font-extrabold text-stone-900 dark:text-white always-white uppercase leading-tight tracking-tight drop-shadow-sm" style="{% if business.hide_store_name %}display: none !important;{% endif %}">
+                                    {% if sec.settings.headline and sec.settings.headline != 'HAUTE HORIZONS & TIMELESS PRESTIGE' and sec.settings.headline != 'ATELIER VANGUARD SPATIAL LAB' %}{{ sec.settings.headline }}{% else %}{{ business.store_name|default:'' }}{% endif %}
+                                </h1>
+                                <p data-field="tagline" data-store-description class="text-sm sm:text-base md:text-lg text-stone-600 dark:text-stone-300 font-light leading-relaxed max-w-2xl" style="{% if not sec.settings.tagline and not business.store_description %}display: none;{% endif %}">
+                                    {% if sec.settings.tagline and sec.settings.tagline != 'Bespoke fine objects and opulent living designed for the modern connoisseur of world-class luxury.' and sec.settings.tagline != 'Form follows future. Monolithic artifacts, precision industrial crafts, and brutalist lifestyle apparatus.' %}{{ sec.settings.tagline }}{% else %}{{ business.store_description|default:'' }}{% endif %}
+                                </p>
+                                <div class="pt-2 flex flex-wrap items-center gap-4">
+                                    <a href="#product-grid" data-field="primary_button_text" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 shadow-lg shadow-amber-500/25" style="{% if not sec.settings.show_cta %}display: none !important;{% endif %}">
+                                        <span>{{ sec.settings.primary_button_text|default:'Shop the Collection' }}</span>
+                                        <i data-lucide="arrow-down" class="w-4 h-4"></i>
+                                    </a>
+                                    <a href="{% store_url business.store_slug 'store_blog_list' %}" data-field="secondary_button_text" class="px-7 py-3.5 rounded-xl border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 bg-white/5 hover:bg-white/10 text-stone-900 dark:text-white always-white font-medium text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 backdrop-blur-sm" style="{% if not sec.settings.show_secondary_btn %}display: none !important;{% endif %}">
+                                        <span class="always-white">{{ sec.settings.secondary_button_text|default:'View Lookbook' }}</span>
+                                        <i data-lucide="external-link" class="w-4 h-4 text-stone-900 dark:text-white"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. FULL-BLEED PRODUCT HERO SLIDER (Shown when show_product_carousel is TRUE) -->
+                    <div data-hero-carousel-wrap class="absolute inset-0 w-full h-full overflow-hidden" style="{% if not sec.settings.show_product_carousel %}display: none !important;{% endif %}">
+                        <div id="hero-slider-track-{{ sec.id }}" class="relative w-full h-full">
+                            {% for item in hero_carousel_items|default:all_items|default:items %}
+                            <div data-hero-slide class="hero-slide absolute inset-0 w-full h-full transition-opacity duration-700 ease-in-out {% if forloop.first %}opacity-100 z-10 pointer-events-auto{% else %}opacity-0 z-0 pointer-events-none{% endif %}" data-slide-index="{{ forloop.counter0 }}">
+                                <!-- Full background image of this product -->
+                                <div class="absolute inset-0 w-full h-full overflow-hidden">
+                                    {% if item.first_image and item.first_image.image %}
+                                    <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover">
+                                    {% else %}
+                                    <div class="w-full h-full bg-stone-50 dark:bg-stone-950 flex items-center justify-center text-stone-500 dark:text-stone-400 dark:text-stone-700">
+                                        <i data-lucide="package" class="w-24 h-24"></i>
+                                    </div>
+                                    {% endif %}
+                                    <!-- Lightened overlays for product carousel -->
+                                    <div class="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/45 to-stone-950/10"></div>
+                                    <div class="absolute inset-0 bg-gradient-to-r from-stone-950/80 via-stone-950/40 to-transparent"></div>
+                                </div>
+
+                                <!-- Product details overlaid on hero -->
+                                <div class="relative z-10 max-w-7xl mx-auto px-8 md:px-16 w-full h-full flex flex-col justify-center py-20">
+                                    <div class="max-w-2xl space-y-4">
+                                        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-amber-500/40 bg-amber-500/20 text-amber-300 text-xs font-serif italic tracking-wide backdrop-blur-md">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                            <span>{{ item.item_category|default:'PRESTIGE EDITION' }}</span>
+                                        </div>
+                                        <h2 class="text-3xl sm:text-5xl md:text-6xl font-display font-extrabold text-stone-900 dark:text-white always-white uppercase leading-tight tracking-tight drop-shadow-md">
+                                            {{ item.item_name }}
+                                        </h2>
+                                        <div class="flex items-baseline gap-3">
+                                            <span class="text-2xl sm:text-3xl font-bold text-amber-400 font-mono">
+                                                {{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|floatformat:2 }}
+                                            </span>
+                                        </div>
+                                        {% if item.item_description %}
+                                        <p class="text-sm sm:text-base text-stone-600 dark:text-stone-300 font-light leading-relaxed max-w-xl line-clamp-2">
+                                            {{ item.item_description|striptags }}
+                                        </p>
+                                        {% endif %}
+                                        <div class="pt-3 flex flex-wrap items-center gap-4">
+                                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 shadow-lg shadow-amber-500/25">
+                                                <span>Acquire This Piece</span>
+                                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                            </a>
+                                            <a href="#product-grid" class="px-7 py-3.5 rounded-xl border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 bg-white/5 hover:bg-white/10 text-stone-900 dark:text-white always-white font-medium text-xs uppercase tracking-wider transition-all inline-flex items-center gap-2 backdrop-blur-sm">
+                                                <span class="always-white">Explore Collection</span>
+                                                <i data-lucide="grid" class="w-4 h-4 text-stone-900 dark:text-white"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="absolute inset-0 flex items-center justify-center text-stone-500 dark:text-stone-400 font-mono text-xs">
+                                No active store products found for hero carousel.
+                            </div>
+                    {% endfor %}
+                        </div>
+
+                        <!-- Slider Controls: Previous & Next Arrows -->
+                        <button type="button" onclick="heroSliderPrev('{{ sec.id }}')" aria-label="Previous Slide" class="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/60 dark:bg-stone-900/60 hover:bg-amber-500 text-amber-300 hover:text-stone-950 border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 backdrop-blur-md flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-lg">
+                            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        </button>
+                        <button type="button" onclick="heroSliderNext('{{ sec.id }}')" aria-label="Next Slide" class="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/60 dark:bg-stone-900/60 hover:bg-amber-500 text-amber-300 hover:text-stone-950 border border-amber-500/10 dark:border-amber-500/15 dark:border-amber-500/30 backdrop-blur-md flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-lg">
+                            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        </button>
+
+                        <!-- Slider Indicators & Counter -->
+                        <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2 rounded-full bg-white/70 dark:bg-stone-950/70 backdrop-blur-md border border-amber-500/10 dark:border-amber-500/20">
+                            <div id="hero-slider-dots-{{ sec.id }}" class="flex items-center gap-2">
+                                {% for item in hero_carousel_items|default:all_items|default:items %}
+                                <button type="button" onclick="heroSliderGoTo('{{ sec.id }}', {{ forloop.counter0 }})" aria-label="Go to slide {{ forloop.counter }}" class="hero-dot w-2 h-2 rounded-full transition-all duration-300 {% if forloop.first %}w-6 bg-amber-500{% else %}bg-white/40 hover:bg-white/80{% endif %}" data-dot-index="{{ forloop.counter0 }}"></button>
+                                {% endfor %}
+                            </div>
+                            <span id="hero-slider-counter-{{ sec.id }}" class="text-[11px] font-mono text-amber-200/80 pl-2 border-l border-amber-500/10 dark:border-amber-500/20">
+                                01 / {{ hero_carousel_items|default:all_items|default:items|length|stringformat:"02d" }}
+                            </span>
+                        </div>
+                    </div>
+                </section>

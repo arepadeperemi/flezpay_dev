@@ -1,0 +1,518 @@
+<!-- Variant Selection Overlay -->
+<div id="variant-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[115] hidden opacity-0 transition-opacity duration-300" onclick="closeVariantModal()"></div>
+
+<!-- Variant Selection Drawer (Bottom Sheet) -->
+<div id="variant-drawer" class="fixed bottom-0 left-0 right-0 md:left-1/2 md:right-auto md:-ml-[200px] md:w-[400px] bg-white dark:bg-bg-card rounded-t-[2.5rem] md:rounded-[2.5rem] md:bottom-10 border border-slate-200 dark:border-white/5 shadow-[0_-10px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_-10px_50px_rgba(0,0,0,0.5)] z-[120] transform translate-y-[150%] opacity-0 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] max-h-[80vh] flex flex-col">
+    <div class="flex justify-center pt-4 pb-2 md:hidden">
+        <div class="w-12 h-1.5 bg-slate-300 dark:bg-white/10 rounded-full"></div>
+    </div>
+    <div class="px-6 pb-4 pt-2 md:pt-6 border-b border-slate-200 dark:border-white/5 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+            <h2 id="modal-title" class="text-lg md:text-xl font-display font-bold text-slate-900 dark:text-white truncate">
+                Product Options
+            </h2>
+            <div id="modal-active-price" class="text-sm font-bold text-primary mt-0.5"></div>
+        </div>
+        <button onclick="closeVariantModal()" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
+    <div class="p-6 overflow-y-auto">
+        <div id="variant-options-container">
+            <!-- Variant options injected here -->
+        </div>
+        
+        <div class="mt-8">
+            <div class="flex items-center justify-between mb-3">
+                <label class="text-sm font-bold text-slate-500 dark:text-slate-400 block">Quantity</label>
+                <span id="modal-stock-badge" class="text-xs font-semibold"></span>
+            </div>
+            <div class="flex items-center gap-4 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl p-2 w-fit">
+                <button onclick="updateModalQuantity(-1)" class="w-10 h-10 rounded-xl bg-white dark:bg-white/5 shadow-sm dark:shadow-none flex items-center justify-center text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                <span id="modal-quantity" class="text-lg font-bold text-slate-900 dark:text-white w-8 text-center">1</span>
+                <button onclick="updateModalQuantity(1)" class="w-10 h-10 rounded-xl bg-white dark:bg-white/5 shadow-sm dark:shadow-none flex items-center justify-center text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"><i data-lucide="plus" class="w-4 h-4"></i></button>
+            </div>
+        </div>
+    </div>
+    <div class="p-6 border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-bg-dark/50 rounded-b-[2.5rem]">
+        <button onclick="confirmVariantSelection()" class="w-full py-4 bg-primary text-white dark:text-bg-dark rounded-2xl font-bold text-sm shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+            Confirm & Add to Bag
+        </button>
+    </div>
+</div>
+
+<script>
+    window.STORE_PROMO_ACTIVE = {% if promo_active %}true{% else %}false{% endif %};
+    window.STORE_PROMO_PERCENTAGE = parseFloat('{% if promo_active %}{{ promo_percentage|default:0 }}{% else %}0{% endif %}') || 0;
+    window.pendingCartItem = null;
+    let currentModalQuantity = 1;
+    let currentModalSelectedPrice = null;
+
+    function getModalCurrencySymbol() {
+        return window.STORE_CURRENCY_SYMBOL || window.currencySymbol || '₦';
+    }
+
+    function formatModalPrice(val) {
+        const num = parseFloat(val);
+        if (isNaN(num)) return '';
+        return `${getModalCurrencySymbol()}${num.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    }
+
+    function getEffectiveModalVariantPrice(v) {
+        if (!v) return null;
+        if (v.discounted_price !== undefined && v.discounted_price !== null && v.discounted_price !== '') {
+            return Number(v.discounted_price);
+        }
+        if (v.price !== undefined && v.price !== null && v.price !== '') {
+            let p = Number(v.price);
+            if (isNaN(p)) return null;
+            const isPromo = Boolean(window.STORE_PROMO_ACTIVE || window.promoActive || (window.pendingCartItem && window.pendingCartItem.promoActive));
+            const promoPct = Number(window.STORE_PROMO_PERCENTAGE || window.promoPercentage || (window.pendingCartItem && window.pendingCartItem.promoPercentage) || 0);
+            if (isPromo && promoPct > 0) {
+                return Math.round(p * (100 - promoPct) / 100.0 * 100) / 100;
+            }
+            return p;
+        }
+        return null;
+    }
+
+    async function refreshModalLiveStock(itemId) {
+        if (!itemId) return;
+        try {
+            const resp = await fetch(`/api/store/product-stock/${itemId}`, {
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' }
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data && data.status && Array.isArray(data.variants) && window.pendingCartItem && String(window.pendingCartItem.id) === String(itemId)) {
+                    // Update variants data with latest DB stock count
+                    window.pendingCartItem.variants = data.variants;
+                    if (data.item_quantity !== undefined) {
+                        window.pendingCartItem.stockLimit = data.item_quantity;
+                    }
+                    renderVariantModal();
+                }
+            }
+        } catch (e) {
+            console.warn('Failed to fetch live variant stock:', e);
+        }
+    }
+
+    function openVariantModal() {
+        const overlay = document.getElementById('variant-overlay');
+        const drawer = document.getElementById('variant-drawer');
+        
+        renderVariantModal();
+        currentModalQuantity = window.pendingCartItem ? (window.pendingCartItem.qty || 1) : 1;
+        document.getElementById('modal-quantity').innerText = currentModalQuantity;
+        
+        // Fetch fresh live stock from backend in real time to prevent any stale cache
+        if (window.pendingCartItem && window.pendingCartItem.id) {
+            refreshModalLiveStock(window.pendingCartItem.id);
+        }
+        
+        overlay.classList.remove('hidden');
+        setTimeout(() => {
+            overlay.classList.remove('opacity-0');
+            drawer.classList.remove('translate-y-[150%]', 'opacity-0', 'pointer-events-none');
+            drawer.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+            if (window.lucide) window.lucide.createIcons();
+        }, 10);
+    }
+
+    function closeVariantModal() {
+        const overlay = document.getElementById('variant-overlay');
+        const drawer = document.getElementById('variant-drawer');
+        
+        overlay.classList.add('opacity-0');
+        drawer.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        drawer.classList.add('translate-y-[150%]', 'opacity-0', 'pointer-events-none');
+        
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            window.pendingCartItem = null;
+            currentModalSelectedPrice = null;
+        }, 500);
+    }
+
+    function isColorVariant(v) {
+        const hasHex = v && v.hex && typeof v.hex === 'string' && v.hex.trim() !== '' && v.hex.trim().toLowerCase() !== 'null' && v.hex.trim().toLowerCase() !== 'none';
+        const isCustom = v && (v.variant_name === 'custom' || v.type === 'custom');
+        return Boolean(hasHex && !isCustom);
+    }
+
+    /**
+     * After any HTML injection, read whichever option is currently :checked in the
+     * live DOM and push its price into the modal header.  This is the single source
+     * of truth for the displayed price and eliminates all fragile string-based checks.
+     */
+    function syncModalPriceToSelection() {
+        const priceEl = document.getElementById('modal-active-price');
+        const basePrice = window.pendingCartItem ? (window.pendingCartItem.price || 0) : 0;
+
+        // Prefer a checked custom option
+        const checkedCustom = document.querySelector('input[name="modal_custom_option"]:checked');
+        if (checkedCustom) {
+            const vPrice = checkedCustom.dataset.price;
+            currentModalSelectedPrice = (vPrice !== undefined && vPrice !== null && vPrice !== '') ? Number(vPrice) : basePrice;
+            if (priceEl) priceEl.innerText = formatModalPrice(currentModalSelectedPrice);
+            return;
+        }
+
+        // Otherwise fall back to checked size
+        const checkedSize = document.querySelector('input[name="modal_size"]:checked') ||
+                            document.querySelector('input[name="modal_size"]');
+        if (checkedSize) {
+            const vPrice = checkedSize.dataset.price;
+            currentModalSelectedPrice = (vPrice !== undefined && vPrice !== null && vPrice !== '') ? Number(vPrice) : basePrice;
+            if (priceEl) priceEl.innerText = formatModalPrice(currentModalSelectedPrice);
+            return;
+        }
+
+        // Fallback: base price
+        currentModalSelectedPrice = basePrice;
+        if (priceEl) priceEl.innerText = formatModalPrice(basePrice);
+    }
+
+    function renderVariantModal() {
+        if (!window.pendingCartItem || !window.pendingCartItem.variants) return;
+        
+        const container = document.getElementById('variant-options-container');
+        const titleEl = document.getElementById('modal-title');
+        const priceEl = document.getElementById('modal-active-price');
+        const variants = window.pendingCartItem.variants;
+        const basePrice = window.pendingCartItem.price || 0;
+        const productName = window.pendingCartItem.name || 'Product Options';
+        
+        if (titleEl) titleEl.innerText = productName;
+        currentModalSelectedPrice = basePrice;
+        if (priceEl) priceEl.innerText = formatModalPrice(basePrice);
+
+        const colorVariants = variants.filter(isColorVariant);
+        const customVariants = variants.filter(v => !isColorVariant(v));
+
+        // Case 1: ONLY Custom Variants (No color variants)
+        if (colorVariants.length === 0) {
+            let firstAvailableChecked = false;
+            let optionsHtml = '<label class="text-sm font-bold text-slate-500 dark:text-slate-400 mb-3 block">Select Option</label><div class="space-y-2.5">';
+            customVariants.forEach((v, idx) => {
+                const optName = v.size || v.name || `Option ${idx + 1}`;
+                const isOutOfStock = (v.quantity !== undefined && v.quantity !== null && v.quantity <= 0);
+                // Pre-select the first non-OOS option (or the very first if all are OOS)
+                const isChecked = (!firstAvailableChecked && (!isOutOfStock || idx === customVariants.length - 1)) ? 'checked' : '';
+                if (isChecked) firstAvailableChecked = true;
+                const vPrice = getEffectiveModalVariantPrice(v);
+                const displayPrice = vPrice !== null ? formatModalPrice(vPrice) : formatModalPrice(basePrice);
+
+                optionsHtml += `
+                    <label class="relative flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/5 ${isOutOfStock ? 'opacity-50 cursor-not-allowed border-slate-200 dark:border-white/5' : 'border-slate-200 dark:border-white/10 hover:border-primary/50'}">
+                        <input type="radio" name="modal_custom_option" value="${optName}" data-qty="${v.quantity !== undefined ? v.quantity : ''}" data-price="${vPrice !== null ? vPrice : ''}" onchange="onCustomOptionChange(this)" class="peer sr-only" ${isChecked} ${isOutOfStock ? 'disabled' : ''}>
+                        <div class="flex items-center gap-3">
+                            <div class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-white/20 peer-checked:border-primary flex items-center justify-center transition-colors">
+                                <div class="w-2.5 h-2.5 rounded-full bg-primary opacity-0 peer-checked:opacity-100 transition-opacity"></div>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900 dark:text-white">${optName}</p>
+                                ${isOutOfStock ? '<p class="text-[11px] text-red-500 font-semibold">Out of stock</p>' : (v.quantity !== undefined && v.quantity !== null ? `<p class="text-[11px] text-slate-500">${v.quantity} in stock</p>` : '')}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-sm font-bold text-primary">${displayPrice}</span>
+                        </div>
+                    </label>
+                `;
+            });
+            optionsHtml += '</div>';
+            container.innerHTML = optionsHtml;
+            // Sync price from the live DOM now that inputs are rendered
+            syncModalPriceToSelection();
+            updateModalQuantity(0);
+            return;
+        }
+
+        // Prepare Color Variants grouping
+        const grouped = {};
+        colorVariants.forEach(v => {
+            const colorName = v.name || 'Color';
+            if (!grouped[colorName]) grouped[colorName] = { hex: v.hex, sizes: [] };
+            grouped[colorName].sizes.push({ 
+                size: v.size || '', 
+                qty: v.quantity,
+                price: getEffectiveModalVariantPrice(v)
+            });
+        });
+        window.currentVariantGroups = grouped;
+
+        let html = '';
+
+        // Color Section
+        html += '<div id="modal-color-section">';
+        html += '<label class="text-sm font-bold text-slate-500 dark:text-slate-400 mb-3 block">Color</label><div class="flex flex-wrap gap-4">';
+        Object.keys(grouped).forEach((colorName, index) => {
+            const group = grouped[colorName];
+            const hex = group.hex;
+            const isChecked = index === 0 ? 'checked' : '';
+            html += `
+                <label class="relative flex flex-col items-center gap-2 cursor-pointer group">
+                    <input type="radio" name="modal_color" value="${colorName}" data-hex="${hex}" onchange="onColorSelected()" class="peer sr-only" ${isChecked}>
+                    <div class="w-14 h-14 rounded-full border-[3px] border-slate-200 dark:border-transparent peer-checked:border-primary dark:peer-checked:border-primary peer-checked:scale-110 transition-all shadow-lg flex items-center justify-center relative overflow-hidden" style="background-color: ${hex || '#ccc'}">
+                    </div>
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-white peer-checked:text-slate-900 dark:peer-checked:text-white transition-colors text-center whitespace-nowrap">${colorName}</span>
+                </label>
+            `;
+        });
+        html += '</div>';
+        html += '<div id="modal-sizes-container" class="mt-6 hidden"></div>';
+        html += '</div>';
+
+        // Case 3: If BOTH Color variants and Custom variants exist, render Custom Options separately
+        if (customVariants.length > 0) {
+            html += '<div class="my-6 border-t border-slate-200 dark:border-white/10 flex items-center justify-center"><span class="bg-white dark:bg-bg-card px-3 text-[10px] uppercase font-bold text-slate-400 tracking-widest -mt-2.5">or choose option</span></div>';
+            html += '<div id="modal-custom-section">';
+            html += '<div class="space-y-2.5">';
+            customVariants.forEach((v) => {
+                const optName = v.size || v.name || 'Custom Option';
+                const isOutOfStock = (v.quantity !== undefined && v.quantity !== null && v.quantity <= 0);
+                const vPrice = getEffectiveModalVariantPrice(v);
+                const displayPrice = vPrice !== null ? formatModalPrice(vPrice) : formatModalPrice(basePrice);
+
+                html += `
+                    <label class="relative flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/5 ${isOutOfStock ? 'opacity-50 cursor-not-allowed border-slate-200 dark:border-white/5' : 'border-slate-200 dark:border-white/10 hover:border-primary/50'}">
+                        <input type="radio" name="modal_custom_option" value="${optName}" data-qty="${v.quantity !== undefined ? v.quantity : ''}" data-price="${vPrice !== null ? vPrice : ''}" onchange="onCustomOptionSelected(this)" class="peer sr-only" ${isOutOfStock ? 'disabled' : ''}>
+                        <div class="flex items-center gap-3">
+                            <div class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-white/20 peer-checked:border-primary flex items-center justify-center transition-colors">
+                                <div class="w-2.5 h-2.5 rounded-full bg-primary opacity-0 peer-checked:opacity-100 transition-opacity"></div>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900 dark:text-white">${optName}</p>
+                                ${isOutOfStock ? '<p class="text-[11px] text-red-500 font-semibold">Out of stock</p>' : (v.quantity !== undefined && v.quantity !== null ? `<p class="text-[11px] text-slate-500">${v.quantity} in stock</p>` : '')}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-sm font-bold text-primary">${displayPrice}</span>
+                        </div>
+                    </label>
+                `;
+            });
+            html += '</div></div>';
+        }
+
+        container.innerHTML = html;
+        renderModalSizes();
+        // renderModalSizes already calls syncModalPriceToSelection, but call again
+        // here to cover the case where no color is checked (edge case).
+        syncModalPriceToSelection();
+    }
+
+    function onColorSelected() {
+        document.querySelectorAll('input[name="modal_custom_option"]').forEach(r => r.checked = false);
+        renderModalSizes();
+    }
+
+    function onCustomOptionSelected(radio) {
+        document.querySelectorAll('input[name="modal_color"]').forEach(r => r.checked = false);
+        document.querySelectorAll('input[name="modal_size"]').forEach(r => r.checked = false);
+        const sizesContainer = document.getElementById('modal-sizes-container');
+        if (sizesContainer) sizesContainer.classList.add('hidden');
+        onCustomOptionChange(radio);
+    }
+
+    function onCustomOptionChange(radio) {
+        if (!radio) return;
+        const priceEl = document.getElementById('modal-active-price');
+        const vPrice = radio.dataset.price;
+        const basePrice = window.pendingCartItem ? window.pendingCartItem.price : 0;
+        
+        if (vPrice !== undefined && vPrice !== null && vPrice !== '') {
+            currentModalSelectedPrice = Number(vPrice);
+        } else {
+            currentModalSelectedPrice = basePrice;
+        }
+        
+        if (priceEl) priceEl.innerText = formatModalPrice(currentModalSelectedPrice);
+        updateModalQuantity(0);
+    }
+
+    function renderModalSizes() {
+        const selectedColorInput = document.querySelector('input[name="modal_color"]:checked');
+        if (!selectedColorInput) return;
+        const colorName = selectedColorInput.value;
+        const group = window.currentVariantGroups ? window.currentVariantGroups[colorName] : null;
+        const priceEl = document.getElementById('modal-active-price');
+        const basePrice = window.pendingCartItem ? window.pendingCartItem.price : 0;
+        
+        const sizesContainer = document.getElementById('modal-sizes-container');
+        if (!group || !group.sizes || group.sizes.length === 0 || (group.sizes.length === 1 && group.sizes[0].size === '')) {
+            if (sizesContainer) {
+                sizesContainer.classList.add('hidden');
+                let qty = (group && group.sizes.length === 1) ? group.sizes[0].qty : '';
+                let optPrice = (group && group.sizes.length === 1 && group.sizes[0].price !== null) ? group.sizes[0].price : basePrice;
+                currentModalSelectedPrice = optPrice;
+                if (priceEl) priceEl.innerText = formatModalPrice(optPrice);
+                sizesContainer.innerHTML = `<input type="hidden" name="modal_size" value="" data-qty="${qty}" data-price="${group && group.sizes.length === 1 && group.sizes[0].price !== null ? group.sizes[0].price : ''}">`;
+            }
+            updateModalQuantity(0);
+            return;
+        }
+        
+        if (sizesContainer) {
+            sizesContainer.classList.remove('hidden');
+            let sizeAlreadyChecked = false;
+            let html = '<label class="text-sm font-bold text-slate-500 dark:text-slate-400 mb-3 block">Size / Option</label><div class="flex flex-wrap gap-2">';
+            group.sizes.forEach((s, idx) => {
+                const isOutOfStock = s.qty === 0;
+                // Use a boolean flag — never scan the accumulated html string for 'checked'
+                const isChecked = (!sizeAlreadyChecked && (!isOutOfStock || idx === group.sizes.length - 1)) ? 'checked' : '';
+                if (isChecked) sizeAlreadyChecked = true;
+                const priceTag = s.price !== null ? ` <span class="text-primary font-bold ml-1">(${formatModalPrice(s.price)})</span>` : '';
+                const stockTag = (s.qty !== undefined && s.qty !== null) 
+                    ? (s.qty > 0 ? ` <span class="text-[10px] text-slate-400 font-normal">(${s.qty} in stock)</span>` : ` <span class="text-[10px] text-rose-500 font-normal">(Out of stock)</span>`) 
+                    : '';
+
+                html += `
+                    <label class="relative ${isOutOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}">
+                        <input type="radio" name="modal_size" value="${s.size}" data-qty="${s.qty !== undefined ? s.qty : ''}" data-price="${s.price !== null ? s.price : ''}" onchange="onSizeOptionChange(this)" class="peer sr-only" ${isChecked} ${isOutOfStock ? 'disabled' : ''}>
+                        <div class="px-4 py-2 rounded-xl border-2 border-slate-200 dark:border-white/10 peer-checked:border-primary peer-checked:bg-primary/10 text-slate-700 dark:text-slate-200 peer-checked:text-primary transition-all font-bold text-sm flex items-center gap-1">
+                            <span>${s.size}</span>${priceTag}${stockTag}
+                        </div>
+                    </label>
+                `;
+            });
+            html += '</div>';
+            sizesContainer.innerHTML = html;
+            // Sync price from the live DOM now that size inputs are in place
+            syncModalPriceToSelection();
+        }
+        updateModalQuantity(0);
+    }
+
+    function onSizeOptionChange(radio) {
+        if (!radio) return;
+        const priceEl = document.getElementById('modal-active-price');
+        const vPrice = radio.dataset.price;
+        const basePrice = window.pendingCartItem ? window.pendingCartItem.price : 0;
+        
+        if (vPrice !== undefined && vPrice !== null && vPrice !== '') {
+            currentModalSelectedPrice = Number(vPrice);
+        } else {
+            currentModalSelectedPrice = basePrice;
+        }
+        
+        if (priceEl) priceEl.innerText = formatModalPrice(currentModalSelectedPrice);
+        updateModalQuantity(0);
+    }
+
+    function updateModalQuantity(change) {
+        if (!window.pendingCartItem) return;
+        
+        const selectedCustom = document.querySelector('input[name="modal_custom_option"]:checked');
+        const selectedSize = document.querySelector('input[name="modal_size"]:checked') || document.querySelector('input[name="modal_size"]');
+        const targetInput = selectedCustom || selectedSize;
+
+        let itemMax = NaN;
+        if (targetInput && targetInput.dataset.qty && targetInput.dataset.qty !== 'undefined' && targetInput.dataset.qty !== '') {
+            itemMax = parseInt(targetInput.dataset.qty, 10);
+        } else {
+            itemMax = parseInt(window.pendingCartItem.stockLimit, 10);
+        }
+        
+        const hasStockLimit = !isNaN(itemMax);
+        
+        let newQty = currentModalQuantity + change;
+        if (newQty < 1) newQty = 1;
+        
+        if (hasStockLimit && newQty > itemMax) {
+            newQty = itemMax > 0 ? itemMax : 1;
+            if (change > 0) {
+                Swal.fire({
+                    title: 'Stock Limit',
+                    text: `You can't add more than ${itemMax} units of this variant.`,
+                    icon: 'warning',
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    background: '#0f0f0f',
+                    color: '#fff'
+                });
+            }
+        }
+        
+        const stockBadgeEl = document.getElementById('modal-stock-badge');
+        if (stockBadgeEl) {
+            if (!isNaN(itemMax)) {
+                if (itemMax > 0) {
+                    stockBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${itemMax} in stock</span>`;
+                } else {
+                    stockBadgeEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-rose-500"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Out of stock</span>`;
+                }
+            } else {
+                stockBadgeEl.innerHTML = '';
+            }
+        }
+        
+        currentModalQuantity = newQty;
+        document.getElementById('modal-quantity').innerText = currentModalQuantity;
+    }
+
+    function confirmVariantSelection() {
+        if (!window.pendingCartItem) return;
+        
+        const selectedColor = document.querySelector('input[name="modal_color"]:checked');
+        const selectedCustom = document.querySelector('input[name="modal_custom_option"]:checked');
+        const selectedSize = document.querySelector('input[name="modal_size"]:checked') || document.querySelector('input[name="modal_size"]');
+        
+        const { id, name, price, image, stockLimit, weight } = window.pendingCartItem;
+        const effectivePrice = currentModalSelectedPrice !== null ? currentModalSelectedPrice : price;
+
+        if (selectedCustom) {
+            // Non-color / custom variant
+            const size = selectedCustom.value;
+            let variantQty = null;
+            if (selectedCustom.dataset.qty && selectedCustom.dataset.qty !== 'undefined' && selectedCustom.dataset.qty !== '') {
+                variantQty = parseInt(selectedCustom.dataset.qty, 10);
+            }
+            const effectiveStockLimit = variantQty !== null ? variantQty : stockLimit;
+            if (effectiveStockLimit !== null && effectiveStockLimit <= 0) {
+                Swal.fire({
+                    title: 'Out of Stock',
+                    text: 'This option is currently out of stock.',
+                    icon: 'error',
+                    background: '#0f0f0f',
+                    color: '#fff'
+                });
+                return;
+            }
+            
+            executeAddToCart(id, name, effectivePrice, image, currentModalQuantity, effectiveStockLimit, weight, null, null, size);
+            closeVariantModal();
+            return;
+        }
+
+        if (selectedColor) {
+            // Color variant
+            const color = selectedColor.value;
+            const hex = selectedColor.dataset.hex;
+            const size = selectedSize ? selectedSize.value : '';
+            let variantQty = null;
+            if (selectedSize && selectedSize.dataset.qty && selectedSize.dataset.qty !== 'undefined' && selectedSize.dataset.qty !== '') {
+                variantQty = parseInt(selectedSize.dataset.qty, 10);
+            }
+            const effectiveStockLimit = variantQty !== null ? variantQty : stockLimit;
+            if (effectiveStockLimit !== null && effectiveStockLimit <= 0) {
+                Swal.fire({
+                    title: 'Out of Stock',
+                    text: 'This option is currently out of stock.',
+                    icon: 'error',
+                    background: '#0f0f0f',
+                    color: '#fff'
+                });
+                return;
+            }
+            
+            executeAddToCart(id, name, effectivePrice, image, currentModalQuantity, effectiveStockLimit, weight, color, hex, size);
+            closeVariantModal();
+        }
+    }
+</script>

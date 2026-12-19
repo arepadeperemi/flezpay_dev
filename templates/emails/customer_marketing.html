@@ -1,0 +1,33 @@
+{% extends 'emails/base_email.html' %}
+{% load static %}
+
+{% block title %}{{ subject }} - {{ business_name }}{% endblock %}
+
+{% block content %}
+<div class="h1">{{ subject }}</div>
+
+<p class="body-text">
+  Hello <strong>{{ customer_name }}</strong>,
+</p>
+
+<div class="body-text" style="white-space: pre-line;">
+  {{ message }}
+</div>
+
+
+
+<p class="body-text" style="font-size: 14px; color: #475467; margin-top: 24px;">
+  We truly appreciate your continued support and look forward to serving you again soon!
+</p>
+
+<p style="margin: 28px 0 0; font-size: 14px; color: #334155;">
+  Warm regards,<br>
+  <strong>{{ business_name }}</strong>
+</p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">
+  You are receiving this special update because you have previously purchased from <strong>{{ business_name }}</strong>.
+</p>
+{% endblock %}

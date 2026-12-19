@@ -87,7 +87,7 @@ def generate_wallet(user_id, asset: str, chain: str) -> dict:
     if circle_network:
         from api.crypto.circle_usdc import CircleUSDC
 
-        wallet = CircleUSDC().generate_wallet(
+        wallet = CircleUSDC(chain=circle_network).generate_wallet(
             user_id, asset=normalized_asset, chain=circle_network
         )
         return {

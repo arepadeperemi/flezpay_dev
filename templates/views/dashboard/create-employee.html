@@ -1,0 +1,313 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Create Employee | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body
+    class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .swup-transition-main {
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+          html.is-animating .swup-transition-main {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+          }
+          .sidebar-link.active {
+            @apply bg-primary/10 text-primary border-r-4 border-primary;
+          }
+          .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+          }
+          ::-webkit-scrollbar {
+            width: 6px;
+          }
+          ::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+          }
+        </style>
+        <!-- Top Bar -->
+        <header
+          class="h-20 border-b border-white/5 flex items-center justify-between px-8 bg-bg-dark/50 backdrop-blur-md z-50 sticky top-0 relative"
+        >
+          <div class="flex items-center gap-4 flex-1 min-w-0">
+            <button
+              id="sidebar-toggle"
+              class="p-2 hover:bg-white/5 rounded-lg lg:hidden"
+            >
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <a
+              href="/organization"
+              class="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-all"
+            >
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <h2 class="text-xl font-display font-bold text-white">
+              Add New Employee
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-6 shrink-0">
+            <button
+              id="theme-toggle"
+              class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0"
+            >
+              <i data-lucide="sun" class="w-5 h-5"></i>
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+
+            <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right hidden sm:block">
+                <p class="text-sm font-bold text-white leading-none">
+                  James Flez
+                </p>
+                <p
+                  class="text-[10px] text-slate-500 font-semibold uppercase tracking-wider truncate"
+                >
+                  Store Owner
+                </p>
+              </div>
+              <div
+                class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-emerald-400 p-0.5 shadow-lg shadow-primary/20"
+              >
+                <div
+                  class="w-full h-full bg-bg-card rounded-[10px] flex items-center justify-center font-display font-bold text-primary"
+                >
+                  JF
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <div
+          id="create-employee-page"
+          class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column: Form -->
+            <div class="lg:col-span-2 space-y-6">
+              <div class="glass-card p-8 rounded-3xl space-y-6">
+                <h3
+                  class="text-lg font-bold text-white border-b border-white/5 pb-4"
+                >
+                  Employee Information
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >First Name</label
+                    >
+                    <input
+                      type="text"
+                      id="emp-first-name"
+                      placeholder="e.g. Sarah"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Last Name</label
+                    >
+                    <input
+                      type="text"
+                      id="emp-last-name"
+                      placeholder="e.g. Doe"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Email Address</label
+                    >
+                    <input
+                      type="email"
+                      id="emp-email"
+                      placeholder="sarah@flezpay.com"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Phone Number</label
+                    >
+                    <input
+                      type="tel"
+                      id="emp-phone"
+                      placeholder="+234 XXX XXXX"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <h3
+                  class="text-lg font-bold text-white border-b border-white/5 pb-4 pt-4"
+                >
+                  Employment Details
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Role / Position</label
+                    >
+                    <input
+                      type="text"
+                      id="emp-role"
+                      placeholder="e.g. Sales Associate"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Department</label
+                    >
+                    <select
+                      id="emp-department"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all cursor-pointer"
+                    >
+                      <option value="">Loading...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                    >Start Date</label
+                  >
+                  <input
+                    type="date"
+                    id="emp-start-date"
+                    class="w-full md:w-1/2 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Summary & Actions -->
+            <div class="space-y-6">
+              <div
+                class="glass-card p-6 rounded-3xl border-white/5 sticky top-8"
+              >
+                <h3 class="text-lg font-bold text-white mb-6">
+                  Action Summary
+                </h3>
+
+                <div class="space-y-4 mb-8">
+                  <div
+                    class="flex items-center gap-3 p-4 bg-primary/5 border border-primary/10 rounded-2xl"
+                  >
+                    <i
+                      data-lucide="info"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                      Adding a new employee will grant them access to their
+                      respective dashboard once they verify their email.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  <button
+                    id="create-employee-btn"
+                    class="w-full py-4 bg-primary text-black rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all"
+                  >
+                    <span>Create Employee</span>
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                  </button>
+                  <a
+                    href="/organization"
+                    class="w-full py-4 bg-white/5 text-slate-400 rounded-2xl font-bold flex items-center justify-center hover:text-white transition-all"
+                  >
+                    Cancel
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    {% include "partials/scripts.html" %}
+  </body>
+</html>

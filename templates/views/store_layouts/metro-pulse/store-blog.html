@@ -1,0 +1,451 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<!DOCTYPE html>
+<html lang="en" class="{{ business.store_theme|default:'light' }}">
+<head>
+    <script>
+        (function() {
+            var theme = document.documentElement.className;
+            if (theme === 'system' || theme === 'visitor') {
+                var slug = '{{ business.store_slug|escapejs }}';
+                var stored = localStorage.getItem('visitor_theme_' + slug);
+                if (stored) {
+                    document.documentElement.className = stored;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.className = 'dark';
+                } else {
+                    document.documentElement.className = 'light';
+                }
+            }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Blog &amp; Stories | {{ business.store_name }}</title>
+    {% if business.business_image %}
+    <link rel="icon" type="image/x-icon" href="{{ business.business_image.url }}">
+    {% else %}
+    <link rel="icon" type="image/x-icon" href="{% static 'logo/favicon.ico' %}">
+    {% endif %}
+    <meta property="og:title" content="Blog &amp; Stories | {{ business.store_name }}">
+    <meta property="og:description" content="Discover thoughts, stories, design philosophies, and updates from {{ business.store_name }}.">
+    <meta property="og:type" content="website">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Modern Typography: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '{{ business.store_accent_color|default:"#944426" }}',
+                        terracotta: '#944426',
+                        'sand-bg': '#f4eee6',
+                        'sand-light': '#fbf8f5',
+                        'sand-pill': '#fbeee6',
+                        'card-dark': '#12141a',
+                        'bg-dark-outer': '#0a0b0e',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f4eee6;
+        }
+        html.dark body {
+            background-color: #0b0c10;
+        }
+        .editorial-shadow {
+            box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.05), 0 0 1px 1px rgba(0, 0, 0, 0.02);
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .always-white {
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body class="text-slate-900 dark:text-white min-h-screen flex flex-col antialiased">
+
+    {% include "views/partials/promo_banner.html" %}
+
+    <!-- Top Navigation Header (Consistent with Store Layout) -->
+    
+    {% include "views/store_layouts/metro-pulse/components/header.html" %}
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full max-w-[1360px] mx-auto px-3 sm:px-6 md:px-8 pt-24 sm:pt-28 md:pt-32 pb-14 flex flex-col items-center">
+
+        <!-- Main Editorial Card Container -->
+        <div class="w-full bg-white dark:bg-card-dark rounded-2xl sm:rounded-3xl lg:rounded-[40px] editorial-shadow border border-slate-200/70 dark:border-white/5 p-4 sm:p-7 md:p-10 lg:p-12 transition-colors duration-300">
+            
+            <!-- Category Pills & Search Toolbar -->
+            <div class="pb-6 sm:pb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-white/5">
+                <!-- Category Pills (Scrollable on Mobile) -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-2 -mx-1 px-1 hide-scrollbar">
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" 
+                       class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all {% if not active_category or active_category == 'all' %}bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm{% else %}bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/20 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                        All Stories
+                    </a>
+                    {% for cat in blog_categories %}
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}?category={{ cat.name|urlencode }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+                       class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 {% if active_category|lower == cat.name|lower %}bg-primary text-white shadow-sm{% else %}bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/20 hover:text-slate-900 dark:hover:text-white{% endif %}">
+                        <span>{{ cat.name }}</span>
+                        <span class="text-[10px] opacity-70">({{ cat.count }})</span>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <!-- Search Form -->
+                <div class="w-full sm:w-72 shrink-0">
+                    <form method="GET" action="{% store_url business.store_slug 'store_blog_list' %}" class="relative">
+                        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-500 dark:text-slate-400">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </div>
+                        <input
+                            type="text"
+                            name="q"
+                            value="{{ search_query }}"
+                            placeholder="Search stories..."
+                            class="w-full pl-9 pr-8 py-2 rounded-full text-xs bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                        />
+                        {% if active_category %}
+                        <input type="hidden" name="category" value="{{ active_category }}">
+                        {% endif %}
+                        {% if search_query %}
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}{% if active_category %}?category={{ active_category|urlencode }}{% endif %}" class="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+
+            <!-- Active Search Filter Pill -->
+            {% if search_query %}
+            <div class="my-4 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-between text-xs">
+                <span class="text-slate-600 dark:text-slate-300">
+                    Showing results for "<strong>{{ search_query }}</strong>" ({{ total_count }})
+                </span>
+                <a href="{% store_url business.store_slug 'store_blog_list' %}" class="text-primary font-semibold hover:underline">Clear Search</a>
+            </div>
+            {% endif %}
+
+            <!-- Section 1: Hero Featured Post & Latest Column -->
+            {% if featured_article %}
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pt-6 sm:pt-8 pb-10 sm:pb-14 border-b border-slate-100 dark:border-white/5 items-start">
+                
+                <!-- Left Column: Featured Post Hero Card -->
+                <div class="lg:col-span-7 xl:col-span-8">
+                    <article class="relative aspect-[16/10] sm:aspect-[16/9] lg:aspect-[16/10] w-full rounded-2xl sm:rounded-3xl overflow-hidden group shadow-sm bg-white dark:bg-slate-900">
+                        <!-- Background Cover Image -->
+                        <img
+                            src="{{ featured_article.get_image_url }}"
+                            alt="{{ featured_article.title }}"
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        />
+                        
+                        <!-- Gradient Overlay with Details -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-white/95 dark:from-slate-900/95 via-white/50 dark:via-slate-900/50 to-transparent flex flex-col justify-end p-5 sm:p-8 lg:p-10">
+                            <!-- Category Badge -->
+                            <div class="mb-3">
+                                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white text-xs font-semibold shadow-sm backdrop-blur-sm">
+                                    <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+                                    <span>{{ featured_article.category|default:"General" }}</span>
+                                </span>
+                            </div>
+
+                            <!-- Headline -->
+                            <a href="{% store_url business.store_slug 'store_blog_detail' featured_article.slug %}">
+                                <h2 class="text-xl sm:text-2xl lg:text-3xl xl:text-4xl font-bold font-display text-slate-900 dark:text-white leading-tight sm:leading-snug tracking-tight hover:text-primary transition-colors mb-2.5">
+                                    {{ featured_article.title }}
+                                </h2>
+                            </a>
+
+                            <!-- Summary (Hidden on tiny screens, clamp 2) -->
+                            {% if featured_article.summary %}
+                            <p class="hidden sm:block text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-light line-clamp-2 mb-3 max-w-2xl">
+                                {{ featured_article.summary }}
+                            </p>
+                            {% endif %}
+
+                            <!-- Meta Info -->
+                            <p class="text-xs text-slate-300/80 font-medium">
+                                {{ featured_article.created_at|date:"M d, Y" }} • {{ featured_article.read_time }}
+                            </p>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Right Column: Latest Posts List -->
+                <div class="lg:col-span-5 xl:col-span-4 flex flex-col justify-between">
+                    <h3 class="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white mb-4 sm:mb-6 tracking-tight">
+                        Latest Stories
+                    </h3>
+
+                    <div class="space-y-3 sm:space-y-4">
+                        {% for post in latest_articles %}
+                        <a href="{% store_url business.store_slug 'store_blog_detail' post.slug %}" class="flex items-center gap-3 sm:gap-4 p-2 sm:p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
+                            <!-- Thumbnail Image -->
+                            <div class="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-xl overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-800 shadow-sm relative">
+                                <img
+                                    src="{{ post.get_image_url }}"
+                                    alt="{{ post.title }}"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                />
+                            </div>
+                            
+                            <!-- Information -->
+                            <div class="flex-1 min-w-0">
+                                <span class="inline-block text-[10px] uppercase tracking-wider font-bold text-primary mb-1">
+                                    {{ post.category|default:"Story" }}
+                                </span>
+                                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                                    {{ post.title }}
+                                </h4>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 dark:text-slate-500 font-medium mt-1">
+                                    {{ post.created_at|date:"M d, Y" }} • {{ post.read_time }}
+                                </p>
+                            </div>
+                        </a>
+                        {% empty %}
+                        <p class="text-xs text-slate-500 dark:text-slate-400">No other stories published yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- Section 2: Founders Corner / Editorial Cards Grid -->
+            <section class="pt-8 sm:pt-10 mb-8">
+                <!-- Section Header with Arrows -->
+                <div class="flex items-center justify-between mb-6 sm:mb-8">
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white tracking-tight">
+                            Explore Stories
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Dispatches from our craft guild and founders.</p>
+                    </div>
+
+                    <!-- Navigation Arrows for Pagination -->
+                    <div class="flex items-center gap-2">
+                        {% if page_obj.has_previous %}
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}?page={{ page_obj.previous_page_number }}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+                           class="w-9 h-9 rounded-full border border-slate-300 dark:border-white/20 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-slate-800 dark:hover:border-white hover:text-slate-900 dark:hover:text-white transition-colors"
+                           title="Previous Stories">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </a>
+                        {% else %}
+                        <span class="w-9 h-9 rounded-full border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-400 dark:text-slate-600 cursor-not-allowed">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </span>
+                        {% endif %}
+
+                        {% if page_obj.has_next %}
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}?page={{ page_obj.next_page_number }}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+                           class="w-9 h-9 rounded-full border border-slate-300 dark:border-white/20 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:border-slate-800 dark:hover:border-white hover:text-slate-900 dark:hover:text-white transition-colors"
+                           title="Next Stories">
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </a>
+                        {% else %}
+                        <span class="w-9 h-9 rounded-full border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-400 dark:text-slate-600 cursor-not-allowed">
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- 3-Column Responsive Grid -->
+                {% if articles %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                    {% for article in articles %}
+                    <article class="group flex flex-col justify-between">
+                        <div>
+                            <!-- Card Image -->
+                            <div class="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-800 shadow-sm relative">
+                                <img
+                                    src="{{ article.get_image_url }}"
+                                    alt="{{ article.title }}"
+                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                            </div>
+
+                            <!-- Category Pill with Dot -->
+                            <div class="mt-4 mb-2.5">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fbeee6] dark:bg-white/10 text-slate-800 dark:text-slate-200 text-xs font-semibold">
+                                    <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+                                    <span>{{ article.category }}</span>
+                                </span>
+                            </div>
+
+                            <!-- Card Headline -->
+                            <a href="{% store_url business.store_slug 'store_blog_detail' article.slug %}">
+                                <h4 class="text-base sm:text-lg font-bold font-display text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                                    {{ article.title }}
+                                </h4>
+                            </a>
+
+                            <!-- Excerpt / Summary -->
+                            {% if article.summary %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 leading-relaxed mt-2">
+                                {{ article.summary }}
+                            </p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Card Meta Bottom -->
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 dark:text-slate-500 font-medium mt-4 pt-3 border-t border-slate-100 dark:border-white/5">
+                            {{ article.created_at|date:"M d, Y" }} • {{ article.read_time }}
+                        </p>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                {% if search_query or active_category %}
+                <!-- Empty Search/Filter State -->
+                <div class="py-16 text-center rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+                    <i data-lucide="search" class="w-10 h-10 text-slate-500 dark:text-slate-400 mx-auto mb-3"></i>
+                    <h4 class="text-base font-bold text-slate-900 dark:text-white mb-1">No matching stories</h4>
+                    <p class="text-xs text-slate-500 max-w-xs mx-auto mb-4">Try checking your search terms or view all published stories.</p>
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}" class="px-5 py-2.5 rounded-full bg-primary text-slate-900 dark:text-white text-xs font-bold uppercase tracking-wider inline-block">
+                        View All Stories
+                    </a>
+                </div>
+                {% else %}
+                <!-- Empty Initial State (Fresh Store) -->
+                <div class="py-20 text-center rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10">
+                    <div class="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="book-open" class="w-7 h-7"></i>
+                    </div>
+                    <h4 class="text-lg font-bold font-display text-slate-900 dark:text-white mb-2">Stories Coming Soon</h4>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6">
+                        {{ business.store_name }} hasn't published any stories yet. Check back soon for announcements, craft journeys, and behind-the-scenes highlights.
+                    </p>
+                    <a href="{% store_url business.store_slug 'store_page' %}" class="px-6 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-slate-900 dark:text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                        <span>Explore Store</span>
+                    </a>
+                </div>
+                {% endif %}
+                {% endif %}
+            </section>
+
+            <!-- Bottom Pagination Controls -->
+            {% if page_obj.paginator.num_pages > 1 %}
+            <div class="flex items-center justify-between pt-8 border-t border-slate-200/70 dark:border-white/10">
+                <!-- Left Arrow -->
+                <div>
+                    {% if page_obj.has_previous %}
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}?page={{ page_obj.previous_page_number }}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+                       class="w-9 h-9 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                       title="Previous Page">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </a>
+                    {% else %}
+                    <span class="w-9 h-9 flex items-center justify-center text-slate-400 dark:text-slate-600 cursor-not-allowed">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- Page Numbers -->
+                <div class="flex items-center gap-1 sm:gap-2">
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <span class="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold flex items-center justify-center text-xs shadow-sm">
+                            {{ num }}
+                        </span>
+                        {% elif num > page_obj.number|add:'-4' and num < page_obj.number|add:'4' %}
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}?page={{ num }}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+                           class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
+                            {{ num }}
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                <!-- Right Arrow -->
+                <div>
+                    {% if page_obj.has_next %}
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}?page={{ page_obj.next_page_number }}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" 
+                       class="w-9 h-9 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                       title="Next Page">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                    {% else %}
+                    <span class="w-9 h-9 flex items-center justify-center text-slate-400 dark:text-slate-600 cursor-not-allowed">
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full border-t border-slate-200/70 dark:border-white/5 py-8 text-center text-xs text-slate-500">
+        <p>&copy; {% now "Y" %} {{ business.store_name }}. All rights reserved.</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        function toggleMobileMenu() {
+            var overlay = document.getElementById('mobile-menu-overlay');
+            var drawer = document.getElementById('mobile-menu-drawer');
+            if (!overlay || !drawer) return;
+            var isHidden = overlay.classList.contains('hidden');
+            if (isHidden) {
+                overlay.classList.remove('hidden');
+                setTimeout(function() {
+                    overlay.classList.remove('opacity-0');
+                    drawer.classList.remove('-translate-x-full');
+                }, 10);
+            } else {
+                overlay.classList.add('opacity-0');
+                drawer.classList.add('-translate-x-full');
+                setTimeout(function() {
+                    overlay.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function toggleVisitorTheme() {
+            var html = document.documentElement;
+            var newTheme = html.classList.contains('dark') ? 'light' : 'dark';
+            html.classList.remove('light', 'dark');
+            html.classList.add(newTheme);
+            var slug = '{{ business.store_slug|escapejs }}';
+            localStorage.setItem('visitor_theme_' + slug, newTheme);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>

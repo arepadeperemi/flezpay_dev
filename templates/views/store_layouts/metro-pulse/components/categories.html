@@ -1,0 +1,47 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="categories" class="py-10 px-4 md:px-8 max-w-7xl mx-auto w-full border-b border-slate-200 dark:border-white/5 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="flex items-end justify-between mb-6">
+        <div>
+            <h2 data-field="title" class="text-xl sm:text-2xl font-display font-black text-slate-900 dark:text-white tracking-tight">{{ sec.settings.title|default:'Shop by Category' }}</h2>
+            <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">{{ sec.settings.subtitle|default:'Find exactly what you are looking for' }}</p>
+        </div>
+        {% if sec.settings.show_view_all %}
+        <a href="{% store_url business.store_slug %}?category=all" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+            All Categories <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4">
+        {% regroup all_items|dictsort:"item_category" by item_category as mp_cats %}
+        {% for cat in mp_cats %}
+            {% if cat.grouper %}
+            <a href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}" class="group flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl border border-slate-200 dark:border-white/8 bg-white dark:bg-[#0e0e12] hover:border-primary/30 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all cursor-pointer text-center">
+                {% if sec.settings.show_thumbnails %}
+                {% with first_item=cat.list.0 %}
+                {% if first_item.first_image and first_item.first_image.image %}
+                <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-white/5 shrink-0">
+                    <img src="{{ first_item.first_image.image.url }}" alt="{{ cat.grouper }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                </div>
+                {% else %}
+                <div class="w-14 h-14 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                    <i data-lucide="tag" class="w-6 h-6 text-primary/60"></i>
+                </div>
+                {% endif %}
+                {% endwith %}
+                {% endif %}
+                <div>
+                    <p class="text-xs font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">{{ cat.grouper|title }}</p>
+                    {% if sec.settings.show_item_count %}
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{{ cat.list|length }} items</p>
+                    {% endif %}
+                </div>
+            </a>
+            {% endif %}
+        {% empty %}
+        <div class="col-span-full py-10 text-center text-slate-400 text-sm">No categories found.</div>
+        {% endfor %}
+    </div>
+</section>

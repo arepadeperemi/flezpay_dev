@@ -1,0 +1,2837 @@
+{% load static store_url currency_tags %}
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{{ layout_name }} Builder | FlezPay Enterprise</title>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>checkAuth();</script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            DEFAULT: "#cfff45",
+                            dark: "#b8ee30",
+                        },
+                        accent: {
+                            DEFAULT: "#2563eb",
+                            dark: "#1d4ed8",
+                        },
+                    },
+                    fontFamily: {
+                        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+                        display: ["Outfit", "sans-serif"],
+                        mono: ["JetBrains Mono", "monospace"],
+                    },
+                    boxShadow: {
+                        'soft': '0 2px 10px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
+                        'float': '0 12px 30px -10px rgba(0, 0, 0, 0.35)',
+                    }
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SortableJS for smooth drag & drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+
+    <style>
+        /* Custom Modern Scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Sortable ghost and dragging states */
+        .sortable-ghost {
+            opacity: 0.35;
+            background: #f1f5f9 !important;
+            border: 1.5px dashed #94a3b8 !important;
+        }
+        .sortable-chosen {
+            background: #f8fafc !important;
+        }
+        .sortable-drag {
+            opacity: 0.95;
+            background: #ffffff !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Device Simulator Frame */
+        .viewport-desktop {
+            width: 100%;
+            max-width: 100%;
+            min-height: calc(100vh - 110px);
+        }
+        .viewport-tablet {
+            width: 768px !important;
+            max-width: 768px !important;
+            height: 1024px !important;
+            max-height: 1024px !important;
+        }
+        .viewport-mobile {
+            width: 375px !important;
+            max-width: 375px !important;
+            height: 812px !important;
+            max-height: 812px !important;
+        }
+
+        /* Modern Toggle Switch */
+        .modern-switch input:checked ~ .modern-switch-slider {
+            background-color: #cfff45;
+        }
+        .modern-switch input:checked ~ .modern-switch-slider::after {
+            transform: translateX(14px);
+        }
+
+        /* Accordion transition helper */
+        .accordion-content {
+            transition: max-height 0.25s ease-out, opacity 0.2s ease-out;
+        }
+        .accordion-content.is-collapsed {
+            display: none;
+        }
+
+        /* Floating bottom dock: keep clear of the iOS home indicator on mobile */
+        @media (max-width: 639px) {
+            #floating-bottom-dock {
+                bottom: max(0.75rem, env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-[#f4f5f7] text-gray-900 font-sans antialiased text-[13px] leading-relaxed h-screen w-screen flex flex-col overflow-hidden select-none">
+
+    <!-- ========================================================================= -->
+    <!-- TOP BAR (Matching Reference Image Header)                                 -->
+    <!-- ========================================================================= -->
+    <header class="h-14 bg-white border-b border-gray-200/90 flex items-center justify-between px-3 md:px-5 z-50 shrink-0 gap-3">
+        <!-- Left: Back chevron + Editor icon + Title/Subtitle -->
+        <div class="flex items-center gap-3 min-w-0">
+            <!-- Back chevron button -->
+            <a href="/store-layouts" class="w-9 h-9 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all shadow-sm shrink-0" title="Back to Layouts">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </a>
+
+            <!-- Document / Store icon -->
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm shrink-0">
+                <i data-lucide="file-edit" class="w-4 h-4"></i>
+            </div>
+
+            <!-- Title & Status -->
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs md:text-sm font-bold text-gray-900 truncate">Edit Online Store</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span id="save-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span id="save-status-text" class="text-[11px] text-gray-500 font-normal truncate">All changes saved</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Project / Store Breadcrumb -->
+        <div class="hidden md:flex items-center gap-2 text-xs text-gray-500 font-medium truncate max-w-md">
+            <span class="text-gray-600 font-semibold">Ecommerce Project</span>
+            <span class="text-gray-300">/</span>
+            <span class="text-gray-800 font-semibold truncate">{{ business.store_name|default:'Online Store' }} - [{{ layout_name }}]</span>
+        </div>
+
+        <!-- Right: Actions (Undo/Redo, Settings, Preview, Publish CTA) -->
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Undo & Redo Pill Group -->
+            <div class="flex items-center rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden p-0.5">
+                <button id="header-undo-btn" onclick="undoAction()" class="w-8 h-7 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors disabled:opacity-30 disabled:pointer-events-none" title="Undo (Cmd+Z)">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="w-px h-3.5 bg-gray-200"></div>
+                <button id="header-redo-btn" onclick="redoAction()" class="w-8 h-7 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded transition-colors disabled:opacity-30 disabled:pointer-events-none" title="Redo (Cmd+Shift+Z)">
+                    <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Settings icon button (Store identity tab) -->
+            <button onclick="switchSidebarTab('settings')" class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 hover:text-gray-900 shadow-sm transition-colors" title="Store Settings">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Preview toggle icon button (collapses sidebar) -->
+            <button id="preview-mode-btn" onclick="togglePreviewMode()" class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 hover:text-gray-900 shadow-sm transition-colors" title="Toggle Full Canvas Preview">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Live Storefront Link -->
+            {% if business.store_slug %}
+            <a href="{% store_url business.store_slug %}?preview_layout={{ layout_id }}" id="live-store-btn" onclick="openLiveStore(event, this.href)" target="_blank" class="hidden sm:flex w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 items-center justify-center text-gray-600 hover:text-gray-900 shadow-sm transition-colors" title="Open Live Store in New Tab">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+            </a>
+            {% endif %}
+
+            <!-- Publish / Save CTA Button in FlezPay Primary Emerald -->
+            <button id="save-builder-btn" onclick="saveBuilderLayout()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-all">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>Publish</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- MAIN WORKSPACE: SLIM DOCK + SECONDARY SIDEBAR + LIVE CANVAS               -->
+    <!-- (NO RIGHT PANEL - PER USER INSTRUCTIONS)                                  -->
+    <!-- ========================================================================= -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- ===================================================================== -->
+        <!-- FAR-LEFT SLIM VERTICAL RAIL / DOCK (56px)                             -->
+        <!-- ===================================================================== -->
+        <nav id="builder-dock" class="w-14 bg-white border-r border-gray-200 flex flex-col justify-between py-3 items-center z-40 shrink-0">
+            <!-- Top Dock Icons -->
+            <div class="flex flex-col items-center gap-2.5 w-full">
+                <!-- Structure / Pages Tree (Active by default with dark rounded container) -->
+                <button id="dock-btn-sections" onclick="switchSidebarTab('sections')" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all bg-gray-900 text-white shadow-sm" title="Pages & Tree Structure">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Add Elements / Blocks library -->
+                <button id="dock-btn-elements" onclick="switchSidebarTab('elements')" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all text-gray-500 hover:text-gray-900 hover:bg-gray-100" title="Add Blocks & Elements">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Storefront Settings & Branding -->
+                <button id="dock-btn-settings" onclick="switchSidebarTab('settings')" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all text-gray-500 hover:text-gray-900 hover:bg-gray-100" title="Store Identity & Cover">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Bottom Dock Icons -->
+            <div class="flex flex-col items-center gap-2.5 w-full">
+                <!-- Reset Layout to Defaults -->
+                <button onclick="resetLayoutDefaults()" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all text-gray-400 hover:text-red-500 hover:bg-red-50" title="Reset Layout to Defaults">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Help / Shortcuts Modal -->
+                <button onclick="toggleHelpModal()" class="w-9 h-9 rounded-xl flex items-center justify-center transition-all text-gray-400 hover:text-gray-700 hover:bg-gray-100" title="Shortcuts & Help">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- LEFT SECONDARY SIDEBAR (320px)                                        -->
+        <!-- ===================================================================== -->
+        <aside id="builder-sidebar" class="w-[320px] bg-white border-r border-gray-200 flex flex-col shrink-0 z-30 transition-all duration-200 overflow-hidden">
+
+            <!-- ================================================================= -->
+            <!-- TAB 1: SECTIONS / PAGES (STRUCTURE LIST + INSPECTOR VIEW)        -->
+            <!-- ================================================================= -->
+            <div id="tab-panel-sections" class="flex-1 flex flex-col overflow-hidden">
+
+                <!-- VIEW 1: Page Tree & Sections (Direct Structure View) -->
+                <div id="sections-list-view" class="flex-1 flex flex-col overflow-hidden">
+                    <!-- Search / Filter header -->
+                    <div class="p-3 border-b border-gray-100 shrink-0">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="sections-filter-input" oninput="filterSectionsList(this.value)" placeholder="Filter page components..." class="w-full bg-gray-50 text-xs text-gray-900 pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                    </div>
+
+                    <!-- Scrollable Area with Components Tree (No Pages accordion title, No Layouts/Basics) -->
+                    <div class="flex-1 overflow-y-auto p-3">
+                        <!-- Root Node: Home -->
+                        <div class="rounded-xl bg-gray-50/80 border border-gray-200/90 p-2.5">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <div class="flex items-center gap-1.5 text-xs font-semibold text-gray-800">
+                                    <i data-lucide="folder" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    <span>Home</span>
+                                </div>
+                                <button onclick="switchSidebarTab('elements')" class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-0.5 transition-colors">
+                                    <i data-lucide="plus" class="w-3 h-3"></i> Add Block
+                                </button>
+                            </div>
+
+                            <!-- Sortable Page Sections Tree (Injected via JS) -->
+                            <div id="sidebar-sections-sortable" class="space-y-1.5 pl-1.5 border-l-2 border-emerald-200/70 ml-1">
+                                <!-- Dynamically populated by renderSidebarSections() -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Section Summary -->
+                    <div class="p-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between text-xs text-gray-500 shrink-0">
+                        <span id="total-sections-counter">0 components</span>
+                        <span class="text-[11px] text-gray-400">Click section to configure</span>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: Section Inspector Detail View (Smoothly opens within left sidebar) -->
+                <div id="sections-detail-view" class="hidden flex-1 flex flex-col overflow-hidden bg-white">
+                    <!-- Inspector Navigation Header -->
+                    <div class="p-3 border-b border-gray-200/90 flex items-center justify-between shrink-0 bg-gray-50/80">
+                        <button type="button" onclick="showSectionsList()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 transition-colors text-xs font-semibold flex items-center gap-1.5 shadow-sm" title="Back to Structure">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Back</span>
+                        </button>
+
+                        <div class="text-right truncate max-w-[170px]">
+                            <h4 id="settings-section-title" class="text-xs font-bold text-gray-900 truncate">Settings</h4>
+                            <p id="settings-section-type" class="text-[10px] text-emerald-600 font-mono uppercase font-semibold">Config</p>
+                        </div>
+                    </div>
+
+                    <!-- Inspector Action Shortcuts (Duplicate / Move / Delete) -->
+                    <div class="px-3 py-2 border-b border-gray-100 flex items-center justify-between bg-white text-xs">
+                        <span class="text-[11px] text-gray-400 font-medium">Quick Actions</span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="duplicateSection(activeSectionId)" class="p-1 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-800" title="Duplicate Section">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="moveSection(activeSectionId, -1)" class="p-1 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-800" title="Move Up">
+                                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="moveSection(activeSectionId, 1)" class="p-1 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-800" title="Move Down">
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteActiveSection(activeSectionId)" class="p-1 rounded hover:bg-red-50 text-gray-400 hover:text-red-500" title="Delete Section">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inspector Form Controls -->
+                    <div id="settings-controls-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+                        <!-- Populated dynamically based on selected section -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- TAB 2: ADD ELEMENTS / WIDGETS LIBRARY                             -->
+            <!-- ================================================================= -->
+            <div id="tab-panel-elements" class="hidden flex-1 flex flex-col overflow-hidden bg-white">
+                <div class="p-3 border-b border-gray-200">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <h4 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Widget Library</h4>
+                        <button onclick="switchSidebarTab('sections')" class="text-xs text-gray-500 hover:text-gray-800">Done</button>
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="elements-search-input" oninput="filterElementsGrid(this.value)" placeholder="Search widgets..." class="w-full bg-gray-50 text-xs text-gray-900 pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-3 space-y-4">
+                    <!-- Commerce Group -->
+                    <div>
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 block">Commerce Blocks</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="insertCustomElement('products')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="shopping-bag" class="w-4 h-4 text-emerald-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Products Grid</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Featured collection showcase</span>
+                            </button>
+                            <button onclick="insertCustomElement('categories')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="layout-grid" class="w-4 h-4 text-amber-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Category Index</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Visual departmental cards</span>
+                            </button>
+                            <button onclick="insertCustomElement('hot_products')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="flame" class="w-4 h-4 text-amber-500 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Flash Drop</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">High-demand carousel</span>
+                            </button>
+                            <button onclick="insertCustomElement('promo_banner')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="tag" class="w-4 h-4 text-rose-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Promo Banner</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Discount callout with CTA</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Literary & Editorial -->
+                    <div>
+                        <span class="text-[10px] font-bold text-amber-700 uppercase tracking-wider mb-2 block flex items-center gap-1.5">
+                            <i data-lucide="book-marked" class="w-3.5 h-3.5"></i> E-Book & Editorial
+                        </span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="insertCustomElement('spotlight')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="bookmark" class="w-4 h-4 text-amber-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Book Spotlight</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Staff pick feature</span>
+                            </button>
+                            <button onclick="insertCustomElement('category_shelf')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="library" class="w-4 h-4 text-emerald-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Book Shelf</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Category carousel row</span>
+                            </button>
+                            <button onclick="insertCustomElement('series')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="layers" class="w-4 h-4 text-purple-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Book Series</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Fanned-out boxset stack</span>
+                            </button>
+                            <button onclick="insertCustomElement('brand_story')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="book-open" class="w-4 h-4 text-indigo-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Brand Story</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Atelier manifesto & stats</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Structure & Visuals -->
+                    <div>
+                        <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 block">Content & Visuals</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="insertCustomElement('hero')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-cyan-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Hero Showcase</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Headline & primary CTA</span>
+                            </button>
+                            <button onclick="insertCustomElement('image_gallery')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="image" class="w-4 h-4 text-violet-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Lookbook Gallery</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Photoshoot grid</span>
+                            </button>
+                            <button onclick="insertCustomElement('video')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="video" class="w-4 h-4 text-rose-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Video Showcase</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">YouTube or upload</span>
+                            </button>
+                            <button onclick="insertCustomElement('testimonials')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="star" class="w-4 h-4 text-amber-500 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Testimonials</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Verified reviews</span>
+                            </button>
+                            <button onclick="insertCustomElement('newsletter')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="mail" class="w-4 h-4 text-primary mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Newsletter</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">VIP email capture</span>
+                            </button>
+                            <button onclick="insertCustomElement('faq')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group">
+                                <i data-lucide="help-circle" class="w-4 h-4 text-blue-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">FAQ Accordion</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Q&A collapsible</span>
+                            </button>
+                            <button onclick="insertCustomElement('footer')" class="element-tile p-2.5 rounded-xl bg-gray-50 hover:bg-white hover:shadow-sm border border-gray-200 text-left flex flex-col gap-1 transition-all group col-span-2">
+                                <i data-lucide="layout-bottombar" class="w-4 h-4 text-slate-600 mb-0.5"></i>
+                                <span class="text-xs font-semibold text-gray-900 group-hover:text-emerald-600 transition-colors">Store Footer</span>
+                                <span class="text-[10px] text-gray-500 leading-tight">Colophon & bottom navigation</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- TAB 3: STOREFRONT IDENTITY & BRAND SETTINGS                       -->
+            <!-- ================================================================= -->
+            <div id="tab-panel-settings" class="hidden flex-1 flex flex-col overflow-hidden bg-white">
+                <div class="p-3 border-b border-gray-200 flex items-center justify-between shrink-0">
+                    <div>
+                        <h4 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Store Identity</h4>
+                        <p class="text-[11px] text-gray-500">Branding, name, banner & toggles</p>
+                    </div>
+                    <button onclick="switchSidebarTab('sections')" class="text-xs text-gray-500 hover:text-gray-800">Done</button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- Store Name -->
+                    <div>
+                        <label class="text-[11px] font-semibold text-gray-700 uppercase tracking-wider block mb-1">Store Name <span class="text-red-500">*</span></label>
+                        <input type="text" id="builder-store-name" value="" oninput="updateStoreSetting('store_name', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors" placeholder="Your store name">
+                    </div>
+
+                    <!-- Store Description -->
+                    <div>
+                        <label class="text-[11px] font-semibold text-gray-700 uppercase tracking-wider block mb-1">Store Description</label>
+                        <textarea id="builder-store-desc" rows="3" oninput="updateStoreSetting('store_description', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors resize-none" placeholder="Describe your store..."></textarea>
+                    </div>
+
+                    <div class="h-px bg-gray-100"></div>
+
+                    <!-- Cover Image (Store Banner) -->
+                    <div class="space-y-2">
+                        <label class="text-[11px] font-semibold text-gray-700 uppercase tracking-wider block">Cover Image (Hero Banner)</label>
+                        <div class="relative w-full h-28 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 group">
+                            <img id="builder-banner-preview" src="" alt="Banner Preview" class="w-full h-full object-cover hidden">
+                            <div id="builder-banner-empty" class="w-full h-full flex flex-col items-center justify-center text-gray-400 gap-1">
+                                <i data-lucide="image" class="w-6 h-6"></i>
+                                <span class="text-[10px]">No cover image set</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="builder-banner-input" class="flex-1 py-1.5 px-3 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-center text-xs font-semibold text-gray-700 cursor-pointer transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                                <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span>Change Cover</span>
+                            </label>
+                            <input type="file" id="builder-banner-input" class="hidden" accept="image/*" onchange="handleBannerUpload(event)">
+                            <button type="button" id="builder-banner-remove-btn" onclick="removeCoverImage()" class="py-1.5 px-3 rounded-lg bg-gray-50 hover:bg-red-50 border border-gray-200 text-gray-600 hover:text-red-600 text-xs font-semibold transition-colors flex items-center gap-1 shadow-sm">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Remove</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="h-px bg-gray-100"></div>
+
+                    <!-- Visibility Toggles -->
+                    <div class="space-y-3">
+                        <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                                    <i data-lucide="flame" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    <span>Hot Products Section</span>
+                                </p>
+                                <p class="text-[11px] text-gray-500">Enable hot products on storefront</p>
+                            </div>
+                            <label class="modern-switch relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="builder-toggle-hot-products" onchange="updateStoreSetting('hide_hot_products', !this.checked)" class="sr-only">
+                                <div class="modern-switch-slider w-9 h-5 bg-gray-300 rounded-full transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                            </label>
+                        </div>
+
+                        <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-gray-900">Hide Store Name in Hero</p>
+                                <p class="text-[11px] text-gray-500">Do not render store title over banner</p>
+                            </div>
+                            <label class="modern-switch relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="builder-toggle-hide-store-name" onchange="updateStoreSetting('hide_store_name', this.checked)" class="sr-only">
+                                <div class="modern-switch-slider w-9 h-5 bg-gray-300 rounded-full transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- ===================================================================== -->
+        <!-- CENTER LIVE CANVAS: INTERACTIVE STORE PREVIEW                         -->
+        <!-- ===================================================================== -->
+        <main class="flex-1 bg-[#f4f5f7] flex flex-col overflow-hidden relative">
+
+            <!-- Canvas Viewport Scroll Area -->
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 flex justify-center items-start" id="canvas-scroll-container">
+                <div id="canvas-viewport" class="viewport-desktop transition-all duration-300 bg-white border border-gray-200/90 rounded-2xl shadow-soft overflow-hidden flex flex-col min-h-[calc(100vh-110px)] w-full origin-top">
+
+                    <!-- Storefront Live Sections Container -->
+                    <div id="builder-canvas-sections" class="w-full flex-1 flex flex-col min-h-[calc(100vh-110px)] relative">
+                        <!-- Sections rendered here via iframe -->
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- FLOATING BOTTOM TOOLBAR DOCK (Matching Reference Image)           -->
+            <!-- ================================================================= -->
+            <div id="floating-bottom-dock" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-1.5rem)] bg-[#0f172a]/95 backdrop-blur-md text-white rounded-2xl px-1.5 py-1.5 sm:px-3 sm:py-2 shadow-float border border-white/10 flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap select-none">
+                <!-- Cursor / Select Tool Button -->
+                <button class="shrink-0 p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 text-xs font-semibold shadow-sm transition-colors" title="Select Tool">
+                    <i data-lucide="mouse-pointer" class="w-3.5 h-3.5"></i>
+                    <i data-lucide="chevron-down" class="hidden sm:block w-3 h-3 text-blue-200"></i>
+                </button>
+
+                <!-- Comments / Feedback -->
+                <button onclick="showToast('Comments mode active')" class="hidden sm:inline-flex shrink-0 p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 transition-colors" title="Comments">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <!-- History / Undo -->
+                <button onclick="undoAction()" class="shrink-0 p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 transition-colors" title="Undo Last Change (Cmd+Z)">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <!-- View Mode / Storefront link -->
+                {% if business.store_slug %}
+                <a href="{% store_url business.store_slug %}?preview_layout={{ layout_id }}" target="_blank" class="shrink-0 p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 transition-colors" title="View Storefront">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                </a>
+                {% endif %}
+
+                <!-- Code / JSON Inspect Modal -->
+                <button onclick="openCodeInspectorModal()" class="shrink-0 p-2 rounded-xl text-gray-300 hover:text-white hover:bg-white/10 transition-colors" title="Inspect Layout JSON">
+                    <i data-lucide="code" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <div class="shrink-0 h-4 w-px bg-white/20 mx-0.5"></div>
+
+                <!-- Responsive Device Switcher -->
+                <div class="shrink-0 flex items-center gap-0.5 sm:gap-1 bg-white/5 p-0.5 rounded-xl border border-white/10">
+                    <button id="dock-btn-desktop" onclick="setDeviceViewport('desktop')" class="p-1.5 rounded-lg bg-white/20 text-white transition-colors" title="Desktop View (100%)">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="dock-btn-tablet" onclick="setDeviceViewport('tablet')" class="p-1.5 rounded-lg text-gray-400 hover:text-white transition-colors" title="Tablet View (768px)">
+                        <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="dock-btn-mobile" onclick="setDeviceViewport('mobile')" class="p-1.5 rounded-lg text-gray-400 hover:text-white transition-colors" title="Mobile View (375px)">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <div class="shrink-0 h-4 w-px bg-white/20 mx-0.5"></div>
+
+                <!-- Zoom Dropdown -->
+                <div class="relative shrink-0">
+                    <button id="dock-zoom-btn" onclick="toggleZoomMenu(event)" class="px-2 sm:px-2.5 py-1.5 rounded-xl text-xs font-medium text-gray-200 hover:text-white hover:bg-white/10 flex items-center gap-1.5 transition-colors">
+                        <span id="dock-zoom-label">100%</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400"></i>
+                    </button>
+                    <div id="dock-zoom-menu" class="hidden absolute bottom-full mb-2 right-0 bg-gray-900 border border-white/10 rounded-xl shadow-2xl py-1.5 w-28 text-xs z-50">
+                        <button onclick="setCanvasZoom(1)" class="w-full text-left px-3 py-1.5 hover:bg-white/10 text-white flex items-center justify-between"><span>100%</span> <span class="text-[10px] text-gray-400">Default</span></button>
+                        <button onclick="setCanvasZoom(0.85)" class="w-full text-left px-3 py-1.5 hover:bg-white/10 text-gray-300">85%</button>
+                        <button onclick="setCanvasZoom(0.75)" class="w-full text-left px-3 py-1.5 hover:bg-white/10 text-gray-300">75%</button>
+                        <button onclick="setCanvasZoom(0.5)" class="w-full text-left px-3 py-1.5 hover:bg-white/10 text-gray-300">50%</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toast / Status Pill -->
+            <div id="builder-toast" class="absolute bottom-20 right-6 z-50 transform translate-y-12 opacity-0 transition-all duration-200 pointer-events-none px-4 py-2.5 rounded-xl bg-gray-900 text-white shadow-xl text-xs font-semibold flex items-center gap-2 border border-gray-800">
+                <i id="builder-toast-icon" data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
+                <span id="builder-toast-message">Changes applied</span>
+            </div>
+
+            <!-- Code Inspector Modal -->
+            <div id="code-inspector-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
+                <div class="w-full max-w-2xl bg-white rounded-2xl p-6 shadow-2xl transform scale-95 transition-transform duration-200 flex flex-col max-h-[85vh]">
+                    <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="code" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-gray-900">Store Layout Configuration (JSON)</h3>
+                        </div>
+                        <button onclick="closeCodeInspectorModal()" class="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto py-3">
+                        <pre id="code-inspector-content" class="bg-gray-900 text-emerald-400 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed"></pre>
+                    </div>
+                    <div class="pt-3 border-t border-gray-100 flex items-center justify-between">
+                        <span class="text-xs text-gray-400">Read-only preview of active configuration</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="copyCodeConfig()" class="px-3.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Copy JSON</span>
+                            </button>
+                            <button onclick="closeCodeInspectorModal()" class="px-4 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition-colors">Done</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help / Shortcuts Modal -->
+            <div id="help-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
+                <div class="w-full max-w-md bg-white rounded-2xl p-6 shadow-2xl transform scale-95 transition-transform duration-200">
+                    <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="keyboard" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-gray-900">Keyboard Shortcuts</h3>
+                        </div>
+                        <button onclick="toggleHelpModal()" class="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-2.5 text-xs text-gray-700">
+                        <div class="flex items-center justify-between py-1 border-b border-gray-50">
+                            <span>Publish / Save Changes</span>
+                            <kbd class="px-2 py-1 bg-gray-100 border border-gray-200 rounded font-mono text-[11px]">⌘ + S</kbd>
+                        </div>
+                        <div class="flex items-center justify-between py-1 border-b border-gray-50">
+                            <span>Undo Action</span>
+                            <kbd class="px-2 py-1 bg-gray-100 border border-gray-200 rounded font-mono text-[11px]">⌘ + Z</kbd>
+                        </div>
+                        <div class="flex items-center justify-between py-1 border-b border-gray-50">
+                            <span>Redo Action</span>
+                            <kbd class="px-2 py-1 bg-gray-100 border border-gray-200 rounded font-mono text-[11px]">⌘ + Shift + Z</kbd>
+                        </div>
+                        <div class="flex items-center justify-between py-1 border-b border-gray-50">
+                            <span>Close Modal / Return</span>
+                            <kbd class="px-2 py-1 bg-gray-100 border border-gray-200 rounded font-mono text-[11px]">Esc</kbd>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-end">
+                        <button onclick="toggleHelpModal()" class="px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition-colors">Got it</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Confirm Modal (Replaces JS confirm) -->
+            <div id="custom-confirm-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200">
+                <div class="w-full max-w-sm bg-white border border-gray-200 rounded-2xl p-6 shadow-2xl transform scale-95 transition-transform duration-200">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div id="confirm-icon-container" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-red-50 text-red-600 border border-red-100">
+                            <i id="confirm-icon" data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        </div>
+                        <h3 id="confirm-modal-title" class="text-sm font-bold text-gray-900">Confirmation</h3>
+                    </div>
+                    <p id="confirm-modal-message" class="text-xs text-gray-600 leading-relaxed mb-6"></p>
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" id="confirm-modal-cancel" class="px-3.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
+                        <button type="button" id="confirm-modal-ok" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-red-600 hover:bg-red-500 text-white shadow-sm">Confirm</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- BUILDER STATE & JAVASCRIPT CONTROLLER                                     -->
+    <!-- ========================================================================= -->
+    <script>
+        // Server Seed Data
+        const LAYOUT_ID = "{{ layout_id|escapejs }}";
+        const LAYOUT_NAME = "{{ layout_name|escapejs }}";
+        const STORE_CURRENCY = "{{ user_currency|escapejs }}";
+        const STORE_SYMBOL = "{{ currency_symbol|escapejs }}";
+        const STORE_NAME = "{{ business.store_name|default:'Atelier Store'|escapejs }}";
+        const STORE_SLUG = "{{ business.store_slug|default:''|escapejs }}";
+        const STORE_BANNER = "{{ store_banner_url|escapejs }}";
+        const STORE_LOGO = "{{ store_logo_url|escapejs }}";
+        const STORE_INSTAGRAM = "{{ business.store_social_instagram|default:''|escapejs }}";
+        const MAX_PROMO_PERCENTAGE = parseInt("{{ max_promo_percentage|default:'20'|escapejs }}", 10) || 20;
+        window.MAX_PROMO_PERCENTAGE = MAX_PROMO_PERCENTAGE;
+
+        let rawSections = [];
+        try {
+            rawSections = JSON.parse('{{ sections_config_json|escapejs }}');
+            rawSections = (rawSections || []).filter(sec => sec && sec.type !== 'authors');
+        } catch(e) {
+            console.error("Failed to parse sections_config_json", e);
+            rawSections = [];
+        }
+
+        let storeItems = [];
+        try {
+            storeItems = JSON.parse('{{ store_items_json|escapejs }}');
+        } catch(e) {
+            storeItems = [];
+        }
+
+        let storeCategories = [];
+        try {
+            storeCategories = JSON.parse('{{ store_categories_json|escapejs }}');
+        } catch(e) {
+            storeCategories = [];
+        }
+
+        let storeAuthors = [];
+        try {
+            storeAuthors = JSON.parse('{{ store_authors_json|default:"[]"|escapejs }}');
+        } catch(e) {
+            storeAuthors = [];
+        }
+        const STORE_FEATURED_AUTHOR = "{{ store_featured_author|default:''|escapejs }}";
+        const STORE_FEATURED_AUTHOR_IMAGE = "{{ store_featured_author_image|default:''|escapejs }}";
+
+        // Core Store Settings
+        let storeSettings = {
+            store_name: STORE_NAME,
+            store_description: "{{ business.store_description|default:''|escapejs }}",
+            hide_store_name: {{ business.hide_store_name|yesno:"true,false" }},
+            hide_hot_products: {{ business.hide_hot_products|yesno:"true,false" }},
+            store_banner_url: STORE_BANNER,
+            store_logo_url: STORE_LOGO,
+            store_social_instagram: STORE_INSTAGRAM,
+            store_authors: storeAuthors,
+            store_featured_author: STORE_FEATURED_AUTHOR,
+            store_featured_author_image: STORE_FEATURED_AUTHOR_IMAGE
+        };
+
+        // LocalStorage Keys for persistent draft on reload
+        const DRAFT_KEY = 'flezpay_builder_draft_' + LAYOUT_ID;
+        const SETTINGS_KEY = 'flezpay_builder_settings_' + LAYOUT_ID;
+
+        // Restore draft on reload so state is never lost
+        try {
+            const savedDraft = localStorage.getItem(DRAFT_KEY);
+            if (savedDraft) {
+                let parsedDraft = JSON.parse(savedDraft);
+                if (Array.isArray(parsedDraft) && parsedDraft.length > 0) {
+                    parsedDraft = parsedDraft.filter(sec => sec && sec.type !== 'authors');
+                    rawSections = parsedDraft;
+                }
+            }
+            const savedSettings = localStorage.getItem(SETTINGS_KEY);
+            if (savedSettings) {
+                const parsedSettings = JSON.parse(savedSettings);
+                if (parsedSettings && typeof parsedSettings === 'object') {
+                    Object.assign(storeSettings, parsedSettings);
+                }
+            }
+        } catch (err) {
+            console.warn("Could not load working draft from localStorage", err);
+        }
+
+        // Active State
+        let sections = Array.isArray(rawSections) ? rawSections : [];
+        const highestDiscount = (typeof MAX_PROMO_PERCENTAGE !== 'undefined' && MAX_PROMO_PERCENTAGE) ? MAX_PROMO_PERCENTAGE : 20;
+        const dynamicBannerHeadline = `Deal of the day up to ${highestDiscount}% off Special offer`;
+        sections.forEach(sec => {
+            if (sec && (sec.type === 'promo_banner' || sec.id === 'deal_of_day')) {
+                sec.settings = sec.settings || {};
+                const h = sec.settings.headline;
+                if (!h || h === 'Deal of the Day' || h === 'MEGA PROMO: 50% OFF TODAY!' || (typeof h === 'string' && h.startsWith('Deal of the day'))) {
+                    sec.settings.headline = dynamicBannerHeadline;
+                }
+            }
+        });
+        let activeSectionId = sections.length > 0 ? sections[0].id : null;
+        let isPreviewMode = false;
+        let currentViewport = 'desktop';
+        let currentZoom = 1;
+
+        // Undo & Redo History Stacks
+        let undoStack = [];
+        let redoStack = [];
+
+        function recordSnapshot() {
+            undoStack.push(JSON.stringify(sections));
+            if (undoStack.length > 35) undoStack.shift();
+            redoStack = [];
+            updateUndoRedoUI();
+        }
+
+        function updateUndoRedoUI() {
+            const undoBtn = document.getElementById('header-undo-btn');
+            const redoBtn = document.getElementById('header-redo-btn');
+            if (undoBtn) undoBtn.disabled = (undoStack.length === 0);
+            if (redoBtn) redoBtn.disabled = (redoStack.length === 0);
+        }
+
+        function undoAction() {
+            if (undoStack.length === 0) return;
+            redoStack.push(JSON.stringify(sections));
+            const prev = JSON.parse(undoStack.pop());
+            sections = prev;
+            persistDraft();
+            renderSidebarSections();
+            postSectionsToIframe();
+            if (activeSectionId && !sections.find(s => s.id === activeSectionId)) {
+                activeSectionId = sections.length > 0 ? sections[0].id : null;
+            }
+            if (activeSectionId) renderSectionSettings(activeSectionId);
+            updateUndoRedoUI();
+            showToast('Undo performed');
+        }
+
+        function redoAction() {
+            if (redoStack.length === 0) return;
+            undoStack.push(JSON.stringify(sections));
+            const next = JSON.parse(redoStack.pop());
+            sections = next;
+            persistDraft();
+            renderSidebarSections();
+            postSectionsToIframe();
+            if (activeSectionId && !sections.find(s => s.id === activeSectionId)) {
+                activeSectionId = sections.length > 0 ? sections[0].id : null;
+            }
+            if (activeSectionId) renderSectionSettings(activeSectionId);
+            updateUndoRedoUI();
+            showToast('Redo performed');
+        }
+
+        function persistDraft() {
+            try {
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(sections));
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(storeSettings));
+                const dataInput = document.getElementById('preview-form-data');
+                if (dataInput) {
+                    dataInput.value = JSON.stringify(sections);
+                }
+                const dot = document.getElementById('save-status-dot');
+                const text = document.getElementById('save-status-text');
+                if (dot && text) {
+                    dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse";
+                    text.innerText = "Draft unsaved to cloud";
+                }
+            } catch (e) {
+                console.warn("persistDraft error", e);
+            }
+        }
+
+        // Custom Confirm Dialog Promise (replaces window.confirm)
+        function showCustomConfirm({ title = 'Confirmation', message = 'Are you sure?', confirmText = 'Confirm', cancelText = 'Cancel', danger = true } = {}) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('custom-confirm-modal');
+                const titleEl = document.getElementById('confirm-modal-title');
+                const msgEl = document.getElementById('confirm-modal-message');
+                const okBtn = document.getElementById('confirm-modal-ok');
+                const cancelBtn = document.getElementById('confirm-modal-cancel');
+                const iconContainer = document.getElementById('confirm-icon-container');
+                const icon = document.getElementById('confirm-icon');
+
+                if (!modal) {
+                    resolve(true);
+                    return;
+                }
+
+                if (titleEl) titleEl.textContent = title;
+                if (msgEl) msgEl.textContent = message;
+                if (okBtn) okBtn.textContent = confirmText;
+                if (cancelBtn) cancelBtn.textContent = cancelText;
+
+                if (danger) {
+                    if (iconContainer) iconContainer.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-red-50 text-red-600 border border-red-100';
+                    if (okBtn) okBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white shadow-sm transition-colors';
+                    if (icon) icon.setAttribute('data-lucide', 'alert-triangle');
+                } else {
+                    if (iconContainer) iconContainer.className = 'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-600 border border-emerald-100';
+                    if (okBtn) okBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors';
+                    if (icon) icon.setAttribute('data-lucide', 'help-circle');
+                }
+                if (window.lucide) lucide.createIcons();
+
+                modal.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    modal.classList.remove('opacity-0');
+                    const box = modal.querySelector('div');
+                    if (box) {
+                        box.classList.remove('scale-95');
+                        box.classList.add('scale-100');
+                    }
+                });
+
+                const close = (result) => {
+                    modal.classList.add('opacity-0');
+                    const box = modal.querySelector('div');
+                    if (box) {
+                        box.classList.remove('scale-100');
+                        box.classList.add('scale-95');
+                    }
+                    setTimeout(() => {
+                        modal.classList.add('hidden');
+                        resolve(result);
+                    }, 150);
+                };
+
+                okBtn.onclick = () => close(true);
+                cancelBtn.onclick = () => close(false);
+            });
+        }
+
+        // Initialize Builder
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebarSections();
+            syncStoreSettingsUI();
+            renderCanvas();
+            initSortable();
+            if (activeSectionId) {
+                renderSectionSettings(activeSectionId);
+            }
+            updateUndoRedoUI();
+            lucide.createIcons();
+
+            // Keyboard shortcut listeners
+            window.addEventListener('keydown', (e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+                    e.preventDefault();
+                    saveBuilderLayout();
+                } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
+                    e.preventDefault();
+                    redoAction();
+                } else if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z')) {
+                    e.preventDefault();
+                    undoAction();
+                } else if (e.key === 'Escape') {
+                    showSectionsList();
+                    closeCodeInspectorModal();
+                    const helpModal = document.getElementById('help-modal');
+                    if (helpModal && !helpModal.classList.contains('hidden')) {
+                        toggleHelpModal();
+                    }
+                }
+            });
+        });
+
+        // -------------------------------------------------------------------------
+        // ACCORDION CONTROLLER
+        // -------------------------------------------------------------------------
+        function toggleAccordion(id) {
+            const content = document.getElementById(id);
+            const icon = document.getElementById(`icon-${id}`);
+            if (!content) return;
+            const isHidden = content.classList.contains('is-collapsed');
+            if (isHidden) {
+                content.classList.remove('is-collapsed');
+                if (icon) icon.innerText = '—';
+            } else {
+                content.classList.add('is-collapsed');
+                if (icon) icon.innerText = '+';
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // SIDEBAR TAB & DOCK SWITCHING
+        // -------------------------------------------------------------------------
+        function switchSidebarTab(tab) {
+            const tabs = ['sections', 'elements', 'settings'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`tab-panel-${t}`);
+                const dockBtn = document.getElementById(`dock-btn-${t}`);
+                if (dockBtn && panel) {
+                    if (t === tab) {
+                        dockBtn.className = "w-9 h-9 rounded-xl flex items-center justify-center transition-all bg-gray-900 text-white shadow-sm";
+                        panel.classList.remove('hidden');
+                    } else {
+                        dockBtn.className = "w-9 h-9 rounded-xl flex items-center justify-center transition-all text-gray-500 hover:text-gray-900 hover:bg-gray-100";
+                        panel.classList.add('hidden');
+                    }
+                }
+            });
+            if (tab === 'elements') {
+                const search = document.getElementById('elements-search-input');
+                if (search) search.value = '';
+                filterElementsGrid('');
+            } else if (tab === 'settings') {
+                syncStoreSettingsUI();
+            }
+            lucide.createIcons();
+        }
+
+        function showSectionsList() {
+            const listView = document.getElementById('sections-list-view');
+            const detailView = document.getElementById('sections-detail-view');
+            if (detailView) detailView.classList.add('hidden');
+            if (listView) listView.classList.remove('hidden');
+        }
+
+        function showSectionDetail(secId) {
+            switchSidebarTab('sections');
+            const listView = document.getElementById('sections-list-view');
+            const detailView = document.getElementById('sections-detail-view');
+            if (listView) listView.classList.add('hidden');
+            if (detailView) detailView.classList.remove('hidden');
+            if (secId) {
+                activeSectionId = secId;
+                renderSectionSettings(secId);
+            }
+        }
+
+        // Sync Store Settings UI Controls with storeSettings state
+        function syncStoreSettingsUI() {
+            const nameInput = document.getElementById('builder-store-name');
+            const descInput = document.getElementById('builder-store-desc');
+            const hotToggle = document.getElementById('builder-toggle-hot-products');
+            const hideNameToggle = document.getElementById('builder-toggle-hide-store-name');
+            const bannerPreview = document.getElementById('builder-banner-preview');
+            const bannerEmpty = document.getElementById('builder-banner-empty');
+            const removeBannerBtn = document.getElementById('builder-banner-remove-btn');
+
+            if (nameInput) nameInput.value = storeSettings.store_name || '';
+            if (descInput) descInput.value = storeSettings.store_description || '';
+            if (hotToggle) hotToggle.checked = !storeSettings.hide_hot_products;
+            if (hideNameToggle) hideNameToggle.checked = Boolean(storeSettings.hide_store_name);
+
+            if (bannerPreview && bannerEmpty) {
+                if (storeSettings.store_banner_url) {
+                    bannerPreview.src = storeSettings.store_banner_url;
+                    bannerPreview.classList.remove('hidden');
+                    bannerEmpty.classList.add('hidden');
+                    if (removeBannerBtn) removeBannerBtn.classList.remove('hidden');
+                } else {
+                    bannerPreview.src = '';
+                    bannerPreview.classList.add('hidden');
+                    bannerEmpty.classList.remove('hidden');
+                    if (removeBannerBtn) removeBannerBtn.classList.add('hidden');
+                }
+            }
+        }
+
+        function updateStoreSetting(key, val) {
+            storeSettings[key] = val;
+            persistDraft();
+            postSectionsToIframe();
+            showToast('Store preference updated');
+        }
+
+        async function handleBannerUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            // Immediate local preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                storeSettings.store_banner_url = e.target.result;
+                syncStoreSettingsUI();
+                persistDraft();
+                postSectionsToIframe();
+            };
+            reader.readAsDataURL(file);
+
+            // Upload in background to update server business details
+            try {
+                const formData = new FormData();
+                formData.append('store_banner', file);
+
+                let res;
+                if (window.apiFetch) {
+                    res = await window.apiFetch('/api/user/store/setup/', {
+                        method: 'POST',
+                        body: formData
+                    });
+                } else {
+                    res = await fetch('/api/user/store/setup/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: formData
+                    });
+                }
+                if (res && res.json) {
+                    const resData = await res.json();
+                    if (resData && resData.store_banner_url) {
+                        storeSettings.store_banner_url = resData.store_banner_url;
+                        const heroSec = sections.find(s => s.type === 'hero');
+                        if (heroSec) {
+                            heroSec.settings = heroSec.settings || {};
+                            heroSec.settings.cover_image = resData.store_banner_url;
+                        }
+                        syncStoreSettingsUI();
+                        if (activeSectionId && sections.find(s => s.id === activeSectionId && s.type === 'hero')) {
+                            renderSectionSettings(activeSectionId);
+                        }
+                        persistDraft();
+                        postSectionsToIframe();
+                    }
+                }
+                showToast('Cover image updated successfully');
+            } catch (err) {
+                console.error("Banner upload error", err);
+                showToast('Cover image preview updated');
+            }
+        }
+
+        async function removeCoverImage() {
+            const confirmed = await showCustomConfirm({
+                title: 'Remove Cover Image',
+                message: 'Are you sure you want to remove the cover image from your storefront?',
+                confirmText: 'Remove Cover',
+                danger: true
+            });
+            if (!confirmed) return;
+
+            storeSettings.store_banner_url = '';
+            const heroSec = sections.find(s => s.type === 'hero');
+            if (heroSec && heroSec.settings) {
+                delete heroSec.settings.cover_image;
+                delete heroSec.settings.banner_image;
+            }
+            syncStoreSettingsUI();
+            if (activeSectionId && sections.find(s => s.id === activeSectionId && s.type === 'hero')) {
+                renderSectionSettings(activeSectionId);
+            }
+            persistDraft();
+            postSectionsToIframe();
+
+            try {
+                const formData = new FormData();
+                formData.append('clear_store_banner', 'true');
+                if (window.apiFetch) {
+                    await window.apiFetch('/api/user/store/setup/', { method: 'POST', body: formData });
+                } else {
+                    await fetch('/api/user/store/setup/', {
+                        method: 'POST',
+                        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+                        body: formData
+                    });
+                }
+                showToast('Cover image removed');
+            } catch(e) {
+                console.error("Cover removal error", e);
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // VIDEO SECTION MEDIA UPLOAD HANDLERS
+        // -------------------------------------------------------------------------
+        async function handleVideoSectionUpload(event, secId) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const sec = sections.find(s => s.id === secId);
+            if (!sec) return;
+
+            const MAX_SIZE = 30 * 1024 * 1024;
+            if (file.size > MAX_SIZE) {
+                showToast('Video exceeds 30 MB size limit. Please upload a smaller video or use YouTube.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const statusEl = document.getElementById(`video-upload-status-${secId}`);
+            if (statusEl) {
+                statusEl.innerHTML = `<span class="inline-flex items-center gap-1.5 text-xs text-emerald-600"><i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Uploading video (${(file.size / (1024 * 1024)).toFixed(1)} MB)...</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('video', file);
+
+                let res;
+                if (window.apiFetch) {
+                    res = await window.apiFetch('/api/user/store-layouts/builder/upload-video/', {
+                        method: 'POST',
+                        body: formData
+                    });
+                } else {
+                    res = await fetch('/api/user/store-layouts/builder/upload-video/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: formData
+                    });
+                }
+
+                const resData = res && res.json ? await res.json() : res;
+                if (resData && (resData.status || resData.success) && resData.url) {
+                    sec.settings = sec.settings || {};
+                    sec.settings.video_url = resData.url;
+                    sec.settings.source_type = 'upload';
+                    persistDraft();
+                    renderSectionSettings(secId);
+                    postSectionsToIframe();
+                    showToast('Video uploaded successfully!');
+                } else {
+                    const msg = (resData && resData.message) || 'Upload failed. Please try again.';
+                    showToast(msg, 'error');
+                    if (statusEl) statusEl.innerHTML = `<span class="text-xs text-red-500">${escapeHtml(msg)}</span>`;
+                }
+            } catch (err) {
+                console.error("Video upload error", err);
+                showToast('Network error during video upload', 'error');
+                if (statusEl) statusEl.innerHTML = `<span class="text-xs text-red-500">Upload error</span>`;
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        async function handlePosterUpload(event, secId) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const sec = sections.find(s => s.id === secId);
+            if (!sec) return;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                let res;
+                if (window.apiFetch) {
+                    res = await window.apiFetch('/api/user/store-layouts/builder/upload-video/', {
+                        method: 'POST',
+                        body: formData
+                    });
+                } else {
+                    res = await fetch('/api/user/store-layouts/builder/upload-video/', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: formData
+                    });
+                }
+
+                const resData = res && res.json ? await res.json() : res;
+                if (resData && (resData.status || resData.success) && resData.url) {
+                    sec.settings = sec.settings || {};
+                    sec.settings.poster_image = resData.url;
+                    persistDraft();
+                    renderSectionSettings(secId);
+                    postSectionsToIframe();
+                    showToast('Poster image uploaded successfully!');
+                } else {
+                    showToast((resData && resData.message) || 'Poster upload failed', 'error');
+                }
+            } catch (err) {
+                console.error("Poster upload error", err);
+                showToast('Upload error', 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function removeVideo(secId) {
+            const sec = sections.find(s => s.id === secId);
+            if (!sec) return;
+            sec.settings.video_url = '';
+            persistDraft();
+            renderSectionSettings(secId);
+            postSectionsToIframe();
+            showToast('Uploaded video removed');
+        }
+
+        function removePoster(secId) {
+            const sec = sections.find(s => s.id === secId);
+            if (!sec) return;
+            sec.settings.poster_image = '';
+            persistDraft();
+            renderSectionSettings(secId);
+            postSectionsToIframe();
+            showToast('Poster image removed');
+        }
+
+        // -------------------------------------------------------------------------
+        // RENDER SIDEBAR SECTIONS TREE
+        // -------------------------------------------------------------------------
+        function renderSidebarSections() {
+            const container = document.getElementById('sidebar-sections-sortable');
+            const counter = document.getElementById('total-sections-counter');
+            if (!container) return;
+
+            container.innerHTML = '';
+            if (counter) counter.innerText = `${sections.length} components`;
+
+            const iconMap = {
+                'announcement': 'megaphone',
+                'hero': 'sparkles',
+                'spotlight': 'bookmark',
+                'category_shelf': 'library',
+                'authors': 'users',
+                'series': 'layers',
+                'pillars': 'shield-check',
+                'hot_products': 'flame',
+                'categories': 'layout-grid',
+                'products': 'shopping-bag',
+                'brand_story': 'book-open',
+                'blog': 'newspaper',
+                'testimonials': 'star',
+                'newsletter': 'mail',
+                'footer': 'layout-bottombar',
+                'promo_banner': 'tag',
+                'faq': 'help-circle',
+                'feature_columns': 'columns-3',
+                'rich_text': 'type',
+                'image_gallery': 'image',
+                'video': 'video',
+            };
+
+            sections.forEach((sec) => {
+                const icon = iconMap[sec.type] || 'box';
+                const isSelected = sec.id === activeSectionId;
+                const isVisible = sec.visible !== false;
+
+                const row = document.createElement('div');
+                row.className = `sidebar-section-item group p-2 rounded-xl border ${isSelected ? 'bg-emerald-50/70 border-emerald-500 text-gray-900 shadow-sm ring-1 ring-emerald-500/30' : 'bg-white border-gray-200/70 text-gray-700 hover:border-gray-300 hover:bg-gray-50/80'} flex items-center justify-between gap-1.5 transition-all cursor-pointer`;
+                row.setAttribute('data-id', sec.id);
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0 flex-1" onclick="selectSection('${sec.id}', false)" ondblclick="selectSection('${sec.id}', true)">
+                        <span class="drag-handle text-gray-400 hover:text-gray-700 cursor-grab p-0.5 shrink-0" title="Drag to reorder" onclick="event.stopPropagation();">
+                            <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'text-emerald-700 bg-emerald-100' : 'bg-gray-100 text-gray-500 group-hover:text-gray-700'}">
+                            <i data-lucide="${icon}" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <div class="truncate flex-1">
+                            <p class="text-xs truncate ${isSelected ? 'text-gray-900 font-bold' : 'text-gray-800 font-semibold'}">${escapeHtml(sec.name || sec.id)}</p>
+                            <span class="text-[10px] text-gray-400 uppercase tracking-wider font-mono">${escapeHtml(sec.type)}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <button onclick="toggleSectionVisibility('${sec.id}', event)" class="p-1 rounded-lg hover:bg-gray-200/50 ${isVisible ? 'text-gray-400 hover:text-gray-700' : 'text-gray-300'}" title="${isVisible ? 'Hide from storefront' : 'Show on storefront'}">
+                            <i data-lucide="${isVisible ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="selectSection('${sec.id}', true)" class="p-1 rounded-lg hover:bg-gray-200/50 ${isSelected ? 'text-emerald-600 font-bold' : 'text-gray-400 hover:text-gray-700'}" title="Edit Component Settings">
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(row);
+            });
+
+            lucide.createIcons();
+        }
+
+        // -------------------------------------------------------------------------
+        // SORTABLE DRAG & DROP
+        // -------------------------------------------------------------------------
+        let sidebarSortable = null;
+
+        function initSortable() {
+            const sidebarEl = document.getElementById('sidebar-sections-sortable');
+            if (sidebarEl) {
+                if (sidebarSortable) sidebarSortable.destroy();
+                sidebarSortable = new Sortable(sidebarEl, {
+                    handle: '.drag-handle',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    chosenClass: 'sortable-chosen',
+                    dragClass: 'sortable-drag',
+                    onEnd: (evt) => {
+                        recordSnapshot();
+                        const movedItem = sections.splice(evt.oldIndex, 1)[0];
+                        sections.splice(evt.newIndex, 0, movedItem);
+                        persistDraft();
+                        postSectionsToIframe();
+                        showToast('Component order updated');
+                    }
+                });
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // SELECT ACTIVE SECTION
+        // -------------------------------------------------------------------------
+        function selectSection(secId, openDetail = false) {
+            activeSectionId = secId;
+            if (isPreviewMode) {
+                togglePreviewMode();
+            }
+            switchSidebarTab('sections');
+            if (openDetail) {
+                showSectionDetail(secId);
+            } else {
+                showSectionsList();
+            }
+            renderSidebarSections();
+
+            // Smooth scroll active element into view and pulse highlight in left sidebar
+            setTimeout(() => {
+                const item = document.querySelector(`.sidebar-section-item[data-id="${secId}"]`);
+                if (item) {
+                    item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    item.classList.add('ring-2', 'ring-emerald-500', 'ring-offset-1');
+                    setTimeout(() => {
+                        item.classList.remove('ring-2', 'ring-emerald-500', 'ring-offset-1');
+                    }, 1200);
+                }
+            }, 60);
+
+            const iframe = document.querySelector('#builder-canvas-sections iframe');
+            if (iframe && iframe.contentWindow) {
+                try {
+                    iframe.contentWindow.postMessage({
+                        type: 'flezpay_scroll_to_section',
+                        sectionId: secId
+                    }, '*');
+                } catch(e) {}
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // TOGGLE SECTION VISIBILITY
+        // -------------------------------------------------------------------------
+        function toggleSectionVisibility(secId, evt) {
+            if (evt) evt.stopPropagation();
+            const sec = sections.find(s => s.id === secId);
+            if (!sec) return;
+            recordSnapshot();
+            sec.visible = (sec.visible === false) ? true : false;
+            persistDraft();
+            renderSidebarSections();
+            postSectionsToIframe();
+            if (activeSectionId === secId) {
+                renderSectionSettings(secId);
+            }
+            showToast(`${sec.name || 'Component'} is now ${sec.visible ? 'visible' : 'hidden'}`);
+        }
+
+        // -------------------------------------------------------------------------
+        // RENDER SECTION SETTINGS (INSPECTOR INSIDE LEFT SIDEBAR)
+        // -------------------------------------------------------------------------
+        function renderSectionSettings(secId) {
+            const sec = sections.find(s => s.id === secId);
+            const container = document.getElementById('settings-controls-container');
+            const titleEl = document.getElementById('settings-section-title');
+            const typeEl = document.getElementById('settings-section-type');
+
+            if (!container || !sec) return;
+
+            if (titleEl) titleEl.innerText = sec.name || sec.id;
+            if (typeEl) typeEl.innerText = `${sec.type} settings`;
+
+            const s = sec.settings || {};
+            let html = '';
+
+            // Master Visibility Toggle
+            html += `
+                <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-gray-900">Visibility</p>
+                        <p class="text-[11px] text-gray-500">Render on live storefront</p>
+                    </div>
+                    <label class="modern-switch relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" onchange="updateSetting('${sec.id}', '__visible', this.checked)" ${sec.visible !== false ? 'checked' : ''} class="sr-only">
+                        <div class="modern-switch-slider w-9 h-5 bg-gray-300 rounded-full transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                    </label>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-semibold text-gray-700 uppercase tracking-wider block mb-1">Display Label</label>
+                        <input type="text" value="${escapeHtml(sec.name || '')}" oninput="updateSetting('${sec.id}', '__name', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-gray-700 uppercase tracking-wider block mb-1">Background Color</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" value="${escapeHtml(s.bg_color || '#ffffff')}" oninput="updateSetting('${sec.id}', 'bg_color', this.value)" class="w-8 h-8 rounded-lg cursor-pointer border border-gray-200 bg-white p-0.5">
+                            <input type="text" value="${escapeHtml(s.bg_color || '')}" placeholder="e.g. #f8fafc or transparent" oninput="updateSetting('${sec.id}', 'bg_color', this.value)" class="flex-1 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white font-mono transition-colors">
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-1">Leave empty to use default layout styling.</p>
+                    </div>
+                </div>
+                <div class="h-px bg-gray-100 my-2"></div>
+            `;
+
+            // Type-specific field controls
+            if (sec.type === 'hero') {
+                const currentHeadline = (s.headline && s.headline !== 'ATELIER VANGUARD SPATIAL LAB' && s.headline !== 'HAUTE HORIZONS & TIMELESS PRESTIGE') ? s.headline : (storeSettings.store_name || '');
+                const currentTagline = (s.tagline && !s.tagline.includes('Form follows future') && !s.tagline.includes('Bespoke fine objects')) ? s.tagline : (storeSettings.store_description || '');
+
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Hero Configuration</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Headline Text</label>
+                            <input type="text" value="${escapeHtml(currentHeadline)}" placeholder="${escapeHtml(storeSettings.store_name || 'Store Name')}" oninput="updateSetting('${sec.id}', 'headline', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Tagline / Subtitle</label>
+                            <textarea rows="2" placeholder="${escapeHtml(storeSettings.store_description || 'Store Description')}" oninput="updateSetting('${sec.id}', 'tagline', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">${escapeHtml(currentTagline)}</textarea>
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1.5">Cover Image (Hero Banner)</label>
+                            <div class="flex items-center gap-2">
+                                <label for="builder-banner-input" class="flex-1 py-1.5 px-3 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-center text-xs font-semibold text-gray-700 cursor-pointer transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    <span>${storeSettings.store_banner_url ? 'Change Cover' : 'Upload Cover'}</span>
+                                </label>
+                                ${storeSettings.store_banner_url ? `
+                                    <button type="button" onclick="removeCoverImage()" class="py-1.5 px-3 rounded-lg bg-gray-50 hover:bg-red-50 border border-gray-200 text-gray-600 hover:text-red-600 text-xs font-semibold transition-colors flex items-center gap-1 shadow-sm">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        <span>Remove</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_product_carousel', 'Enable Product Slider in Hero', s.show_product_carousel === true)}
+                        ${renderToggleControl(sec.id, 'show_cta', 'Show Call to Action Button', s.show_cta !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Primary Button Text</label>
+                            <input type="text" value="${escapeHtml(s.primary_button_text || 'Shop Now')}" oninput="updateSetting('${sec.id}', 'primary_button_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_secondary_btn', 'Show Secondary Button', s.show_secondary_btn !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Secondary Button Text</label>
+                            <input type="text" value="${escapeHtml(s.secondary_button_text || 'Discover More')}" oninput="updateSetting('${sec.id}', 'secondary_button_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_floating_badge', 'Show Floating Badge', s.show_floating_badge !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Badge Text</label>
+                            <input type="text" value="${escapeHtml(s.floating_badge_text || 'Curated Edition')}" oninput="updateSetting('${sec.id}', 'floating_badge_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Content Alignment</label>
+                            <select onchange="updateSetting('${sec.id}', 'alignment', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                <option value="left" ${s.alignment === 'left' ? 'selected' : ''}>Left Aligned</option>
+                                <option value="center" ${s.alignment === 'center' ? 'selected' : ''}>Centered</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else if (sec.type === 'products' || sec.type === 'hot_products') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Product Matrix Configuration</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Section Title</label>
+                            <input type="text" value="${escapeHtml(s.title || '')}" oninput="updateSetting('${sec.id}', 'title', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Section Subtitle</label>
+                            <input type="text" value="${escapeHtml(s.subtitle || '')}" oninput="updateSetting('${sec.id}', 'subtitle', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_prices', 'Show Product Prices', s.show_prices !== false)}
+                        ${renderToggleControl(sec.id, 'show_add_to_cart', 'Show Add to Cart Button', s.show_add_to_cart !== false)}
+                        ${renderToggleControl(sec.id, 'show_filter_tabs', 'Show Category Filter Tabs', s.show_filter_tabs !== false)}
+                        ${renderToggleControl(sec.id, 'show_ratings', 'Show Star Ratings', s.show_ratings !== false)}
+                        ${renderToggleControl(sec.id, 'show_stock_badge', 'Show Stock / Status Badge', s.show_stock_badge !== false)}
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[11px] font-medium text-gray-700 block mb-1">Grid Columns</label>
+                                <select onchange="updateSetting('${sec.id}', 'columns', parseInt(this.value))" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                    <option value="2" ${s.columns == 2 ? 'selected' : ''}>2 Columns</option>
+                                    <option value="3" ${s.columns == 3 || !s.columns ? 'selected' : ''}>3 Columns</option>
+                                    <option value="4" ${s.columns == 4 ? 'selected' : ''}>4 Columns</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-medium text-gray-700 block mb-1">Items Limit</label>
+                                <select onchange="updateSetting('${sec.id}', 'items_per_page', parseInt(this.value))" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                    <option value="4" ${s.items_per_page == 4 ? 'selected' : ''}>4 Items</option>
+                                    <option value="6" ${s.items_per_page == 6 ? 'selected' : ''}>6 Items</option>
+                                    <option value="8" ${s.items_per_page == 8 || !s.items_per_page ? 'selected' : ''}>8 Items</option>
+                                    <option value="12" ${s.items_per_page == 12 ? 'selected' : ''}>12 Items</option>
+                                </select>
+                            </div>
+                        </div>
+                        ${sec.type === 'hot_products' && Array.isArray(storeAuthors) && storeAuthors.length > 0 ? `
+                        <div class="pt-2 border-t border-gray-200">
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Spotlight Author (Commerce Editorial)</label>
+                            <select onchange="updateSetting('${sec.id}', 'author_name', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                <option value="" ${!s.author_name ? 'selected' : ''}>Store Spotlight (${escapeHtml(STORE_FEATURED_AUTHOR || (storeAuthors[0] ? storeAuthors[0].name : 'Default'))})</option>
+                                ${storeAuthors.map(a => `<option value="${escapeHtml(a.name)}" ${s.author_name === a.name ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}
+                            </select>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            } else if (sec.type === 'categories') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Category Showcase</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Title</label>
+                            <input type="text" value="${escapeHtml(s.title || '')}" oninput="updateSetting('${sec.id}', 'title', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Subtitle</label>
+                            <input type="text" value="${escapeHtml(s.subtitle || '')}" oninput="updateSetting('${sec.id}', 'subtitle', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_item_count', 'Show Item Count Badges', s.show_item_count !== false)}
+                        ${renderToggleControl(sec.id, 'show_thumbnails', 'Show Category Images', s.show_thumbnails !== false)}
+                        ${renderToggleControl(sec.id, 'show_view_all', 'Show View All Button', s.show_view_all !== false)}
+                    </div>
+                `;
+            } else if (sec.type === 'brand_story') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Story Content</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Eyebrow Heading</label>
+                            <input type="text" value="${escapeHtml(s.eyebrow || '')}" oninput="updateSetting('${sec.id}', 'eyebrow', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Main Headline</label>
+                            <input type="text" value="${escapeHtml(s.headline || '')}" oninput="updateSetting('${sec.id}', 'headline', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Story Narrative</label>
+                            <textarea rows="3" oninput="updateSetting('${sec.id}', 'story_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">${escapeHtml(s.story_text || '')}</textarea>
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_stats', 'Show Statistics Counters', s.show_stats !== false)}
+                        ${renderToggleControl(sec.id, 'show_quote', 'Show Director Quote', s.show_quote !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Quote Author</label>
+                            <input type="text" value="${escapeHtml(s.quote_author || '')}" oninput="updateSetting('${sec.id}', 'quote_author', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                    </div>
+                `;
+            } else if (sec.type === 'testimonials') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Reviews Setup</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Section Title</label>
+                            <input type="text" value="${escapeHtml(s.title || '')}" oninput="updateSetting('${sec.id}', 'title', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_stars', 'Show Star Ratings', s.show_stars !== false)}
+                        ${renderToggleControl(sec.id, 'show_verified_badge', 'Show Verified Buyer Badge', s.show_verified_badge !== false)}
+                        ${renderToggleControl(sec.id, 'show_avatars', 'Show Customer Avatars', s.show_avatars !== false)}
+                    </div>
+                `;
+            } else if (sec.type === 'newsletter') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Newsletter Box</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Headline</label>
+                            <input type="text" value="${escapeHtml(s.headline || '')}" oninput="updateSetting('${sec.id}', 'headline', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Subtitle</label>
+                            <textarea rows="2" oninput="updateSetting('${sec.id}', 'subtext', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">${escapeHtml(s.subtext || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Button Text</label>
+                            <input type="text" value="${escapeHtml(s.button_text || 'Subscribe')}" oninput="updateSetting('${sec.id}', 'button_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                    </div>
+                `;
+            } else if (sec.type === 'announcement') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Notice Bar</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Announcement Text</label>
+                            <textarea rows="2" oninput="updateSetting('${sec.id}', 'text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">${escapeHtml(s.text || '')}</textarea>
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_badge', 'Show Notice Badge', s.show_badge !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Badge Text</label>
+                            <input type="text" value="${escapeHtml(s.badge_text || 'VIP')}" oninput="updateSetting('${sec.id}', 'badge_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_link', 'Show Action Link', s.show_link !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Link Label</label>
+                            <input type="text" value="${escapeHtml(s.link_text || 'Learn More')}" oninput="updateSetting('${sec.id}', 'link_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Link URL</label>
+                            <input type="text" placeholder="#product-grid or https://..." value="${escapeHtml(s.link_url || '')}" oninput="updateSetting('${sec.id}', 'link_url', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                    </div>
+                `;
+            } else if (sec.type === 'promo_banner') {
+                const defaultHeadline = (typeof LAYOUT_ID !== 'undefined' && LAYOUT_ID === 'premium-commerce-editorial')
+                    ? `Deal of the day up to ${(window.MAX_PROMO_PERCENTAGE || 20)}% off Special offer`
+                    : 'Exclusive Atelier Sale';
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Promo Banner</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Banner Headline</label>
+                            <input type="text" value="${escapeHtml(s.headline || defaultHeadline)}" oninput="updateSetting('${sec.id}', 'headline', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Subtext</label>
+                            <input type="text" value="${escapeHtml(s.subtext || 'Limited acquisition window ending soon')}" oninput="updateSetting('${sec.id}', 'subtext', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Discount Tag</label>
+                            <input type="text" value="${escapeHtml(s.discount_tag || `${(window.MAX_PROMO_PERCENTAGE || 20)}% OFF`)}" oninput="updateSetting('${sec.id}', 'discount_tag', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        ${renderToggleControl(sec.id, 'show_countdown', 'Show Urgency Countdown', s.show_countdown !== false)}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">CTA Button Text</label>
+                            <input type="text" value="${escapeHtml(s.button_text || 'Claim Offer')}" oninput="updateSetting('${sec.id}', 'button_text', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                    </div>
+                `;
+            } else if (sec.type === 'video') {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">Video Showcase Settings</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Title</label>
+                            <input type="text" value="${escapeHtml(s.title || '')}" oninput="updateSetting('${sec.id}', 'title', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Subtitle</label>
+                            <input type="text" value="${escapeHtml(s.subtitle || '')}" oninput="updateSetting('${sec.id}', 'subtitle', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Source Type</label>
+                            <select onchange="updateSetting('${sec.id}', 'source_type', this.value); renderSectionSettings('${sec.id}');" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                <option value="youtube" ${s.source_type !== 'upload' ? 'selected' : ''}>YouTube URL</option>
+                                <option value="upload" ${s.source_type === 'upload' ? 'selected' : ''}>Direct File Upload (MP4/WebM)</option>
+                            </select>
+                        </div>
+                        ${s.source_type !== 'upload' ? `
+                            <div>
+                                <label class="text-[11px] font-medium text-gray-700 block mb-1">YouTube Video URL</label>
+                                <input type="text" placeholder="https://www.youtube.com/watch?v=..." value="${escapeHtml(s.youtube_url || '')}" oninput="updateSetting('${sec.id}', 'youtube_url', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                            </div>
+                        ` : `
+                            <div class="space-y-2">
+                                <label class="text-[11px] font-medium text-gray-700 block">Uploaded Video File</label>
+                                <div id="video-upload-status-${sec.id}"></div>
+                                ${s.video_url ? `
+                                    <div class="p-2.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                                        <div class="truncate flex items-center gap-2">
+                                            <i data-lucide="video" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                                            <span class="text-xs text-gray-800 truncate">${escapeHtml(s.video_url.split('/').pop())}</span>
+                                        </div>
+                                        <button type="button" onclick="removeVideo('${sec.id}')" class="text-red-500 hover:text-red-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                    </div>
+                                ` : ''}
+                                <label class="block py-2 px-3 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-center text-xs font-semibold text-gray-700 cursor-pointer shadow-sm">
+                                    <span>${s.video_url ? 'Replace Video File (Max 30MB)' : 'Upload Video File (Max 30MB)'}</span>
+                                    <input type="file" accept="video/mp4,video/webm" class="hidden" onchange="handleVideoSectionUpload(event, '${sec.id}')">
+                                </label>
+                                
+                                <div class="pt-1">
+                                    <label class="text-[11px] font-medium text-gray-700 block mb-1">Poster / Thumbnail Image</label>
+                                    ${s.poster_image ? `
+                                        <div class="p-2 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between mb-1.5">
+                                            <div class="truncate flex items-center gap-2">
+                                                <img src="${escapeHtml(s.poster_image)}" class="w-8 h-8 rounded object-cover border border-gray-200 shrink-0">
+                                                <span class="text-xs text-gray-800 truncate">${escapeHtml(s.poster_image.split('/').pop())}</span>
+                                            </div>
+                                            <button type="button" onclick="removePoster('${sec.id}')" class="text-red-500 hover:text-red-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                        </div>
+                                    ` : ''}
+                                    <label class="block py-1.5 px-3 rounded-lg bg-gray-50 hover:bg-gray-100 border border-gray-200 text-center text-xs font-medium text-gray-700 cursor-pointer shadow-sm">
+                                        <span>${s.poster_image ? 'Replace Poster Image' : 'Upload Poster Image'}</span>
+                                        <input type="file" accept="image/*" class="hidden" onchange="handlePosterUpload(event, '${sec.id}')">
+                                    </label>
+                                </div>
+                            </div>
+                        `}
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Aspect Ratio</label>
+                            <select onchange="updateSetting('${sec.id}', 'aspect_ratio', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                <option value="16/9" ${(s.aspect_ratio || '16/9') === '16/9' ? 'selected' : ''}>Wide (16:9 - Landscape)</option>
+                                <option value="21/9" ${s.aspect_ratio === '21/9' ? 'selected' : ''}>Cinematic (21:9 - Ultra-wide)</option>
+                                <option value="9/16" ${s.aspect_ratio === '9/16' ? 'selected' : ''}>Portrait (9:16 - Reels / Stories)</option>
+                                <option value="4/5" ${s.aspect_ratio === '4/5' ? 'selected' : ''}>Vertical Social (4:5)</option>
+                                <option value="1/1" ${s.aspect_ratio === '1/1' ? 'selected' : ''}>Square (1:1)</option>
+                                <option value="4/3" ${s.aspect_ratio === '4/3' ? 'selected' : ''}>Classic (4:3)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Section Layout Width</label>
+                            <select onchange="updateSetting('${sec.id}', 'width_mode', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                                <option value="contained" ${(s.width_mode || 'contained') === 'contained' ? 'selected' : ''}>Contained (Standard Page Width)</option>
+                                <option value="full" ${s.width_mode === 'full' ? 'selected' : ''}>Full Width (Edge-to-Edge)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Caption / Production Credit</label>
+                            <input type="text" placeholder="e.g. Official Trailer & Monograph" value="${escapeHtml(s.caption || '')}" oninput="updateSetting('${sec.id}', 'caption', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                        <div class="pt-2 border-t border-gray-100 space-y-1">
+                            <span class="text-[11px] font-semibold text-gray-600 block mb-1">Playback Controls</span>
+                            ${renderToggleControl(sec.id, 'controls', 'Show Player Controls', s.controls !== false)}
+                            ${renderToggleControl(sec.id, 'autoplay', 'Autoplay Video', !!s.autoplay)}
+                            ${renderToggleControl(sec.id, 'loop', 'Loop Playback', !!s.loop)}
+                            ${renderToggleControl(sec.id, 'muted', 'Mute Sound by Default', !!s.muted)}
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="space-y-3.5">
+                        <h5 class="text-xs font-bold text-gray-900 uppercase tracking-wider">${escapeHtml(sec.name || 'Component Settings')}</h5>
+                        <div>
+                            <label class="text-[11px] font-medium text-gray-700 block mb-1">Title</label>
+                            <input type="text" value="${escapeHtml(s.title || '')}" oninput="updateSetting('${sec.id}', 'title', this.value)" class="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-emerald-500 focus:bg-white transition-colors">
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderToggleControl(secId, key, label, isChecked) {
+            return `
+                <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                    <span class="text-xs text-gray-800 font-medium">${escapeHtml(label)}</span>
+                    <label class="modern-switch relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" onchange="updateSetting('${secId}', '${key}', this.checked)" ${isChecked ? 'checked' : ''} class="sr-only">
+                        <div class="modern-switch-slider w-9 h-5 bg-gray-300 rounded-full transition-colors relative after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                    </label>
+                </div>
+            `;
+        }
+
+        // -------------------------------------------------------------------------
+        // LIVE SETTING UPDATE CONTROLLER
+        // -------------------------------------------------------------------------
+        function updateSetting(secId, key, value) {
+            const sec = sections.find(s => s.id === secId);
+            if (!sec) return;
+
+            recordSnapshot();
+
+            if (key === '__name') {
+                sec.name = value;
+                renderSidebarSections();
+            } else if (key === '__visible') {
+                sec.visible = value;
+                renderSidebarSections();
+            } else {
+                if (!sec.settings) sec.settings = {};
+                sec.settings[key] = value;
+            }
+
+            persistDraft();
+            postSectionsToIframe();
+
+            const dataInput = document.getElementById('preview-form-data');
+            if (dataInput) {
+                dataInput.value = JSON.stringify(sections);
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // ADD NEW CUSTOM ELEMENT
+        // -------------------------------------------------------------------------
+        function insertCustomElement(type, targetIdx = -1) {
+            if (type === 'footer') {
+                const existingFooter = sections.find(s => s.type === 'footer');
+                if (existingFooter) {
+                    showToast('Footer is already present on this storefront');
+                    selectSection(existingFooter.id);
+                    return;
+                }
+            }
+
+            recordSnapshot();
+
+            const id = `custom_${type}_${Date.now()}`;
+            let newSec = {
+                id: id,
+                type: type,
+                visible: true,
+                settings: {}
+            };
+
+            const templates = {
+                'hero': {
+                    name: 'Custom Hero Showcase',
+                    settings: {
+                        headline: 'SEASONAL ARCHIVE 2026',
+                        tagline: 'Refined acquisitions crafted to architectural standards.',
+                        primary_button_text: 'Explore Now',
+                        secondary_button_text: 'Read More',
+                        show_cta: true,
+                        show_secondary_btn: true,
+                        show_floating_badge: true,
+                        floating_badge_text: 'LIMITED RELEASE',
+                        alignment: 'left'
+                    }
+                },
+                'products': {
+                    name: 'Custom Product Matrix',
+                    settings: {
+                        title: 'Curated Selections',
+                        subtitle: 'Direct from our design studio to your collection',
+                        show_prices: true,
+                        show_add_to_cart: true,
+                        show_filter_tabs: true,
+                        show_ratings: true,
+                        show_stock_badge: true,
+                        columns: 3,
+                        items_per_page: 6
+                    }
+                },
+                'categories': {
+                    name: 'Custom Category Matrix',
+                    settings: {
+                        title: 'Studio Disciplines',
+                        subtitle: 'Explore distinct product domains',
+                        show_item_count: true,
+                        show_thumbnails: true,
+                        show_view_all: true
+                    }
+                },
+                'hot_products': {
+                    name: 'Custom Flash Drop',
+                    settings: {
+                        title: 'Limited Series Drops',
+                        subtitle: 'Rapid velocity pieces moving through active cycles',
+                        show_flame_badge: true,
+                        show_prices: true,
+                        show_add_to_cart: true,
+                        max_items: 4
+                    }
+                },
+                'promo_banner': {
+                    name: 'Promotional Callout',
+                    settings: {
+                        headline: 'VIP PRIVILEGE ACCESS',
+                        subtext: 'Receive 15% complimentary courtesy with private code HORIZON15',
+                        discount_tag: '15% COMPLIMENTARY',
+                        show_countdown: true,
+                        button_text: 'Redeem Privilege'
+                    }
+                },
+                'spotlight': {
+                    name: 'Book of the Month Spotlight',
+                    settings: {
+                        badge_text: 'BOOK OF THE MONTH',
+                        title: 'The Great Literary Selection',
+                        author: 'Laura Dave',
+                        rating: '4.9',
+                        reviews_count: '2,410',
+                        excerpt: 'A gripping masterpiece exploring identity, love, and what we leave behind.',
+                        price: '₦9,500.00',
+                        primary_btn_text: 'Buy Now',
+                        secondary_btn_text: 'Read Free Sample',
+                        show_rating: true,
+                        show_excerpt: true
+                    }
+                },
+                'category_shelf': {
+                    name: 'Curated Book Shelf',
+                    settings: {
+                        title: 'Romance & Fiction',
+                        category: 'Romance',
+                        view_all_text: 'View All',
+                        show_author: true,
+                        show_rating: true,
+                        show_price: true,
+                        limit: 6
+                    }
+                },
+                'series': {
+                    name: 'Popular Series Boxsets',
+                    settings: {
+                        title: 'Popular Series',
+                        view_all_text: 'View All Series',
+                        show_badge: true,
+                        limit: 4
+                    }
+                },
+                'brand_story': {
+                    name: 'Editorial Narrative',
+                    settings: {
+                        eyebrow: 'DESIGN DIALOGUE',
+                        headline: 'Permanence Over Novelty',
+                        story_text: 'We believe each object carries cultural weight. Handcrafted with reverence for purity and precision.',
+                        stat_1_value: '0.01mm',
+                        stat_1_label: 'Tolerance',
+                        stat_2_value: '100%',
+                        stat_2_label: 'Integrity',
+                        stat_3_value: 'Lifetime',
+                        stat_3_label: 'Guarantee',
+                        show_stats: true,
+                        show_quote: true,
+                        quote_author: 'Senior Architect'
+                    }
+                },
+                'testimonials': {
+                    name: 'Client Testimonials',
+                    settings: {
+                        title: 'Collector Reviews',
+                        show_stars: true,
+                        show_verified_badge: true,
+                        show_avatars: true
+                    }
+                },
+                'newsletter': {
+                    name: 'VIP Newsletter',
+                    settings: {
+                        headline: 'Join the Master Dispatch',
+                        subtext: 'Private invitations to salon drops and exclusive archive editions.',
+                        button_text: 'Authenticate Access',
+                        show_incentive_note: true,
+                        incentive_note: 'Complimentary delivery on debut acquisition'
+                    }
+                },
+                'faq': {
+                    name: 'FAQ Accordion',
+                    settings: {
+                        title: 'Frequently Asked Questions',
+                        subtitle: 'Instant answers to logistics, fulfillment, and escrow security'
+                    }
+                },
+                'pillars': {
+                    name: 'Trust Pillars',
+                    settings: {
+                        pillar_1_title: 'Uncompromised Craft',
+                        pillar_1_desc: 'Finest materials calibrated to perfection',
+                        pillar_2_title: 'Secure Settlement',
+                        pillar_2_desc: 'Institutional 256-bit encrypted checkout',
+                        pillar_3_title: 'Direct Dispatch',
+                        pillar_3_desc: 'Insured express logistics worldwide',
+                        pillar_4_title: 'Private Advisory',
+                        pillar_4_desc: 'Dedicated concierge team'
+                    }
+                },
+                'feature_columns': {
+                    name: '3-Column Features',
+                    settings: {
+                        title: 'Architectural Philosophy',
+                        col_1_title: 'Brutalist Purity',
+                        col_1_desc: 'Stripped of excess ornamentation for eternal relevance',
+                        col_2_title: 'Tactile Materials',
+                        col_2_desc: 'Selected for touch, patina, and sensory resonance',
+                        col_3_title: 'Precision Fit',
+                        col_3_desc: 'Laser-measured tolerances for daily utility'
+                    }
+                },
+                'image_gallery': {
+                    name: 'Lookbook Showcase',
+                    settings: {
+                        title: 'Lookbook Archive // 2026',
+                        subtitle: 'Field photography captured on location'
+                    }
+                },
+                'video': {
+                    name: 'Video Showcase',
+                    settings: {
+                        title: 'Featured Visual Monograph',
+                        subtitle: 'Experience the craft, materials, and motion behind our collection',
+                        source_type: 'youtube',
+                        youtube_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+                        video_url: '',
+                        poster_image: '',
+                        aspect_ratio: '16/9',
+                        width_mode: 'contained',
+                        autoplay: false,
+                        loop: false,
+                        muted: false,
+                        controls: true,
+                        caption: ''
+                    }
+                },
+                'announcement': {
+                    name: 'Top Notice Bar',
+                    settings: {
+                        text: 'PRIVATE PREVIEW ACTIVE • WORLDWIDE EXPRESS DISPATCH AVAILABLE',
+                        show_badge: true,
+                        badge_text: 'LIVE',
+                        show_link: true,
+                        link_text: 'VIEW DISPATCH',
+                        link_url: '#product-grid'
+                    }
+                },
+                'footer': {
+                    name: 'Store Footer',
+                    settings: {
+                        show_copyright: true,
+                        copyright_text: 'All rights reserved. Powered by FlezPay Enterprise.'
+                    }
+                }
+            };
+
+            const preset = templates[type] || { name: `Custom ${type}`, settings: {} };
+            newSec.name = preset.name;
+            newSec.settings = preset.settings;
+
+            if (targetIdx >= 0 && targetIdx < sections.length) {
+                sections.splice(targetIdx, 0, newSec);
+            } else {
+                sections.push(newSec);
+            }
+
+            persistDraft();
+            renderSidebarSections();
+            initSortable();
+            selectSection(newSec.id);
+            renderCanvas(true);
+            showToast(`Added ${newSec.name}`);
+        }
+
+        // -------------------------------------------------------------------------
+        // DELETE SECTION
+        // -------------------------------------------------------------------------
+        async function deleteActiveSection(secId = null) {
+            const targetId = secId || activeSectionId;
+            if (!targetId) return;
+            const idx = sections.findIndex(s => s.id === targetId);
+            if (idx === -1) return;
+
+            const name = sections[idx].name || 'Section';
+            const confirmed = await showCustomConfirm({
+                title: 'Remove Section',
+                message: `Remove "${name}" from this page? You can add it back anytime from the Elements tab.`,
+                confirmText: 'Remove Section',
+                danger: true
+            });
+
+            if (confirmed) {
+                recordSnapshot();
+                sections.splice(idx, 1);
+                activeSectionId = sections.length > 0 ? sections[0].id : null;
+                persistDraft();
+                renderSidebarSections();
+                renderCanvas(true);
+                if (activeSectionId) {
+                    renderSectionSettings(activeSectionId);
+                } else {
+                    showSectionsList();
+                }
+                showToast(`Removed "${name}"`);
+            }
+        }
+
+        function moveSection(secId, direction) {
+            const idx = sections.findIndex(s => s.id === secId);
+            if (idx === -1) return;
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= sections.length) return;
+
+            recordSnapshot();
+            const item = sections.splice(idx, 1)[0];
+            sections.splice(targetIdx, 0, item);
+            persistDraft();
+            renderSidebarSections();
+            renderCanvas(true);
+            showToast('Component moved');
+        }
+
+        function duplicateSection(secId) {
+            const idx = sections.findIndex(s => s.id === secId);
+            if (idx === -1) return;
+            recordSnapshot();
+            const original = sections[idx];
+            const copy = JSON.parse(JSON.stringify(original));
+            copy.id = `dup_${original.type}_${Date.now()}`;
+            copy.name = `${original.name} (Copy)`;
+            sections.splice(idx + 1, 0, copy);
+            persistDraft();
+            renderSidebarSections();
+            initSortable();
+            selectSection(copy.id);
+            showToast('Component duplicated');
+        }
+
+        // -------------------------------------------------------------------------
+        // RENDER LIVE CANVAS (VIA STOREFRONT IFRAME)
+        // -------------------------------------------------------------------------
+        let isIframeInitialized = false;
+
+        function postSectionsToIframe() {
+            const iframe = document.querySelector('#builder-canvas-sections iframe');
+            if (iframe && iframe.contentWindow) {
+                try {
+                    iframe.contentWindow.postMessage({
+                        type: 'flezpay_update_sections',
+                        sections: sections,
+                        store_settings: storeSettings
+                    }, '*');
+                } catch(e) {
+                    console.error("postMessage error", e);
+                }
+            }
+        }
+
+        async function renderCanvas(forceReload = false) {
+            const container = document.getElementById('builder-canvas-sections');
+            if (!container) return;
+
+            let iframe = container.querySelector('iframe');
+
+            if (iframe && isIframeInitialized && !forceReload) {
+                postSectionsToIframe();
+                return;
+            }
+
+            if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.id = 'builder-store-iframe';
+                iframe.name = 'builder-store-iframe';
+                iframe.className = 'w-full flex-1 border-none bg-white transition-opacity duration-300';
+                iframe.style.minHeight = 'calc(100vh - 110px)';
+                iframe.style.height = 'calc(100vh - 110px)';
+                iframe.style.width = '100%';
+                iframe.style.display = 'block';
+                container.appendChild(iframe);
+            }
+
+            const previewUrl = "{% store_url business.store_slug %}?preview_layout={{ layout_id }}";
+            const baseUrl = "{% store_url business.store_slug %}";
+
+            try {
+                const formData = new FormData();
+                formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+                formData.append('sections_config', JSON.stringify(sections));
+
+                const resp = await fetch(previewUrl, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include'
+                });
+
+                if (!resp.ok) throw new Error("HTTP " + resp.status);
+
+                let html = await resp.text();
+
+                const baseTag = '<base href="' + baseUrl + '">';
+                const bridgeScript = `
+<style id="flezpay-preview-selection-style">
+  .flezpay-section-hover {
+    outline: 2px dashed rgba(16, 185, 129, 0.45) !important;
+    outline-offset: -2px !important;
+    cursor: pointer !important;
+  }
+  .flezpay-section-selected {
+    outline: 2px solid #10b981 !important;
+    outline-offset: -2px !important;
+  }
+</style>
+<script id="flezpay-preview-bridge">
+(function() {
+    function findSection(el) {
+        var curr = el;
+        while (curr && curr !== document.body && curr !== document.documentElement) {
+            var secId = curr.getAttribute('data-section-id');
+            var secType = curr.getAttribute('data-section-type');
+            if (secId || secType) {
+                return { id: secId || curr.id, type: secType, el: curr };
+            }
+            curr = curr.parentElement;
+        }
+        curr = el;
+        while (curr && curr !== document.body && curr !== document.documentElement) {
+            if (curr.tagName === 'SECTION' || curr.tagName === 'FOOTER' || curr.tagName === 'HEADER') {
+                if (curr.id) {
+                    return { id: curr.id, type: curr.getAttribute('data-section-type'), el: curr };
+                }
+            }
+            curr = curr.parentElement;
+        }
+        return null;
+    }
+
+    var lastHoverEl = null;
+    document.addEventListener('mouseover', function(e) {
+        var sec = findSection(e.target);
+        if (sec && sec.el !== lastHoverEl) {
+            if (lastHoverEl && !lastHoverEl.classList.contains('flezpay-section-selected')) {
+                lastHoverEl.classList.remove('flezpay-section-hover');
+            }
+            if (!sec.el.classList.contains('flezpay-section-selected')) {
+                sec.el.classList.add('flezpay-section-hover');
+            }
+            lastHoverEl = sec.el;
+        }
+    }, true);
+
+    document.addEventListener('mouseout', function(e) {
+        if (lastHoverEl && (!e.relatedTarget || !lastHoverEl.contains(e.relatedTarget))) {
+            lastHoverEl.classList.remove('flezpay-section-hover');
+            lastHoverEl = null;
+        }
+    }, true);
+
+    document.addEventListener('click', function(e) {
+        var sec = findSection(e.target);
+        if (sec) {
+            if (e.target.closest('a') || e.target.closest('button')) {
+                e.preventDefault();
+            }
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'flezpay_select_section',
+                    sectionId: sec.id,
+                    sectionType: sec.type
+                }, '*');
+            }
+            document.querySelectorAll('.flezpay-section-selected').forEach(function(el) {
+                el.classList.remove('flezpay-section-selected');
+            });
+            if (sec.el) {
+                sec.el.classList.remove('flezpay-section-hover');
+                sec.el.classList.add('flezpay-section-selected');
+            }
+        }
+    }, true);
+
+    window.addEventListener('message', function(e) {
+        if (e.data && e.data.type === 'flezpay_scroll_to_section' && e.data.sectionId) {
+            var targetEl = document.getElementById(e.data.sectionId) ||
+                           document.querySelector('[data-section-id="' + e.data.sectionId + '"]');
+            if (targetEl) {
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.querySelectorAll('.flezpay-section-selected').forEach(function(el) {
+                    el.classList.remove('flezpay-section-selected');
+                });
+                targetEl.classList.add('flezpay-section-selected');
+            }
+        }
+    });
+})();
+<\/script>
+`;
+
+                if (html.includes('<head>')) {
+                    html = html.replace('<head>', '<head>' + baseTag + bridgeScript);
+                } else {
+                    html = baseTag + bridgeScript + html;
+                }
+
+                iframe.onload = function() {
+                    isIframeInitialized = true;
+                    postSectionsToIframe();
+                    try {
+                        iframe.contentWindow.postMessage({ type: 'flezpay_request_height' }, '*');
+                    } catch(e) {}
+                };
+
+                iframe.srcdoc = html;
+
+            } catch (err) {
+                console.warn("fetch preview failed, using form POST fallback:", err);
+                let form = document.getElementById('preview-form');
+                if (!form) {
+                    form = document.createElement('form');
+                    form.id = 'preview-form';
+                    form.method = 'POST';
+                    form.action = previewUrl;
+                    
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = 'csrfmiddlewaretoken';
+                    csrfInput.value = "{{ csrf_token }}";
+                    
+                    const dataInput = document.createElement('input');
+                    dataInput.type = 'hidden';
+                    dataInput.name = 'sections_config';
+                    dataInput.id = 'preview-form-data';
+                    
+                    form.appendChild(csrfInput);
+                    form.appendChild(dataInput);
+                    container.appendChild(form);
+                }
+
+                form.target = iframe.name;
+                const dataInput = document.getElementById('preview-form-data');
+                if (dataInput) {
+                    dataInput.value = JSON.stringify(sections);
+                }
+
+                iframe.onload = function() {
+                    isIframeInitialized = true;
+                    postSectionsToIframe();
+                    try {
+                        iframe.contentWindow.postMessage({ type: 'flezpay_request_height' }, '*');
+                    } catch(e) {}
+                };
+
+                iframe.removeAttribute('srcdoc');
+                form.submit();
+            }
+        }
+
+        let lastStoreHeight = null;
+
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'flezpay_store_height' && typeof e.data.height === 'number') {
+                const h = Math.max(e.data.height, window.innerHeight - 110);
+                lastStoreHeight = h;
+                const iframe = document.querySelector('#builder-canvas-sections iframe');
+                if (iframe && currentViewport === 'desktop') {
+                    iframe.style.height = h + 'px';
+                }
+                const container = document.getElementById('builder-canvas-sections');
+                if (container && currentViewport === 'desktop') {
+                    container.style.height = h + 'px';
+                }
+                const viewport = document.getElementById('canvas-viewport');
+                if (viewport && currentViewport === 'desktop') {
+                    viewport.style.height = h + 'px';
+                }
+            } else if (e.data && e.data.type === 'flezpay_select_section') {
+                let matchedId = null;
+                if (e.data.sectionId) {
+                    const match = sections.find(s => s.id === e.data.sectionId || s.type === e.data.sectionId);
+                    if (match) matchedId = match.id;
+                }
+                if (!matchedId && e.data.sectionType) {
+                    const match = sections.find(s => s.type === e.data.sectionType);
+                    if (match) matchedId = match.id;
+                }
+                if (matchedId) {
+                    selectSection(matchedId, false);
+                }
+            }
+        });
+
+        // -------------------------------------------------------------------------
+        // VIEWPORT RESPONSIVE CONTROLLER
+        // -------------------------------------------------------------------------
+        function setDeviceViewport(device) {
+            currentViewport = device;
+            const viewport = document.getElementById('canvas-viewport');
+            const container = document.getElementById('builder-canvas-sections');
+            const iframe = document.querySelector('#builder-canvas-sections iframe');
+            const btnDesktop = document.getElementById('dock-btn-desktop');
+            const btnTablet = document.getElementById('dock-btn-tablet');
+            const btnMobile = document.getElementById('dock-btn-mobile');
+
+            if (!viewport) return;
+
+            viewport.className = `viewport-${device} transition-all duration-300 bg-white border border-gray-200/90 rounded-2xl shadow-soft overflow-hidden flex flex-col origin-top`;
+
+            if (device === 'mobile') {
+                viewport.style.height = '812px';
+                if (container) container.style.height = '100%';
+                if (iframe) iframe.style.height = '100%';
+            } else if (device === 'tablet') {
+                viewport.style.height = '1024px';
+                if (container) container.style.height = '100%';
+                if (iframe) iframe.style.height = '100%';
+            } else {
+                if (lastStoreHeight) {
+                    viewport.style.height = lastStoreHeight + 'px';
+                    if (container) container.style.height = lastStoreHeight + 'px';
+                    if (iframe) iframe.style.height = lastStoreHeight + 'px';
+                } else {
+                    viewport.style.height = '';
+                    if (container) container.style.height = '';
+                    if (iframe) iframe.style.height = '';
+                }
+                postSectionsToIframe();
+            }
+
+            [btnDesktop, btnTablet, btnMobile].forEach(btn => {
+                if (btn) btn.className = "p-1.5 rounded-lg text-gray-400 hover:text-white transition-colors";
+            });
+
+            const activeBtn = document.getElementById(`dock-btn-${device}`);
+            if (activeBtn) {
+                activeBtn.className = "p-1.5 rounded-lg bg-white/20 text-white transition-colors";
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // CANVAS ZOOM CONTROLLER
+        // -------------------------------------------------------------------------
+        function toggleZoomMenu(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('dock-zoom-menu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', () => {
+            const menu = document.getElementById('dock-zoom-menu');
+            if (menu) menu.classList.add('hidden');
+        });
+
+        function setCanvasZoom(scale) {
+            currentZoom = scale;
+            const viewport = document.getElementById('canvas-viewport');
+            const label = document.getElementById('dock-zoom-label');
+            if (viewport) {
+                viewport.style.transform = `scale(${scale})`;
+            }
+            if (label) {
+                label.innerText = `${Math.round(scale * 100)}%`;
+            }
+            const menu = document.getElementById('dock-zoom-menu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        // -------------------------------------------------------------------------
+        // TOGGLE PREVIEW MODE (COLLAPSE SIDEBAR)
+        // -------------------------------------------------------------------------
+        function togglePreviewMode() {
+            isPreviewMode = !isPreviewMode;
+            const sidebar = document.getElementById('builder-sidebar');
+            const dock = document.getElementById('builder-dock');
+            const previewBtn = document.getElementById('preview-mode-btn');
+
+            if (sidebar && dock) {
+                if (isPreviewMode) {
+                    sidebar.classList.add('-ml-[320px]');
+                    dock.classList.add('hidden');
+                    if (previewBtn) {
+                        previewBtn.className = "w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm transition-colors";
+                    }
+                } else {
+                    sidebar.classList.remove('-ml-[320px]');
+                    dock.classList.remove('hidden');
+                    if (previewBtn) {
+                        previewBtn.className = "w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 hover:text-gray-900 shadow-sm transition-colors";
+                    }
+                }
+            }
+            renderCanvas();
+        }
+
+        // -------------------------------------------------------------------------
+        // LIVE STORE LAUNCHER WITH AUTO-SAVE
+        // -------------------------------------------------------------------------
+        async function openLiveStore(event, url) {
+            if (event) event.preventDefault();
+            const saved = await saveBuilderLayout();
+            if (saved !== false) {
+                window.open(url, '_blank');
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // SAVE BUILDER CONFIGURATION TO BACKEND
+        // -------------------------------------------------------------------------
+        async function saveBuilderLayout() {
+            const btn = document.getElementById('save-builder-btn');
+            const statusDot = document.getElementById('save-status-dot');
+            const statusText = document.getElementById('save-status-text');
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> <span>Publishing...</span>`;
+                lucide.createIcons();
+            }
+
+            try {
+                let res;
+                const payload = {
+                    layout_id: LAYOUT_ID,
+                    sections_config: sections,
+                    store_settings: {
+                        ...storeSettings,
+                        store_banner_url: storeSettings.store_banner_url || '',
+                        clear_store_banner: !storeSettings.store_banner_url
+                    },
+                    custom_elements: [],
+                    general_settings: {}
+                };
+
+                const bodyJson = JSON.stringify(payload);
+
+                if (window.apiFetch) {
+                    res = await window.apiFetch('/api/user/store-layouts/builder/save/', {
+                        method: 'POST',
+                        body: bodyJson
+                    });
+                } else {
+                    res = await fetch('/api/user/store-layouts/builder/save/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: bodyJson
+                    });
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.message || `Save failed with status ${res.status}`);
+                }
+
+                const resData = await res.json();
+
+                if (resData && (resData.status === true || resData.ok)) {
+                    persistDraft();
+                    if (statusDot) statusDot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+                    if (statusText) statusText.innerText = "All changes published";
+                    showToast(resData.message || 'Layout published successfully!');
+                    return true;
+                } else {
+                    showToast((resData && resData.message) || 'Failed to save layout changes');
+                    return false;
+                }
+            } catch (err) {
+                console.error("Save error", err);
+                persistDraft();
+                showToast(err.message || 'Error saving layout configuration');
+                return false;
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> <span>Publish</span>`;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // RESET LAYOUT TO DEFAULT
+        // -------------------------------------------------------------------------
+        async function resetLayoutDefaults() {
+            const confirmed = await showCustomConfirm({
+                title: 'Reset to Template Defaults',
+                message: 'Are you sure you want to reset all components to template defaults? All custom styling, reordering, and added elements will be restored.',
+                confirmText: 'Reset Layout',
+                danger: true
+            });
+            if (!confirmed) return;
+
+            try {
+                let res;
+                const payload = { layout_id: LAYOUT_ID };
+                const bodyJson = JSON.stringify(payload);
+
+                if (window.apiFetch) {
+                    res = await window.apiFetch('/api/user/store-layouts/builder/reset/', {
+                        method: 'POST',
+                        body: bodyJson
+                    });
+                } else {
+                    res = await fetch('/api/user/store-layouts/builder/reset/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: bodyJson
+                    });
+                }
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.message || `Reset failed with status ${res.status}`);
+                }
+
+                const resData = await res.json();
+
+                localStorage.removeItem(DRAFT_KEY);
+                localStorage.removeItem(SETTINGS_KEY);
+
+                if (resData && resData.sections_config) {
+                    recordSnapshot();
+                    sections = resData.sections_config;
+                    activeSectionId = sections.length > 0 ? sections[0].id : null;
+                    renderSidebarSections();
+                    renderCanvas(true);
+                    initSortable();
+                    if (activeSectionId) renderSectionSettings(activeSectionId);
+                    showToast('Reset to template defaults');
+                } else {
+                    window.location.reload();
+                }
+            } catch(e) {
+                console.error(e);
+                localStorage.removeItem(DRAFT_KEY);
+                localStorage.removeItem(SETTINGS_KEY);
+                window.location.reload();
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // CODE INSPECTOR MODAL
+        // -------------------------------------------------------------------------
+        function openCodeInspectorModal() {
+            const modal = document.getElementById('code-inspector-modal');
+            const pre = document.getElementById('code-inspector-content');
+            if (pre) {
+                pre.textContent = JSON.stringify(sections, null, 2);
+            }
+            if (modal) {
+                modal.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    modal.classList.remove('opacity-0');
+                    const box = modal.querySelector('div');
+                    if (box) {
+                        box.classList.remove('scale-95');
+                        box.classList.add('scale-100');
+                    }
+                });
+            }
+        }
+
+        function closeCodeInspectorModal() {
+            const modal = document.getElementById('code-inspector-modal');
+            if (!modal) return;
+            modal.classList.add('opacity-0');
+            const box = modal.querySelector('div');
+            if (box) {
+                box.classList.remove('scale-100');
+                box.classList.add('scale-95');
+            }
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 150);
+        }
+
+        function copyCodeConfig() {
+            const text = JSON.stringify(sections, null, 2);
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('JSON copied to clipboard');
+            }).catch(() => {
+                showToast('Could not copy JSON');
+            });
+        }
+
+        function toggleHelpModal() {
+            const modal = document.getElementById('help-modal');
+            if (!modal) return;
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                modal.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    modal.classList.remove('opacity-0');
+                    const box = modal.querySelector('div');
+                    if (box) {
+                        box.classList.remove('scale-95');
+                        box.classList.add('scale-100');
+                    }
+                });
+            } else {
+                modal.classList.add('opacity-0');
+                const box = modal.querySelector('div');
+                if (box) {
+                    box.classList.remove('scale-100');
+                    box.classList.add('scale-95');
+                }
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 150);
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // TOAST NOTIFICATION HELPER
+        // -------------------------------------------------------------------------
+        function showToast(message) {
+            const toast = document.getElementById('builder-toast');
+            const msgEl = document.getElementById('builder-toast-message');
+            if (!toast || !msgEl) return;
+
+            msgEl.innerText = message;
+            toast.classList.remove('translate-y-12', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-12', 'opacity-0');
+            }, 2500);
+        }
+
+        // -------------------------------------------------------------------------
+        // SEARCH & FILTER HELPERS
+        // -------------------------------------------------------------------------
+        function filterSectionsList(q) {
+            const query = (q || '').toLowerCase();
+            document.querySelectorAll('.sidebar-section-item').forEach(el => {
+                const text = el.innerText.toLowerCase();
+                el.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        function filterElementsGrid(q) {
+            const query = (q || '').toLowerCase();
+            document.querySelectorAll('.element-tile').forEach(el => {
+                const text = el.innerText.toLowerCase();
+                el.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    </script>
+</body>
+</html>

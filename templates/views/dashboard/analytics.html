@@ -1,0 +1,1319 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <script>checkAuth();</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Analytics | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-screen w-full">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content -->
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      <style>
+        .swup-transition-main {
+          transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+
+        html.is-animating .swup-transition-main {
+          opacity: 0;
+          transform: translate3d(0, 20px, 0);
+        }
+
+        .sidebar-link.active {
+          @apply bg-primary/10 text-primary border-r-4 border-primary;
+        }
+
+        .glass-card {
+          background: rgba(255, 255, 255, 0.03);
+          backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        html:not(.dark) .glass-card {
+          background: white;
+          border: 1px solid rgba(0, 0, 0, 0.06);
+          box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+
+        html:not(.dark) .page-tab:not(.active) {
+          color: #64748b;
+        }
+        html:not(.dark) .page-tab:not(.active):hover {
+          color: #0f172a;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+        /* ── Tab nav ── */
+        .page-tab { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .page-tab.active {
+          background: #cfff45;
+          color: #000 !important;
+          font-weight: 700;
+          box-shadow: 0 4px 20px hsla(142, 70%, 50%, 0.3);
+        }
+        .page-tab.active i,
+        .page-tab.active svg {
+          color: #000 !important;
+          stroke: #000 !important;
+        }
+
+        /* ── Colorful Insight cards ── */
+        .insight-card {
+          transition: all 0.25s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .insight-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 14px 36px rgba(0,0,0,0.4);
+        }
+
+        /* Priority Colors & Accents */
+        .card-high {
+          background: linear-gradient(135deg, rgba(239,68,68,0.12) 0%, rgba(220,38,38,0.04) 100%);
+          border: 1px solid rgba(239,68,68,0.25);
+        }
+        .card-high:hover { border-color: rgba(239,68,68,0.45); }
+        .badge-high {
+          background: rgba(239,68,68,0.2);
+          color: #f87171;
+          border: 1px solid rgba(239,68,68,0.4);
+        }
+
+        html:not(.dark) .card-high {
+          background: linear-gradient(135deg, rgba(239,68,68,0.08) 0%, rgba(254,242,242,1) 100%);
+          border-color: rgba(239,68,68,0.3);
+        }
+
+        .card-opport {
+          background: linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(37,99,235,0.04) 100%);
+          border: 1px solid rgba(59,130,246,0.25);
+        }
+        .card-opport:hover { border-color: rgba(59,130,246,0.45); }
+        .badge-opport {
+          background: rgba(59,130,246,0.2);
+          color: #60a5fa;
+          border: 1px solid rgba(59,130,246,0.4);
+        }
+
+        html:not(.dark) .card-opport {
+          background: linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(239,246,255,1) 100%);
+          border-color: rgba(59,130,246,0.3);
+        }
+
+        .card-watch {
+          background: linear-gradient(135deg, rgba(245,158,11,0.12) 0%, rgba(217,119,6,0.04) 100%);
+          border: 1px solid rgba(245,158,11,0.25);
+        }
+        .card-watch:hover { border-color: rgba(245,158,11,0.45); }
+        .badge-watch {
+          background: rgba(245,158,11,0.2);
+          color: #fbbf24;
+          border: 1px solid rgba(245,158,11,0.4);
+        }
+
+        html:not(.dark) .card-watch {
+          background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(254,243,199,0.5) 100%);
+          border-color: rgba(245,158,11,0.3);
+        }
+
+        .card-positive {
+          background: linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(5,150,105,0.04) 100%);
+          border: 1px solid rgba(16,185,129,0.25);
+        }
+        .card-positive:hover { border-color: rgba(16,185,129,0.45); }
+        .badge-positive {
+          background: rgba(16,185,129,0.2);
+          color: #34d399;
+          border: 1px solid rgba(16,185,129,0.4);
+        }
+
+        html:not(.dark) .card-positive {
+          background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(236,253,245,1) 100%);
+          border-color: rgba(16,185,129,0.3);
+        }
+
+        /* ── Skeleton shimmer (High contrast in light and dark mode) ── */
+        @keyframes shimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+        .skeleton {
+          background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
+          background-size: 400px 100%;
+          animation: shimmer 1.4s infinite linear;
+          border-radius: 12px;
+        }
+        html.dark .skeleton,
+        .dark .skeleton {
+          background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.04) 75%);
+          background-size: 400px 100%;
+        }
+
+        /* ── AI Thought Accordion ── */
+        details.ai-thought-block > summary {
+          list-style: none;
+        }
+        details.ai-thought-block > summary::-webkit-details-marker {
+          display: none;
+        }
+
+        /* ── AI typing cursor ── */
+        .ai-typing-cursor::after {
+          content: '▋';
+          animation: blink 0.9s step-end infinite;
+          color: #cfff45;
+          margin-left: 3px;
+        }
+        /* ── Reverse-Ripple Entrance Animation for Smart AI Insights ── */
+        @keyframes insight-ripple-up {
+          0% {
+            opacity: 0;
+            transform: translateY(40px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .insight-ripple-enter {
+          animation: insight-ripple-up 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          animation-delay: var(--insight-delay, 0ms);
+          will-change: transform, opacity;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .insight-ripple-enter {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+        }
+
+        /* Donut gauge circular progress */
+        .gauge-circle {
+          transform: rotate(-90deg);
+          transform-origin: 50% 50%;
+          transition: stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+      </style>
+
+      <!-- Dynamic Header Injection -->
+      <div id="header-mount" data-title="Business Analytics" data-subtitle="Gain insights into your business performance."></div>
+      <template id="header-actions-template">
+        <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+          <i data-lucide="sun" class="w-5 h-5"></i>
+        </button>
+        <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+        <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary">
+          JF
+        </div>
+      </template>
+
+      <!-- Content Area -->
+      <div class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ══════════════════ TAB NAVIGATION ══════════════════ -->
+        <div class="flex items-center gap-1 bg-slate-200/60 dark:bg-white/5 p-1 rounded-2xl border border-slate-300/60 dark:border-white/10 w-fit">
+          <button id="tab-analytics" onclick="switchAnalyticsTab('analytics')"
+            class="page-tab active px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+            Business Analytics
+          </button>
+          <button id="tab-ai-insights" onclick="switchAnalyticsTab('ai-insights')"
+            class="page-tab px-5 py-2.5 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-2 transition-colors">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
+            Smart AI Insights
+          </button>
+        </div>
+
+        <!-- ══════════════════ TAB 1: BUSINESS ANALYTICS (UNTOUCHED) ══════════════════ -->
+        <div id="analytics-tab" class="space-y-8">
+          <!-- Detailed Stats -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="glass-card p-6 rounded-2xl">
+              <p class="text-[10px] text-slate-500 font-bold uppercase mb-2 truncate">
+                Avg. Order Value
+              </p>
+              <h3 id="stat-avg-order-value" class="text-2xl font-bold text-slate-900 dark:text-white">{{ user_currency_symbol|default:'₦' }}0.00</h3>
+              <p id="stat-avg-order-change" class="text-xs text-emerald-500 dark:text-emerald-400 mt-1 flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> +0%
+              </p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+              <p class="text-[10px] text-slate-500 font-bold uppercase mb-2 truncate">
+                Customer Retention
+              </p>
+              <h3 id="stat-retention-rate" class="text-2xl font-bold text-slate-900 dark:text-white">0%</h3>
+              <p id="stat-retention-change" class="text-xs text-slate-500 mt-1 leading-tight truncate">
+                No data available
+              </p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+              <p class="text-[10px] text-slate-500 font-bold uppercase mb-2 truncate">
+                Profit Margin
+              </p>
+              <h3 id="stat-profit-margin" class="text-2xl font-bold text-slate-900 dark:text-white">0%</h3>
+              <p id="stat-margin-change" class="text-xs text-rose-500 dark:text-rose-400 mt-1 flex items-center gap-1">
+                <i data-lucide="trending-down" class="w-3 h-3"></i> -0%
+              </p>
+            </div>
+            <div class="glass-card p-6 rounded-2xl">
+              <p class="text-[10px] text-slate-500 font-bold uppercase mb-2 truncate">
+                Inventory Turnover
+              </p>
+              <h3 id="stat-inventory-turnover" class="text-2xl font-bold text-slate-900 dark:text-white">0x</h3>
+              <p id="stat-turnover-change" class="text-xs text-emerald-500 dark:text-emerald-400 mt-1 flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> +0x
+              </p>
+            </div>
+          </div>
+
+          <!-- Insight Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Revenue Trends -->
+            <div class="lg:col-span-8 glass-card p-6 rounded-[32px] space-y-6">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div id="revenue-growth-header">
+                  <h3 class="text-lg font-bold text-slate-900 dark:text-white">Revenue Growth</h3>
+                  <p class="text-xs text-slate-500 truncate">Performance insights</p>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 shrink-0 w-full lg:w-auto">
+                  <div
+                    class="flex bg-slate-100 dark:bg-white/5 p-1 rounded-xl h-9 border border-slate-200 dark:border-white/10 w-full sm:w-auto justify-between sm:justify-start overflow-x-auto hide-scrollbar">
+                    <button data-type="revenue" onclick="switchRevenueChart('revenue', this)"
+                      class="chart-tab active-tab bg-primary text-black dark:text-black px-3 text-[10px] font-bold uppercase rounded-lg transition-all shadow-lg shadow-primary/20 whitespace-nowrap shrink-0">
+                      Rev
+                    </button>
+                    <button data-type="stocks" onclick="switchRevenueChart('stocks', this)"
+                      class="chart-tab px-3 text-[10px] font-bold uppercase rounded-lg transition-all text-slate-500 hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0">
+                      Stocks
+                    </button>
+                    <button data-type="categories" onclick="switchRevenueChart('categories', this)"
+                      class="chart-tab px-3 text-[10px] font-bold uppercase rounded-lg transition-all text-slate-500 hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0">
+                      Cats
+                    </button>
+                    <button data-type="departments" onclick="switchRevenueChart('departments', this)"
+                      class="chart-tab px-3 text-[10px] font-bold uppercase rounded-lg transition-all text-slate-500 hover:text-slate-900 dark:hover:text-white whitespace-nowrap shrink-0">
+                      Depts
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                    <select onchange="handleDateFilterChange(this)"
+                      class="bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg text-xs px-2 py-1.5 focus:outline-none text-slate-700 dark:text-slate-400 cursor-pointer hover:border-primary/50 transition-all w-full sm:w-auto">
+                      <option value="today">Today</option>
+                      <option value="this_week">This Week</option>
+                      <option value="last_week">Last Week</option>
+                      <option value="this_month">This Month</option>
+                      <option value="year" selected>This Year</option>
+                      <option value="custom">Custom Range</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="h-[300px] w-full">
+                <canvas id="analyticsRevenueChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Category Performance -->
+            <div class="lg:col-span-4 glass-card p-6 rounded-[32px] space-y-6">
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                Category Distribution
+              </h3>
+              <div class="h-[300px] w-full">
+                <canvas id="analyticsCategoryChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Store Visitors by Location -->
+          <div class="glass-card p-6 rounded-[32px] space-y-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">Store Visitors by Location</h3>
+                <p class="text-xs text-slate-500">Live online store visitor origins</p>
+              </div>
+              <div class="flex bg-slate-100 dark:bg-white/5 p-1 rounded-xl h-9 border border-slate-200 dark:border-white/10 shrink-0">
+                <button onclick="switchVisitorChart('countries', this)"
+                  class="visitor-tab active-tab bg-primary text-black dark:text-black px-3 text-[10px] font-bold uppercase rounded-lg transition-all shadow-lg shadow-primary/20">
+                  Countries
+                </button>
+                <button onclick="switchVisitorChart('states', this)"
+                  class="visitor-tab px-3 text-[10px] font-bold uppercase rounded-lg transition-all text-slate-500 hover:text-slate-900 dark:hover:text-white">
+                  States
+                </button>
+              </div>
+            </div>
+            <div class="h-[300px] w-full">
+              <canvas id="analyticsVisitorChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <!-- ══ /TAB 1 ══ -->
+
+
+        <!-- ══════════════════ TAB 2: SMART AI INSIGHTS (NEW) ══════════════════ -->
+        <div id="ai-insights-tab" class="hidden space-y-8">
+
+          <!-- Futuristic AI Intelligence Banner (Matching AI Creator styling & high contrast) -->
+          <div class="relative w-full rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-white/10 bg-black overflow-hidden shadow-xl insight-ripple-enter" style="--insight-delay: 0ms;">
+            <!-- Lottie Voice/Motion Animation -->
+            <div class="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:block select-none opacity-85">
+              <lottie-player src="{% static 'assets/lottie/ai_motion.json' %}" background="transparent" speed="1.2" style="width: 75px; height: 75px; object-fit: contain;" loop autoplay></lottie-player>
+            </div>
+            
+            <div class="relative z-10 flex flex-col gap-2 max-w-xl lg:max-w-2xl">
+              <!-- Top Badges Row -->
+              <div class="flex items-center gap-2">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-primary/10 text-primary font-mono text-[10px] tracking-wider uppercase rounded">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span> SYSTEM.ONLINE
+                </div>
+                <span id="ai-live-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-mono border border-emerald-500/20">
+                  <span class="w-1 h-1 rounded-full bg-emerald-400 animate-ping"></span>
+                  LIVE_CONTEXT
+                </span>
+              </div>
+
+              <!-- Title & Refresh Button Row -->
+              <div class="flex items-center gap-3 flex-wrap">
+                <h2 class="text-lg sm:text-xl font-display font-bold tracking-tight" style="color: #ffffff !important;">
+                  AI Recommendation Engine
+                </h2>
+                <button id="refresh-insights-btn" onclick="refreshInsights()"
+                  class="px-2.5 py-1 bg-primary text-black font-semibold rounded-lg hover:bg-emerald-400 transition-all text-[10px] font-mono tracking-wide flex items-center gap-1.5 shadow-md shadow-primary/20 active:scale-95 shrink-0">
+                  <i data-lucide="refresh-cw" class="w-3 h-3" id="refresh-icon"></i>
+                  <span>REFRESH_INSIGHTS</span>
+                </button>
+              </div>
+
+              <!-- Description -->
+              <p class="text-xs leading-relaxed max-w-lg" style="color: #cbd5e1 !important;">
+                Autonomously analyzing real-time store transactions, inventory velocity, margins, and customer activity to pinpoint high-yield growth opportunities.
+              </p>
+            </div>
+          </div>
+
+          <!-- Top Stats & Performance Ring Grid (Reference Image Layout) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left 2 KPI summary cards -->
+            <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <!-- KPI 1: Insights This Week -->
+              <div class="glass-card p-6 rounded-[28px] flex flex-col justify-between relative overflow-hidden group insight-ripple-enter" style="--insight-delay: 70ms;">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Insights This Week</span>
+                  <span id="ai-stat-acted-pill" class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/25">
+                    Active
+                  </span>
+                </div>
+                <div class="mt-4">
+                  <h3 id="ai-stat-insights-count" class="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">—</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="ai-stat-insights-sub">Scanned from sales, inventory & orders</p>
+                </div>
+              </div>
+
+              <!-- KPI 2: Impact / Revenue Lift -->
+              <div class="glass-card p-6 rounded-[28px] flex flex-col justify-between relative overflow-hidden group insight-ripple-enter" style="--insight-delay: 120ms;">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Impact</span>
+                  <span id="ai-stat-lift-badge" class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border border-emerald-500/25">
+                    Revenue Lift
+                  </span>
+                </div>
+                <div class="mt-4">
+                  <h3 id="ai-stat-revenue-lift" class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-display">—</h3>
+                  <p class="text-xs text-emerald-500 dark:text-emerald-400 mt-1 flex items-center gap-1" id="ai-stat-mom-text">
+                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Calculating...
+                  </p>
+                </div>
+              </div>
+
+              <!-- Executive AI Summary Card spanning both cols -->
+              <div class="sm:col-span-2 glass-card p-6 sm:p-7 rounded-[28px] relative overflow-hidden border border-emerald-500/15 bg-gradient-to-br from-emerald-500/5 via-white/[0.02] to-transparent insight-ripple-enter" style="--insight-delay: 240ms;">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-500 dark:text-emerald-400">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider font-display">Executive Business Summary</h4>
+                    <p class="text-[10px] text-emerald-500 dark:text-emerald-400 font-semibold">Live AI Analysis</p>
+                  </div>
+                </div>
+                <div id="ai-summary-content" class="text-slate-700 dark:text-slate-300 text-sm leading-relaxed">
+                  <div class="space-y-2 py-2">
+                    <div class="skeleton h-4 rounded w-full"></div>
+                    <div class="skeleton h-4 rounded w-5/6"></div>
+                    <div class="skeleton h-4 rounded w-3/4"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Performance Gauge & AI Callout Card -->
+            <div class="lg:col-span-4 flex flex-col gap-6">
+              <!-- Performance Gauge -->
+              <div class="glass-card p-6 rounded-[28px] flex flex-col items-center justify-center text-center relative insight-ripple-enter" style="--insight-delay: 170ms;">
+                <div class="relative w-36 h-36 flex items-center justify-center my-2">
+                  <svg class="w-full h-full" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(128,128,128,0.15)" stroke-width="10" />
+                    <circle id="gauge-progress-circle" class="gauge-circle" cx="60" cy="60" r="48" fill="none"
+                      stroke="#cfff45" stroke-width="10" stroke-linecap="round"
+                      stroke-dasharray="301.59" stroke-dashoffset="301.59" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="ai-gauge-pct" class="text-2xl font-extrabold text-slate-900 dark:text-white font-display">0%</span>
+                    <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Health</span>
+                  </div>
+                </div>
+                <p id="ai-gauge-status" class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">Store Operational Health Score</p>
+              </div>
+
+              <!-- AI Impact Banner Matching Reference -->
+              <div class="glass-card p-5 rounded-[24px] border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] flex items-start gap-3.5 insight-ripple-enter" style="--insight-delay: 290ms;">
+                <div class="w-10 h-10 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shrink-0 shadow-md">
+                  <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-primary block">Smart AI Insights</span>
+                  <p id="ai-callout-text" class="text-xs text-slate-700 dark:text-slate-300 font-normal leading-snug mt-1">
+                    Analyzing sales velocity and product margin to identify high-yield growth actions.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section B & C: Side-by-side 6-col and 6-col Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Section B: Priority Monitor / Key Opportunities (6-col) -->
+            <div class="lg:col-span-6 space-y-4 insight-ripple-enter" style="--insight-delay: 360ms;">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-lg font-bold text-slate-900 dark:text-white font-display">Priority Monitor & Key Opportunities</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">High-leverage business areas requiring merchant decisions</p>
+                </div>
+                <span id="ai-opp-counter" class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-200 dark:bg-white/5 border border-slate-300 dark:border-white/10 text-slate-600 dark:text-slate-400">
+                  Tracking
+                </span>
+              </div>
+
+              <!-- Colorful Opportunities List (Full Width) -->
+              <div id="ai-opportunities-grid" class="space-y-4">
+                <!-- Skeletons -->
+                <div class="skeleton h-32 rounded-2xl insight-ripple-enter" style="--insight-delay: 430ms;"></div>
+                <div class="skeleton h-32 rounded-2xl insight-ripple-enter" style="--insight-delay: 500ms;"></div>
+                <div class="skeleton h-32 rounded-2xl insight-ripple-enter" style="--insight-delay: 570ms;"></div>
+              </div>
+            </div>
+
+            <!-- Section C: Actionable AI Recommendations (6-col) -->
+            <div class="lg:col-span-6 glass-card p-6 sm:p-7 rounded-[28px] space-y-5 border border-blue-500/15 bg-gradient-to-br from-blue-500/5 via-white/[0.02] to-transparent insight-ripple-enter" style="--insight-delay: 500ms;">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 dark:text-blue-400 shrink-0">
+                  <i data-lucide="zap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white font-display">What You Should Do Next</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Actionable steps for growth</p>
+                </div>
+              </div>
+
+              <div id="ai-recommendations-list" class="space-y-3">
+                <!-- Skeletons -->
+                <div class="skeleton h-20 rounded-2xl insight-ripple-enter" style="--insight-delay: 570ms;"></div>
+                <div class="skeleton h-20 rounded-2xl insight-ripple-enter" style="--insight-delay: 640ms;"></div>
+                <div class="skeleton h-20 rounded-2xl insight-ripple-enter" style="--insight-delay: 710ms;"></div>
+              </div>
+            </div>
+
+          </div>
+          <!-- ══ /Section B & C ══ -->
+
+          <!-- Section D: Ask your AI Business Manager -->
+          <div class="glass-card p-6 sm:p-7 rounded-[28px] space-y-5 border border-violet-500/20 bg-gradient-to-br from-violet-500/5 via-transparent to-transparent insight-ripple-enter" style="--insight-delay: 650ms;">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center text-violet-500 dark:text-violet-400 shrink-0">
+                  <i data-lucide="bot" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-display">Ask Your AI Business Manager</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Instant answers powered by your verified FlezPay business context</p>
+                </div>
+              </div>
+              <a href="/ai-manager" class="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:text-violet-500 flex items-center gap-1">
+                Open AI Manager <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+
+            <!-- Suggestion Chips -->
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setAIQuestion(this)" data-q="Why did my revenue drop or change this month?"
+                class="text-[11px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all flex items-center gap-1.5">
+                <i data-lucide="help-circle" class="w-3 h-3 text-emerald-500 dark:text-emerald-400"></i> Why did revenue change?
+              </button>
+              <button onclick="setAIQuestion(this)" data-q="What are my best-selling products and profit drivers?"
+                class="text-[11px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all flex items-center gap-1.5">
+                <i data-lucide="award" class="w-3 h-3 text-emerald-500 dark:text-emerald-400"></i> Best-selling products
+              </button>
+              <button onclick="setAIQuestion(this)" data-q="Which products should I promote right now to increase turnover?"
+                class="text-[11px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all flex items-center gap-1.5">
+                <i data-lucide="tag" class="w-3 h-3 text-emerald-500 dark:text-emerald-400"></i> Which products to promote?
+              </button>
+              <button onclick="setAIQuestion(this)" data-q="What should I do this week to increase sales?"
+                class="text-[11px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all flex items-center gap-1.5">
+                <i data-lucide="target" class="w-3 h-3 text-emerald-500 dark:text-emerald-400"></i> Action plan for this week
+              </button>
+              <button onclick="setAIQuestion(this)" data-q="Where am I losing money or holding slow inventory?"
+                class="text-[11px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all flex items-center gap-1.5">
+                <i data-lucide="alert-circle" class="w-3 h-3 text-emerald-500 dark:text-emerald-400"></i> Where am I losing money?
+              </button>
+            </div>
+
+            <!-- Input Box -->
+            <div class="flex items-center gap-3">
+              <input id="ai-ask-input" type="text"
+                placeholder="Ask about revenue, low stock, customer retention, campaigns..."
+                class="flex-1 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl px-5 py-3.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 focus:bg-white dark:focus:bg-white/[0.07] transition-all"
+                onkeydown="if(event.key==='Enter') askAIManager()" />
+              <button id="ai-ask-btn" onclick="askAIManager()"
+                class="h-12 w-12 flex items-center justify-center bg-primary hover:bg-emerald-400 rounded-2xl text-black font-bold hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20 shrink-0"
+                title="Send to AI Manager">
+                <i data-lucide="send" class="w-5 h-5 text-black"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Error / Fallback Banner -->
+          <div id="ai-error-banner" class="hidden glass-card p-6 rounded-2xl border border-amber-500/30 bg-amber-500/5">
+            <div class="flex items-start gap-3.5">
+              <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+              <div>
+                <p class="text-sm font-semibold text-amber-300">AI Insights Temporarily Unavailable</p>
+                <p class="text-xs text-slate-400 mt-1">The AI service is taking longer than expected. Your core Business Analytics dashboard is functioning normally.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- ══ /TAB 2 ══ -->
+
+      </div><!-- /Content Area -->
+
+      <!-- Date Range Modal (existing) -->
+      <div id="dateModal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeDateModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-6">
+          <div
+            class="glass-card bg-white dark:bg-[#1a1c23] border-slate-200 dark:border-white/10 rounded-[32px] p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div class="flex items-center justify-between mb-6">
+              <h3 class="text-xl font-bold text-slate-900 dark:text-white">Select Range</h3>
+              <button onclick="closeDateModal()" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg text-slate-500">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div class="space-y-4 mb-8">
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase ml-1 mb-2 block">Start Date</label>
+                <input type="date" id="startDate"
+                  class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:border-primary transition-all" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-slate-500 uppercase ml-1 mb-2 block">End Date</label>
+                <input type="date" id="endDate"
+                  class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:border-primary transition-all" />
+              </div>
+            </div>
+            <button onclick="applyCustomRange()"
+              class="w-full bg-primary text-black font-bold py-4 rounded-2xl hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-primary/20">
+              Apply Filter
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ SMART AI INSIGHTS LOGIC (Inside Swup container) ══════════════════ -->
+      <script>
+      (function () {
+        'use strict';
+
+        let currentTab = 'analytics';
+        let insightsLoaded = false;
+        let currentHealthScore = null;
+        let currentInsightsCount = 0;
+        let currentRevenueLift = 0;
+        let currentCurrencyPrefix = '+' + (window.getUserCurrencySymbol ? window.getUserCurrencySymbol() : (window.STORE_CURRENCY_SYMBOL || '{{ user_currency_symbol|default:'₦' }}'));
+        let kpiAnimTimeouts = [];
+        let kpiRafIds = [];
+
+        function clearKPIAnimations() {
+          kpiAnimTimeouts.forEach(t => clearTimeout(t));
+          kpiAnimTimeouts = [];
+          kpiRafIds.forEach(id => cancelAnimationFrame(id));
+          kpiRafIds = [];
+        }
+
+        function animateNumberCount(el, targetValue, duration, startDelay, formatter) {
+          if (!el) return;
+          el.textContent = formatter ? formatter(0) : '0';
+
+          const t = setTimeout(() => {
+            const startTime = performance.now();
+            const startVal = 0;
+
+            function step(now) {
+              const elapsed = now - startTime;
+              const progress = Math.min(elapsed / duration, 1);
+              const ease = 1 - Math.pow(1 - progress, 3);
+              const current = Math.round(startVal + (targetValue - startVal) * ease);
+              el.textContent = formatter ? formatter(current) : current.toString();
+
+              if (progress < 1) {
+                const raf = requestAnimationFrame(step);
+                kpiRafIds.push(raf);
+              } else {
+                el.textContent = formatter ? formatter(targetValue) : targetValue.toString();
+              }
+            }
+
+            const raf = requestAnimationFrame(step);
+            kpiRafIds.push(raf);
+          }, startDelay);
+
+          kpiAnimTimeouts.push(t);
+        }
+
+        function animateKPINumbers() {
+          const countEl = document.getElementById('ai-stat-insights-count');
+          if (countEl) {
+            animateNumberCount(countEl, currentInsightsCount, 850, 80);
+          }
+
+          const liftEl = document.getElementById('ai-stat-revenue-lift');
+          if (liftEl) {
+            animateNumberCount(liftEl, currentRevenueLift, 1050, 130, (val) => {
+              return currentCurrencyPrefix + formatNum(val);
+            });
+          }
+        }
+
+        // Animate circular health gauge (circle fill & percentage counter)
+        function animateHealthGauge(score) {
+          const targetScore = typeof score === 'number' ? score : currentHealthScore;
+          const circle = document.getElementById('gauge-progress-circle');
+          const gaugeEl = document.getElementById('ai-gauge-pct');
+          const circumference = 301.59;
+          const targetOffset = circumference - (targetScore / 100) * circumference;
+
+          if (circle) {
+            circle.style.transition = 'none';
+            circle.style.strokeDashoffset = circumference.toString();
+            void circle.offsetHeight; // Force reflow
+          }
+
+          if (gaugeEl) {
+            gaugeEl.textContent = '0%';
+          }
+
+          const t = setTimeout(() => {
+            if (circle) {
+              circle.style.transition = 'stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1)';
+              circle.style.strokeDashoffset = targetOffset.toString();
+            }
+
+            if (gaugeEl) {
+              const startTime = performance.now();
+              const duration = 1000;
+
+              function countUp(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(targetScore * ease);
+                gaugeEl.textContent = `${current}%`;
+
+                if (progress < 1) {
+                  const raf = requestAnimationFrame(countUp);
+                  kpiRafIds.push(raf);
+                } else {
+                  gaugeEl.textContent = `${targetScore}%`;
+                }
+              }
+
+              const raf = requestAnimationFrame(countUp);
+              kpiRafIds.push(raf);
+            }
+          }, 180);
+
+          kpiAnimTimeouts.push(t);
+        }
+
+        // Trigger / replay reverse-ripple entrance animation for Smart AI Insights
+        function triggerInsightsRippleAnimation() {
+          const container = document.getElementById('ai-insights-tab');
+          if (!container) return;
+
+          clearKPIAnimations();
+
+          const elements = container.querySelectorAll('.insight-ripple-enter');
+          elements.forEach(el => {
+            el.style.animation = 'none';
+          });
+
+          // Force reflow across the subtree
+          void container.offsetHeight;
+
+          elements.forEach(el => {
+            el.style.animation = '';
+          });
+
+          // Animate KPI numbers and circular health gauge if already loaded
+          animateKPINumbers();
+          if (currentHealthScore !== null) {
+            animateHealthGauge(currentHealthScore);
+          }
+        }
+
+        // Global tab switcher attached directly to window
+        window.switchAnalyticsTab = function (tab) {
+          currentTab = tab;
+          const analyticsTab = document.getElementById('analytics-tab');
+          const insightsTab = document.getElementById('ai-insights-tab');
+          const btnA = document.getElementById('tab-analytics');
+          const btnI = document.getElementById('tab-ai-insights');
+
+          if (!analyticsTab || !insightsTab) return;
+
+          if (tab === 'analytics') {
+            analyticsTab.classList.remove('hidden');
+            insightsTab.classList.add('hidden');
+            if (btnA) {
+              btnA.classList.add('active');
+              btnA.classList.remove('text-slate-500', 'dark:text-slate-400');
+            }
+            if (btnI) {
+              btnI.classList.remove('active');
+              btnI.classList.add('text-slate-500', 'dark:text-slate-400');
+            }
+          } else {
+            analyticsTab.classList.add('hidden');
+            insightsTab.classList.remove('hidden');
+            if (btnI) {
+              btnI.classList.add('active');
+              btnI.classList.remove('text-slate-500', 'dark:text-slate-400');
+            }
+            if (btnA) {
+              btnA.classList.remove('active');
+              btnA.classList.add('text-slate-500', 'dark:text-slate-400');
+            }
+
+            // Always replay entrance animation on switching to AI Insights
+            triggerInsightsRippleAnimation();
+
+            if (!insightsLoaded) {
+              loadInsights(false);
+            }
+          }
+
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+
+        // Refresh Insights Trigger
+        window.refreshInsights = function () {
+          insightsLoaded = false;
+          loadInsights(true);
+        };
+
+        let insightsPollInterval = null;
+
+        function pollInsightsTask(taskId) {
+          const refreshBtn = document.getElementById('refresh-insights-btn');
+          const refreshIcon = document.getElementById('refresh-icon');
+          const token = localStorage.getItem('access_token');
+
+          if (insightsPollInterval) clearInterval(insightsPollInterval);
+
+          let attempts = 0;
+          const maxAttempts = 60; // 60 * 2.5s = 150s max
+
+          insightsPollInterval = setInterval(async () => {
+            attempts++;
+            if (attempts > maxAttempts) {
+              clearInterval(insightsPollInterval);
+              insightsPollInterval = null;
+              if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+              if (refreshBtn) refreshBtn.disabled = false;
+              showErrorBanner('AI insights generation took longer than expected. Please try refreshing again.');
+              clearSkeletons();
+              return;
+            }
+
+            try {
+              const res = await fetch(`/api/business/ai-insights/status/${taskId}/`, {
+                headers: {
+                  'Authorization': 'Bearer ' + token,
+                  'Content-Type': 'application/json'
+                }
+              });
+              const data = await res.json();
+
+              if (data.status === 'completed') {
+                clearInterval(insightsPollInterval);
+                insightsPollInterval = null;
+                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+                if (refreshBtn) refreshBtn.disabled = false;
+
+                const insightsData = data.data;
+                insightsLoaded = true;
+
+                renderTopKPIs(insightsData.metrics_snapshot, insightsData.opportunities);
+                renderSummary(insightsData.summary);
+                renderOpportunities(insightsData.opportunities);
+                renderRecommendations(insightsData.recommendations);
+              } else if (data.status === 'failed') {
+                clearInterval(insightsPollInterval);
+                insightsPollInterval = null;
+                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+                if (refreshBtn) refreshBtn.disabled = false;
+                showErrorBanner(data.error || 'Failed to generate insights.');
+                clearSkeletons();
+              }
+              // If pending, keep polling with refresh spinner active
+            } catch (err) {
+              // Ignore temporary network errors during background polling
+            }
+          }, 2500);
+        }
+
+        function loadInsights(forceRefresh) {
+          const refreshBtn = document.getElementById('refresh-insights-btn');
+          const refreshIcon = document.getElementById('refresh-icon');
+          if (refreshIcon) refreshIcon.classList.add('animate-spin');
+          if (refreshBtn) refreshBtn.disabled = true;
+
+          showSkeletons();
+          hideErrorBanner();
+
+          const token = localStorage.getItem('access_token');
+          const url = '/api/business/ai-insights/' + (forceRefresh ? '?refresh=true' : '');
+
+          fetch(url, {
+            headers: {
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+            }
+          })
+          .then(r => r.json())
+          .then(res => {
+            if (!res.status) {
+              if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+              if (refreshBtn) refreshBtn.disabled = false;
+              showErrorBanner();
+              clearSkeletons();
+              return;
+            }
+
+            // If background generation task is active (identical pattern to Campaign AI Creator)
+            if (res.generating && res.task_id) {
+              pollInsightsTask(res.task_id);
+              return;
+            }
+
+            // Immediately available from cache
+            if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            if (refreshBtn) refreshBtn.disabled = false;
+
+            const data = res.data;
+            insightsLoaded = true;
+
+            renderTopKPIs(data.metrics_snapshot, data.opportunities);
+            renderSummary(data.summary);
+            renderOpportunities(data.opportunities);
+            renderRecommendations(data.recommendations);
+          })
+          .catch(err => {
+            console.error('AI Insights load failed:', err);
+            if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            if (refreshBtn) refreshBtn.disabled = false;
+            showErrorBanner();
+            clearSkeletons();
+          });
+        }
+
+        function renderTopKPIs(m, opps) {
+          if (!m) return;
+          const c = (m.currency ? (window.CURRENCY_SYMBOLS_MAP?.[m.currency] || m.currency) : null) || (window.getUserCurrencySymbol ? window.getUserCurrencySymbol() : (window.STORE_CURRENCY_SYMBOL || '{{ user_currency_symbol|default:'₦' }}'));
+          const oppCount = opps ? opps.length : 0;
+          
+          currentInsightsCount = oppCount + (m.active_alerts || 0);
+
+          const actedPill = document.getElementById('ai-stat-acted-pill');
+          if (actedPill) actedPill.textContent = `${oppCount} Tracked`;
+
+          const mom = m.mom_change_pct || 0;
+          currentRevenueLift = m.sales_this_month || 0;
+          currentCurrencyPrefix = (mom >= 0 ? '+' : '') + c;
+
+          const momEl = document.getElementById('ai-stat-mom-text');
+          if (momEl) {
+            const isUp = mom >= 0;
+            momEl.className = `text-xs ${isUp ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'} mt-1 flex items-center gap-1`;
+            momEl.innerHTML = `<i data-lucide="${isUp ? 'trending-up' : 'trending-down'}" class="w-3.5 h-3.5"></i> ${(isUp ? '+' : '') + mom}% vs last month`;
+          }
+
+          const oppCounter = document.getElementById('ai-opp-counter');
+          if (oppCounter) oppCounter.textContent = `${oppCount} IDENTIFIED`;
+
+          // Dynamic Store Operational Health Score from live backend snapshot
+          const score = (m && typeof m.operational_health_score === 'number')
+            ? m.operational_health_score
+            : 85;
+          currentHealthScore = score;
+
+          const circle = document.getElementById('gauge-progress-circle');
+          const gaugeEl = document.getElementById('ai-gauge-pct');
+          const statusEl = document.getElementById('ai-gauge-status');
+
+          if (circle) circle.classList.remove('animate-pulse');
+          if (gaugeEl) gaugeEl.classList.remove('animate-pulse');
+
+          // Dynamically color-code the gauge based on health tier
+          const isDark = document.documentElement.classList.contains('dark');
+          let strokeColor = isDark ? '#cfff45' : '#29594b'; // Optimal (green)
+          let statusColor = 'text-emerald-500 dark:text-emerald-400';
+          let statusText = m.health_status || (score >= 80 ? 'Optimal' : (score >= 65 ? 'Good' : (score >= 50 ? 'Fair' : 'Needs Attention')));
+
+          if (score >= 80) {
+            strokeColor = isDark ? '#cfff45' : '#29594b';
+            statusColor = 'text-emerald-500 dark:text-emerald-400';
+          } else if (score >= 65) {
+            strokeColor = 'hsl(173, 80%, 40%)';
+            statusColor = 'text-teal-500 dark:text-teal-400';
+          } else if (score >= 50) {
+            strokeColor = 'hsl(38, 92%, 50%)';
+            statusColor = 'text-amber-500 dark:text-amber-400';
+          } else {
+            strokeColor = 'hsl(0, 84%, 60%)';
+            statusColor = 'text-rose-500 dark:text-rose-400';
+          }
+
+          if (circle) {
+            circle.setAttribute('stroke', strokeColor);
+          }
+          if (statusEl) {
+            statusEl.innerHTML = `<span class="font-semibold ${statusColor}">${statusText} (${score}%)</span> <span class="text-slate-400 font-normal">· Store Operational Health</span>`;
+          }
+
+          // Trigger counting animations
+          animateKPINumbers();
+          animateHealthGauge(currentHealthScore);
+
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function renderSummary(summaryText) {
+          const el = document.getElementById('ai-summary-content');
+          if (!el) return;
+          if (!summaryText) {
+            el.innerHTML = '<p class="text-slate-400 text-sm">No business summary generated yet.</p>';
+            return;
+          }
+          el.innerHTML = `<p class="text-slate-700 dark:text-slate-200 text-sm sm:text-[15px] leading-relaxed">${escHtml(summaryText)}</p>`;
+        }
+
+        const PRIORITY_MAP = {
+          high_impact: { label: 'High Impact', badgeCls: 'badge-high', cardCls: 'card-high', dot: 'bg-rose-500' },
+          opportunity: { label: 'Opportunity', badgeCls: 'badge-opport', cardCls: 'card-opport', dot: 'bg-blue-500' },
+          watch:       { label: 'Watch',       badgeCls: 'badge-watch', cardCls: 'card-watch', dot: 'bg-amber-500' },
+          positive:    { label: 'Positive',    badgeCls: 'badge-positive', cardCls: 'card-positive', dot: 'bg-emerald-500' }
+        };
+
+        function renderOpportunities(opps) {
+          const grid = document.getElementById('ai-opportunities-grid');
+          if (!grid) return;
+
+          if (!opps || opps.length === 0) {
+            grid.innerHTML = `
+              <div class="glass-card p-8 rounded-2xl text-center text-slate-400 text-sm">
+                No specific opportunities flagged right now. Keep recording transactions and product updates to uncover deeper insights.
+              </div>`;
+            return;
+          }
+
+          grid.innerHTML = opps.map((o, idx) => {
+            const pKey = (o.priority || 'opportunity').toLowerCase().replace(' ', '_');
+            const p = PRIORITY_MAP[pKey] || PRIORITY_MAP['opportunity'];
+            const delay = 430 + (idx * 70);
+
+            return `
+              <div class="insight-card rounded-2xl p-5 sm:p-6 ${p.cardCls} flex flex-col justify-between insight-ripple-enter" style="--insight-delay: ${delay}ms;">
+                <div>
+                  <div class="flex items-start justify-between gap-3 mb-2.5">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full ${p.dot}"></span>
+                      <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white font-display leading-tight">${escHtml(o.title)}</h4>
+                    </div>
+                    <span class="text-[9px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 ${p.badgeCls}">${p.label}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">${escHtml(o.description)}</p>
+                </div>
+                
+                <div class="pt-3 border-t border-slate-200/40 dark:border-white/5 space-y-1.5">
+                  ${o.metric ? `
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Metric:</span>
+                      <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">${escHtml(o.metric)}</span>
+                    </div>` : ''}
+                  ${o.action ? `
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Action:</span>
+                      <span class="text-xs text-slate-800 dark:text-slate-200 font-medium">${escHtml(o.action)}</span>
+                    </div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const CTA_ACTIONS = {
+          create_campaign: { label: 'Create Campaign', href: '/growth',                    icon: 'megaphone', cls: 'bg-primary text-black hover:bg-emerald-400 shadow-primary/20' },
+          view_inventory:  { label: 'View Products',   href: '/products',                  icon: 'box',       cls: 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-white/15 border border-slate-300 dark:border-white/15' },
+          review_pricing:  { label: 'Adjust Prices',   href: '/products',                  icon: 'sliders',   cls: 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-white/15 border border-slate-300 dark:border-white/15' },
+          view_invoices:   { label: 'Review Invoices', href: '/invoices',                  icon: 'file-text', cls: 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white hover:bg-slate-300 dark:hover:bg-white/15 border border-slate-300 dark:border-white/15' }
+        };
+
+        function renderRecommendations(recs) {
+          const list = document.getElementById('ai-recommendations-list');
+          if (!list) return;
+
+          if (!recs || recs.length === 0) {
+            list.innerHTML = `<p class="text-slate-400 text-sm py-4 text-center">No recommendations at this moment.</p>`;
+            return;
+          }
+
+          list.innerHTML = recs.map((r, idx) => {
+            const cta = CTA_ACTIONS[r.cta_type] || CTA_ACTIONS['create_campaign'];
+            const delay = 570 + (idx * 70);
+            return `
+              <div class="p-4 rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/15 transition-all space-y-3 shadow-sm insight-ripple-enter" style="--insight-delay: ${delay}ms;">
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    ${idx + 1}
+                  </span>
+                  <div class="flex-1 min-w-0">
+                    <h4 class="text-sm font-bold text-slate-900 dark:text-white leading-snug">${escHtml(r.title)}</h4>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${escHtml(r.description)}</p>
+                  </div>
+                </div>
+
+                ${cta ? `
+                  <div class="pt-1">
+                    <a href="${cta.href}" class="w-full text-center px-3.5 py-2 rounded-xl text-xs font-bold ${cta.cls} transition-all shadow-md flex items-center justify-center gap-1.5 shrink-0">
+                      <i data-lucide="${cta.icon}" class="w-3.5 h-3.5"></i>
+                      <span>${cta.label}</span>
+                    </a>
+                  </div>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // ── Helper to format Markdown and Thought Process ──
+        // AI Q&A Manager — Directly routes to /ai-manager
+        window.setAIQuestion = function (btn) {
+          const q = btn.dataset.q;
+          if (q) {
+            window.location.href = `/ai-manager?question=${encodeURIComponent(q)}`;
+          }
+        };
+
+        window.askAIManager = function () {
+          const input = document.getElementById('ai-ask-input');
+          const question = (input ? input.value : '').trim();
+          if (!question) return;
+          window.location.href = `/ai-manager?question=${encodeURIComponent(question)}`;
+        };
+
+        function showSkeletons() {
+          // Reset gauge into active reloading state
+          const circle = document.getElementById('gauge-progress-circle');
+          const gaugeEl = document.getElementById('ai-gauge-pct');
+          const statusEl = document.getElementById('ai-gauge-status');
+          const circumference = 301.59;
+
+          if (circle) {
+            circle.style.transition = 'none';
+            circle.style.strokeDashoffset = circumference.toString();
+            circle.setAttribute('stroke', 'rgba(128,128,128,0.25)');
+            circle.classList.add('animate-pulse');
+          }
+          if (gaugeEl) {
+            gaugeEl.textContent = '--%';
+            gaugeEl.classList.add('animate-pulse');
+          }
+          if (statusEl) {
+            statusEl.innerHTML = '<span class="inline-flex items-center gap-1.5 text-primary text-xs font-medium"><i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Recalculating health...</span>';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          }
+
+          document.getElementById('ai-summary-content').innerHTML = `
+            <div class="space-y-2 py-2">
+              <div class="skeleton h-4 rounded w-full"></div>
+              <div class="skeleton h-4 rounded w-5/6"></div>
+              <div class="skeleton h-4 rounded w-3/4"></div>
+            </div>`;
+          document.getElementById('ai-opportunities-grid').innerHTML = `
+            <div class="skeleton h-32 rounded-2xl insight-ripple-enter" style="--insight-delay: 430ms;"></div>
+            <div class="skeleton h-32 rounded-2xl insight-ripple-enter" style="--insight-delay: 500ms;"></div>
+            <div class="skeleton h-32 rounded-2xl insight-ripple-enter" style="--insight-delay: 570ms;"></div>`;
+          document.getElementById('ai-recommendations-list').innerHTML = `
+            <div class="skeleton h-20 rounded-2xl insight-ripple-enter" style="--insight-delay: 570ms;"></div>
+            <div class="skeleton h-20 rounded-2xl insight-ripple-enter" style="--insight-delay: 640ms;"></div>
+            <div class="skeleton h-20 rounded-2xl insight-ripple-enter" style="--insight-delay: 710ms;"></div>`;
+        }
+
+        function clearSkeletons() {
+          const circle = document.getElementById('gauge-progress-circle');
+          const gaugeEl = document.getElementById('ai-gauge-pct');
+          const statusEl = document.getElementById('ai-gauge-status');
+          if (circle) circle.classList.remove('animate-pulse');
+          if (gaugeEl) {
+            gaugeEl.classList.remove('animate-pulse');
+            if (gaugeEl.textContent === '--%') gaugeEl.textContent = '0%';
+          }
+          if (statusEl) statusEl.textContent = 'Store Operational Health Score';
+          document.getElementById('ai-summary-content').innerHTML = '<p class="text-slate-400 text-sm">No summary available.</p>';
+          document.getElementById('ai-opportunities-grid').innerHTML = '';
+          document.getElementById('ai-recommendations-list').innerHTML = '';
+        }
+
+        function showErrorBanner(msg) {
+          const b = document.getElementById('ai-error-banner');
+          if (b) {
+            b.classList.remove('hidden');
+            if (msg) {
+              const descEl = b.querySelector('.text-xs');
+              if (descEl) descEl.textContent = msg;
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          }
+        }
+
+        function hideErrorBanner() {
+          const b = document.getElementById('ai-error-banner');
+          if (b) b.classList.add('hidden');
+        }
+
+        function formatNum(n) {
+          if (!n) return '0';
+          if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+          if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+          return Math.round(n).toLocaleString();
+        }
+
+        function escHtml(str) {
+          return (str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        // Initialize tab event bindings
+        function initAnalyticsAiInsights() {
+          const btnA = document.getElementById('tab-analytics');
+          const btnI = document.getElementById('tab-ai-insights');
+          if (btnA) {
+            btnA.onclick = function (e) {
+              e.preventDefault();
+              switchAnalyticsTab('analytics');
+            };
+          }
+          if (btnI) {
+            btnI.onclick = function (e) {
+              e.preventDefault();
+              switchAnalyticsTab('ai-insights');
+            };
+          }
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // Execute immediately
+        initAnalyticsAiInsights();
+
+        // Listen for Swup and DOM events
+        document.addEventListener('DOMContentLoaded', initAnalyticsAiInsights);
+        document.addEventListener('swup:page:view', initAnalyticsAiInsights);
+        document.addEventListener('swup:contentReplaced', initAnalyticsAiInsights);
+
+        if (window.flezSwup && window.flezSwup.hooks) {
+          window.flezSwup.hooks.on('page:view', () => {
+            if (document.getElementById('ai-insights-tab')) {
+              insightsLoaded = false;
+              initAnalyticsAiInsights();
+            }
+          });
+        }
+
+      })();
+      </script>
+      <!-- ══════════════════ /SMART AI INSIGHTS LOGIC ══════════════════ -->
+
+    </main>
+  </div>
+
+  {% include "partials/scripts.html" %}
+
+</body>
+</html>

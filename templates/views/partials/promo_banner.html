@@ -1,0 +1,115 @@
+{% if promo_active or not is_store_open %}
+<div
+  id="store-alerts-container"
+  class="sticky top-0 z-[100] w-full flex flex-col transition-all shadow-md"
+>
+  {% if not is_store_open %}
+  <div
+    id="store-closed-banner"
+    class="bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-100 px-4 py-2 text-center text-xs md:text-sm font-bold tracking-wide flex items-center justify-center gap-2 border-b border-red-300 dark:border-red-500/30"
+  >
+    <i data-lucide="clock" class="w-4 h-4"></i>
+    <span
+      >We are currently closed. You can browse our catalog, but placing orders
+      is disabled.</span
+    >
+  </div>
+  {% endif %} {% if promo_active %}
+  <div
+    id="promo-banner"
+    class="bg-rose-500 text-white px-4 py-2 text-center text-xs font-bold tracking-wide flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6 transition-all"
+  >
+    <div class="flex items-center gap-2">
+      <i data-lucide="tag" class="w-4 h-4"></i>
+      <span>Special Offer! Get {{ promo_percentage }}% off all products.</span>
+    </div>
+    {% if promo_end_date %}
+    <div class="flex items-center gap-2 bg-black/20 px-3 py-1 rounded-full">
+      <i data-lucide="clock" class="w-4 h-4 animate-pulse"></i>
+      <span
+        >Ends in:
+        <span
+          id="promo-countdown"
+          data-end-date="{{ promo_end_date }}"
+          class="font-display font-black tracking-widest text-yellow-300"
+        ></span
+      ></span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    function pushHeaderDown() {
+      const container = document.getElementById("store-alerts-container");
+      const nav = document.querySelector("nav");
+      const mains = document.querySelectorAll("main");
+
+      let offset = 0;
+      if (container && container.offsetHeight > 0) {
+        offset = container.offsetHeight;
+      }
+
+      if (offset > 0 && nav) {
+        nav.style.top = offset + "px";
+        mains.forEach((main) => {
+          main.style.marginTop = offset + "px";
+        });
+      } else if (nav) {
+        nav.style.top = "0px";
+        mains.forEach((main) => {
+          main.style.marginTop = "0px";
+        });
+      }
+    }
+
+    const countdownEl = document.getElementById("promo-countdown");
+    if (countdownEl) {
+      const endDateStr = countdownEl.getAttribute("data-end-date");
+      if (endDateStr) {
+        const endDate = new Date(endDateStr).getTime();
+
+        function updateCountdown() {
+          const now = new Date().getTime();
+          const distance = endDate - now;
+
+          if (distance < 0) {
+            countdownEl.innerText = "EXPIRED";
+            document.getElementById("promo-banner").style.display = "none";
+            pushHeaderDown(); // Recalculate height
+            return;
+          }
+
+          const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+          const hours = Math.floor(
+            (distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60),
+          );
+          const minutes = Math.floor(
+            (distance % (1000 * 60 * 60)) / (1000 * 60),
+          );
+          const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+          let display = "";
+          if (days > 0) display += days + "d ";
+          display += String(hours).padStart(2, "0") + "h ";
+          display += String(minutes).padStart(2, "0") + "m ";
+          display += String(seconds).padStart(2, "0") + "s";
+
+          countdownEl.innerText = display;
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+      }
+    }
+
+    pushHeaderDown();
+    window.addEventListener("resize", pushHeaderDown);
+    if (window.swup) {
+      window.swup.hooks.on("page:view", pushHeaderDown);
+    }
+  });
+</script>
+{% endif %}

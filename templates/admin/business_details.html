@@ -1,0 +1,622 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Business Details - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/static/admin/js/utils.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="mb-8 flex items-center justify-between">
+        <div>
+          <button
+            onclick="window.history.back()"
+            class="mb-4 flex items-center text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <svg
+              class="w-5 h-5 mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 19l-7-7 7-7"
+              ></path>
+            </svg>
+            Back to User Details
+          </button>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2" data-translate>
+            Business Details
+          </h1>
+          <p class="text-gray-600" data-translate>
+            Comprehensive business information and analytics
+          </p>
+        </div>
+        <button
+          onclick="toggleNotifications()"
+          class="relative p-3 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <svg
+            class="w-6 h-6"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            ></path>
+          </svg>
+          <span
+            id="notificationBadge"
+            class="hidden absolute top-1 right-1 w-3 h-3 bg-red-500 rounded-full"
+          ></span>
+        </button>
+      </div>
+
+      <!-- Loading State -->
+      <div
+        id="loadingState"
+        class="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center"
+      >
+        <div
+          class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"
+        ></div>
+        <p class="text-gray-600" data-translate>Loading business details...</p>
+      </div>
+
+      <!-- Error State -->
+      <div
+        id="errorState"
+        class="hidden bg-red-50 border border-red-200 rounded-xl p-6 mb-6"
+      >
+        <div class="flex items-center">
+          <svg
+            class="w-6 h-6 text-red-600 mr-3"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            ></path>
+          </svg>
+          <p class="text-red-800" id="errorMessage" data-translate>
+            Failed to load business details
+          </p>
+        </div>
+      </div>
+
+      <!-- Business Details Content -->
+      <div id="businessDetailsContent" class="hidden">
+        <!-- Tabs -->
+        <div
+          class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6"
+        >
+          <div class="border-b border-gray-200">
+            <nav class="flex -mb-px">
+              <button
+                onclick="switchTab('overview')"
+                id="tab-overview"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600"
+              >
+                <span data-translate>Overview</span>
+              </button>
+              <button
+                onclick="switchTab('cashiers')"
+                id="tab-cashiers"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              >
+                <span data-translate>Cashiers</span>
+              </button>
+              <button
+                onclick="switchTab('managers')"
+                id="tab-managers"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              >
+                <span data-translate>Managers</span>
+              </button>
+              <button
+                onclick="switchTab('stocks')"
+                id="tab-stocks"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              >
+                <span data-translate>Stocks</span>
+              </button>
+              <button
+                onclick="switchTab('sales')"
+                id="tab-sales"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              >
+                <span data-translate>Sales</span>
+              </button>
+              <button
+                onclick="switchTab('sales-by-cashier')"
+                id="tab-sales-by-cashier"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              >
+                <span data-translate>Sales by Cashier</span>
+              </button>
+              <button
+                onclick="switchTab('ai-usage')"
+                id="tab-ai-usage"
+                class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+              >
+                <span data-translate>AI Usage</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- Tab Content -->
+          <div class="p-6">
+            <!-- Overview Tab -->
+            <div id="tab-content-overview" class="tab-content">
+              <div id="overviewContent">
+                <!-- Business Info, Subscription, AI Usage will be loaded here -->
+              </div>
+            </div>
+
+            <!-- Cashiers Tab -->
+            <div id="tab-content-cashiers" class="tab-content hidden">
+              <div class="mb-4">
+                <input
+                  type="text"
+                  id="cashierSearch"
+                  placeholder="Search cashiers..."
+                  class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  onkeyup="debounceSearch('cashiers')"
+                />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full">
+                  <thead>
+                    <tr class="border-b border-gray-200">
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Name
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Email
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Department
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Status
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Created
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="cashiersTableBody">
+                    <tr>
+                      <td
+                        colspan="5"
+                        class="text-center py-8 text-gray-500"
+                        data-translate
+                      >
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="cashiersPagination" class="mt-4"></div>
+            </div>
+
+            <!-- Managers Tab -->
+            <div id="tab-content-managers" class="tab-content hidden">
+              <div class="mb-4">
+                <input
+                  type="text"
+                  id="managerSearch"
+                  placeholder="Search managers..."
+                  class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  onkeyup="debounceSearch('managers')"
+                />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full">
+                  <thead>
+                    <tr class="border-b border-gray-200">
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Name
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Email
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Department
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Permissions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="managersTableBody">
+                    <tr>
+                      <td
+                        colspan="4"
+                        class="text-center py-8 text-gray-500"
+                        data-translate
+                      >
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="managersPagination" class="mt-4"></div>
+            </div>
+
+            <!-- Stocks Tab -->
+            <div id="tab-content-stocks" class="tab-content hidden">
+              <div class="mb-4">
+                <input
+                  type="text"
+                  id="stockSearch"
+                  placeholder="Search stocks..."
+                  class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  onkeyup="debounceSearch('stocks')"
+                />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full">
+                  <thead>
+                    <tr class="border-b border-gray-200">
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Item Name
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Quantity
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Price
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Department
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Created
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="stocksTableBody">
+                    <tr>
+                      <td
+                        colspan="5"
+                        class="text-center py-8 text-gray-500"
+                        data-translate
+                      >
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="stocksPagination" class="mt-4"></div>
+            </div>
+
+            <!-- Sales Tab -->
+            <div id="tab-content-sales" class="tab-content hidden">
+              <div class="mb-4 flex gap-4">
+                <input
+                  type="text"
+                  id="salesSearch"
+                  placeholder="Search sales..."
+                  class="flex-1 md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                  onkeyup="debounceSearch('sales')"
+                />
+                <select
+                  id="salesStatusFilter"
+                  onchange="loadSales()"
+                  class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                >
+                  <option value="">All Status</option>
+                  <option value="completed" data-translate>Completed</option>
+                  <option value="pending" data-translate>Pending</option>
+                </select>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full">
+                  <thead>
+                    <tr class="border-b border-gray-200">
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Invoice ID
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Status
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Amount
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Cashier
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Date
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="salesTableBody">
+                    <tr>
+                      <td
+                        colspan="5"
+                        class="text-center py-8 text-gray-500"
+                        data-translate
+                      >
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="salesPagination" class="mt-4"></div>
+            </div>
+
+            <!-- Sales by Cashier Tab -->
+            <div id="tab-content-sales-by-cashier" class="tab-content hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full">
+                  <thead>
+                    <tr class="border-b border-gray-200">
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Cashier
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Total Sales
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Total Invoices
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Completed
+                      </th>
+                      <th
+                        class="text-left py-3 px-4 text-sm font-semibold text-gray-700"
+                        data-translate
+                      >
+                        Pending
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="salesByCashierTableBody">
+                    <tr>
+                      <td
+                        colspan="5"
+                        class="text-center py-8 text-gray-500"
+                        data-translate
+                      >
+                        Loading...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- AI Usage Tab -->
+            <div id="tab-content-ai-usage" class="tab-content hidden">
+              <div id="aiUsageContent">
+                <!-- AI Usage stats and progress bar will be loaded here -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Overlay -->
+    <div
+      id="notificationsOverlay"
+      class="hidden fixed inset-0 z-50 overflow-hidden"
+    >
+      <div
+        onclick="toggleNotifications()"
+        class="absolute inset-0 bg-black bg-opacity-50 transition-opacity"
+      ></div>
+      <div
+        class="absolute right-0 top-0 h-full w-96 bg-white shadow-2xl transform transition-transform duration-300 ease-in-out"
+      >
+        <div class="flex flex-col h-full">
+          <div
+            class="flex items-center justify-between p-6 border-b border-gray-200"
+          >
+            <h2 class="text-xl font-semibold text-gray-900" data-translate>
+              Notifications
+            </h2>
+            <div class="flex items-center space-x-2">
+              <button
+                onclick="markAllNotificationsRead()"
+                class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Mark all as read"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                onclick="loadNotifications()"
+                class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Refresh"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  ></path>
+                </svg>
+              </button>
+              <button
+                onclick="toggleNotifications()"
+                class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                title="Close"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  ></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="flex border-b border-gray-200">
+            <button
+              onclick="switchNotificationTab('unread')"
+              id="tabUnread"
+              class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-indigo-600 text-indigo-600 bg-indigo-50"
+            >
+              <span data-translate>Unread</span>
+              <span
+                id="unreadCount"
+                class="ml-2 px-2 py-0.5 text-xs font-semibold bg-indigo-600 text-white rounded-full"
+                >0</span
+              >
+            </button>
+            <button
+              onclick="switchNotificationTab('read')"
+              id="tabRead"
+              class="flex-1 px-6 py-3 text-sm font-medium text-center border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            >
+              <span data-translate>Read</span>
+            </button>
+          </div>
+
+          <div
+            id="notificationsList"
+            class="flex-1 overflow-y-auto p-6 space-y-3"
+          >
+            <div class="text-center py-8 text-gray-500" data-translate>
+              Loading...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Set userId from template context before loading business_details.js
+      window.templateUserId = "{{ user_id }}";
+    </script>
+    <script src="/static/admin/js/business_details.js"></script>
+  </body>
+</html>

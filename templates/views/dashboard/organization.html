@@ -1,0 +1,1259 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Organization | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body
+    class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <div id="sidebar-container"></div>
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .swup-transition-main {
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+          html.is-animating .swup-transition-main {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+          }
+          .sidebar-link.active {
+            @apply bg-primary/10 text-primary border-r-4 border-primary;
+          }
+          .glass-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+          }
+          html.dark .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: none;
+          }
+          ::-webkit-scrollbar {
+            width: 6px;
+          }
+          ::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+          }
+
+          .frost-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+          }
+          html.dark .frost-modal {
+            background: rgba(0, 0, 0, 0.6);
+          }
+          .frost-modal.show {
+            display: flex;
+          }
+          .frost-modal-content {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 480px;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+          }
+          html.dark .frost-modal-content {
+            background: rgba(30, 41, 59, 0.7);
+            border-color: rgba(255, 255, 255, 0.1);
+          }
+          #manager-modal {
+            padding: 0.75rem;
+          }
+          @media (min-width: 640px) {
+            #manager-modal {
+              padding: 1.5rem;
+            }
+          }
+          #manager-modal,
+          #manager-modal * {
+            border-radius: 0px !important;
+          }
+          .dropdown-menu {
+            display: none;
+          }
+          .dropdown-menu.show {
+            display: block;
+          }
+
+          .org-tab-btn.active {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+            font-weight: 700 !important;
+          }
+          html.dark .org-tab-btn.active {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            color: white !important;
+          }
+          .org-tab-btn {
+            display: block !important;
+            width: 100% !important;
+            text-align: left !important;
+            padding: 0.75rem 1rem !important;
+            font-size: 0.875rem !important;
+            font-weight: 500 !important;
+            border-radius: 0.5rem !important;
+            transition: all 0.2s !important;
+            color: #475569 !important;
+            background-color: transparent;
+          }
+          html.dark .org-tab-btn {
+            color: #94a3b8 !important;
+          }
+          .org-tab-btn:hover {
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+          }
+          html.dark .org-tab-btn:hover {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            color: white !important;
+          }
+
+          /* Mobile Horizontal Tab Highlights */
+          @media (max-width: 768px) {
+            .org-tab-btn {
+              border-radius: 0 !important;
+              border-bottom: 2px solid transparent !important;
+              white-space: nowrap !important;
+            }
+            .org-tab-btn.active {
+              background-color: transparent !important;
+              border-bottom-color: #29594b !important;
+              color: #29594b !important;
+            }
+            html.dark .org-tab-btn.active {
+              background-color: transparent !important;
+              border-bottom-color: #cfff45 !important;
+              color: #cfff45 !important;
+            }
+          }
+        </style>
+        <!-- Dynamic Header Injection -->
+        <div
+          id="header-mount"
+          data-title="Organization"
+          data-subtitle="Manage your business structure and staff."
+        ></div>
+        <template id="header-actions-template">
+          <button
+            id="theme-toggle"
+            class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0"
+          >
+            <i data-lucide="sun" class="w-5 h-5"></i>
+          </button>
+          <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+          <div
+            class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary"
+          >
+            JF
+          </div>
+        </template>
+
+        <div
+          class="flex flex-col md:flex-row flex-1 overflow-hidden px-6 sm:px-10 pt-6 pb-10 max-w-6xl w-full mx-auto"
+        >
+          <!-- Tabs Sidebar (Horizontal on Mobile, Vertical on Desktop) -->
+          <div
+            class="flex md:flex-col gap-2 md:gap-1 overflow-x-auto custom-scrollbar md:w-64 flex-shrink-0 w-full md:w-auto border-b md:border-b-0 border-slate-200 dark:border-white/10 pb-4 md:pb-0 mb-6 md:mb-0 md:sticky md:top-0 md:pt-24 md:pr-8 bg-transparent"
+          >
+            <div
+              class="flex md:flex-col gap-1 w-full md:w-auto min-w-max md:min-w-0"
+            >
+              <button
+                class="org-tab-btn w-full active px-4 py-2.5 md:p-3"
+                onclick="switchOrgTab('categories')"
+                id="btn-tab-categories"
+              >
+                <div
+                  class="flex items-center justify-center md:justify-start gap-2 md:gap-3"
+                >
+                  <i
+                    data-lucide="layers"
+                    class="w-4 h-4 md:w-5 md:h-5 text-primary shrink-0"
+                  ></i>
+                  <span class="text-xs md:text-sm font-medium">Categories</span>
+                </div>
+              </button>
+              <button
+                class="org-tab-btn w-full px-4 py-2.5 md:p-3"
+                onclick="switchOrgTab('staff')"
+                id="btn-tab-staff"
+              >
+                <div
+                  class="flex items-center justify-center md:justify-start gap-2 md:gap-3"
+                >
+                  <i
+                    data-lucide="users"
+                    class="w-4 h-4 md:w-5 md:h-5 text-primary shrink-0"
+                  ></i>
+                  <span class="text-xs md:text-sm font-medium">Staff</span>
+                </div>
+              </button>
+              <button
+                class="org-tab-btn w-full px-4 py-2.5 md:p-3"
+                onclick="switchOrgTab('managers')"
+                id="btn-tab-managers"
+              >
+                <div
+                  class="flex items-center justify-center md:justify-start gap-2 md:gap-3"
+                >
+                  <i
+                    data-lucide="user-check"
+                    class="w-4 h-4 md:w-5 md:h-5 text-primary shrink-0"
+                  ></i>
+                  <span class="text-xs md:text-sm font-medium">Managers</span>
+                </div>
+              </button>
+              <button
+                class="org-tab-btn w-full px-4 py-2.5 md:p-3"
+                onclick="switchOrgTab('departments')"
+                id="btn-tab-departments"
+              >
+                <div
+                  class="flex items-center justify-center md:justify-start gap-2 md:gap-3"
+                >
+                  <i
+                    data-lucide="git-branch"
+                    class="w-4 h-4 md:w-5 md:h-5 text-primary shrink-0"
+                  ></i>
+                  <span class="text-xs md:text-sm font-medium"
+                    >Departments</span
+                  >
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Content Area -->
+          <div class="flex-1 overflow-y-auto relative bg-transparent">
+            <div class="w-full">
+              <!-- Categories Tab -->
+              <div
+                id="tab-categories"
+                class="org-tab-pane"
+                style="
+                  display: block;
+                  animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+                "
+              >
+                <div class="overflow-y-auto flex-1 w-full space-y-8">
+                  <div
+                    class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-200 dark:border-white/10 mb-8 gap-4"
+                  >
+                    <div>
+                      <h1
+                        class="text-base font-display font-bold text-slate-900 dark:text-white mb-1"
+                      >
+                        Product Categories
+                      </h1>
+                      <p class="text-xs text-slate-600 dark:text-slate-400">
+                        Organize and manage your product.
+                      </p>
+                    </div>
+
+                    <div
+                      class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0"
+                    >
+                      <!-- Search Bar -->
+                      <div class="relative w-full sm:w-auto">
+                        <i
+                          data-lucide="search"
+                          class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"
+                        ></i>
+                        <input
+                          id="category-search"
+                          type="text"
+                          placeholder="Search categories..."
+                          class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary/50 w-full sm:w-48 lg:w-64 transition-all placeholder:text-slate-600"
+                        />
+                      </div>
+
+                      <button
+                        onclick="openAddModal()"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-black rounded-xl text-xs sm:text-sm font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/10 whitespace-nowrap w-full sm:w-auto"
+                      >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Add Category</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Grid Container -->
+                  <div
+                    id="categories-grid"
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-8"
+                  >
+                    <!-- Categories injected by JS -->
+                  </div>
+                </div>
+
+                <!-- Add Category Modal -->
+                <div id="add-category-modal" class="frost-modal">
+                  <div class="frost-modal-content p-8">
+                    <div class="flex items-center justify-between mb-8">
+                      <div>
+                        <h3
+                          class="text-sm font-display font-bold text-slate-900 dark:text-white"
+                        >
+                          New Category
+                        </h3>
+                        <p
+                          class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate"
+                        >
+                          Create a new product department
+                        </p>
+                      </div>
+                      <button
+                        onclick="closeAddModal()"
+                        class="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all"
+                      >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                      </button>
+                    </div>
+
+                    <div class="space-y-6">
+                      <div class="space-y-2">
+                        <label
+                          class="text-[10px] text-slate-500 font-bold uppercase tracking-widest ml-1"
+                          >Category Name</label
+                        >
+                        <input
+                          id="add-cat-name"
+                          type="text"
+                          placeholder="e.g. Electronics"
+                          class="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl px-5 py-4 text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all"
+                        />
+                      </div>
+
+                      <div class="flex gap-3 pt-4">
+                        <button
+                          onclick="closeAddModal()"
+                          class="flex-1 px-6 py-4 bg-black/5 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-bold rounded-2xl hover:bg-black/10 dark:hover:bg-white/10 transition-all"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          id="create-cat-btn"
+                          class="flex-1 px-6 py-4 bg-primary text-black font-bold rounded-2xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+                        >
+                          Create Category
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Edit Category Modal -->
+                <div id="edit-category-modal" class="frost-modal">
+                  <div class="frost-modal-content p-8">
+                    <div class="flex items-center justify-between mb-8">
+                      <div>
+                        <h3
+                          class="text-sm font-display font-bold text-slate-900 dark:text-white"
+                        >
+                          Edit Category
+                        </h3>
+                        <p
+                          class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate"
+                        >
+                          Update the department name
+                        </p>
+                      </div>
+                      <button
+                        onclick="closeEditModal()"
+                        class="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all"
+                      >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                      </button>
+                    </div>
+
+                    <div class="space-y-6">
+                      <div class="space-y-2">
+                        <label
+                          class="text-[10px] text-slate-500 font-bold uppercase tracking-widest ml-1"
+                          >Category Name</label
+                        >
+                        <input
+                          id="edit-cat-name"
+                          type="text"
+                          class="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl px-5 py-4 text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all"
+                        />
+                      </div>
+
+                      <div class="flex gap-3 pt-4">
+                        <button
+                          onclick="closeEditModal()"
+                          class="flex-1 px-6 py-4 bg-black/5 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-bold rounded-2xl hover:bg-black/10 dark:hover:bg-white/10 transition-all"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          id="save-cat-btn"
+                          class="flex-1 px-6 py-4 bg-primary text-black font-bold rounded-2xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+                        >
+                          Save Changes
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Staff Tab -->
+              <div
+                id="tab-staff"
+                class="org-tab-pane"
+                style="
+                  display: none;
+                  animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+                "
+              >
+                <div class="overflow-y-auto flex-1 w-full space-y-8">
+                  <div
+                    class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-200 dark:border-white/10 mb-8 gap-4"
+                  >
+                    <div>
+                      <h1
+                        class="text-base font-display font-bold text-slate-900 dark:text-white mb-1"
+                      >
+                        Staff Management
+                      </h1>
+                      <p class="text-xs text-slate-600 dark:text-slate-400">
+                        Monitor employee activity and performance.
+                      </p>
+                    </div>
+                    <div
+                      class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0"
+                    >
+                      <!-- Search Bar -->
+                      <div class="relative w-full sm:w-auto">
+                        <i
+                          data-lucide="search"
+                          class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"
+                        ></i>
+                        <input
+                          id="staff-filter-search"
+                          type="text"
+                          placeholder="Search staff..."
+                          class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary/50 w-full sm:w-48 lg:w-64 transition-all"
+                        />
+                      </div>
+
+                      <a
+                        href="/create-employee"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-black rounded-xl text-xs sm:text-sm font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/10 whitespace-nowrap w-full sm:w-auto"
+                      >
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Add Employee</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div class="glass-card rounded-3xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-left">
+                        <thead>
+                          <tr
+                            class="text-[10px] text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/5"
+                          >
+                            <th class="px-6 py-4">Employee</th>
+                            <th class="px-6 py-4">Role</th>
+                            <th class="px-6 py-4">Department</th>
+                            <th class="px-6 py-4">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody
+                          id="staff-tbody"
+                          class="divide-y divide-slate-200 dark:divide-white/5"
+                        >
+                          <!-- Staff Rows injected by JS -->
+                        </tbody>
+                      </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div
+                      class="px-6 py-4 border-t border-white/5 flex items-center justify-between"
+                    >
+                      <p
+                        id="staff-pagination-info"
+                        class="text-xs text-slate-500 truncate"
+                      >
+                        Showing 0 of 0 staff
+                      </p>
+                      <div class="flex gap-2">
+                        <button
+                          id="staff-prev-btn"
+                          class="px-3 py-1 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-lg text-xs hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          id="staff-next-btn"
+                          class="px-3 py-1 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-lg text-xs hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Managers Tab -->
+              <div
+                id="tab-managers"
+                class="org-tab-pane"
+                style="
+                  display: none;
+                  animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+                "
+              >
+                <div
+                  id="managers-view"
+                  class="overflow-y-auto flex-1 w-full space-y-8"
+                >
+                  <div
+                    class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-200 dark:border-white/10 mb-8 gap-4"
+                  >
+                    <div>
+                      <h1
+                        class="text-base font-display font-bold text-slate-900 dark:text-white mb-1"
+                      >
+                        Managers
+                      </h1>
+                      <p class="text-xs text-slate-600 dark:text-slate-400">
+                        Manage all system managers and their roles.
+                      </p>
+                    </div>
+                    <div
+                      class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0"
+                    >
+                      <!-- Search Bar -->
+                      <div class="relative w-full sm:w-auto">
+                        <i
+                          data-lucide="search"
+                          class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"
+                        ></i>
+                        <input
+                          id="managers-filter-search"
+                          type="text"
+                          placeholder="Search managers..."
+                          class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary/50 w-full sm:w-48 lg:w-64 transition-all"
+                        />
+                      </div>
+
+                      <button
+                        onclick="window.openManagerModal()"
+                        class="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-black rounded-xl text-xs sm:text-sm font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/10 whitespace-nowrap w-full sm:w-auto"
+                      >
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>New Manager</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Manager Roles Table -->
+                  <div class="glass-card rounded-3xl overflow-hidden">
+                    <div class="overflow-x-auto w-full">
+                      <table class="w-full text-left min-w-[800px]">
+                        <thead>
+                          <tr
+                            class="text-[10px] text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/5"
+                          >
+                            <th class="px-6 py-4">Manager</th>
+                            <th class="px-6 py-4">Department</th>
+                            <th class="px-6 py-4">Permissions Control</th>
+                            <th class="px-6 py-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody
+                          id="managers-tbody"
+                          class="divide-y divide-slate-200 dark:divide-white/5"
+                        >
+                          <!-- Managers Rows injected by JS -->
+                        </tbody>
+                      </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div
+                      class="px-6 py-4 border-t border-white/5 flex items-center justify-between"
+                    >
+                      <p
+                        id="managers-pagination-info"
+                        class="text-xs text-slate-500 truncate"
+                      >
+                        Showing 0 of 0 managers
+                      </p>
+                      <div class="flex gap-2">
+                        <button
+                          id="managers-prev-btn"
+                          class="px-3 py-1 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-lg text-xs hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Previous
+                        </button>
+                        <button
+                          id="managers-next-btn"
+                          class="px-3 py-1 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-lg text-xs hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Manager Modal (Custom, Zero Border-Radius, Mobile & Theme Responsive) -->
+                <div
+                  id="manager-modal"
+                  class="frost-modal !p-3 sm:!p-6 md:!p-8"
+                >
+                  <div
+                    class="w-full max-w-2xl max-h-[94vh] sm:max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl !rounded-none text-slate-900 dark:text-white transition-all overflow-hidden"
+                  >
+                    <!-- Header -->
+                    <div
+                      class="px-5 py-4 sm:px-7 sm:py-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between shrink-0 bg-white dark:bg-slate-900"
+                    >
+                      <div>
+                        <h3
+                          id="manager-modal-title"
+                          class="text-base sm:text-lg font-display font-bold text-slate-900 dark:text-white tracking-tight"
+                        >
+                          New Manager
+                        </h3>
+                        <p
+                          id="manager-modal-subtitle"
+                          class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate"
+                        >
+                          Create administrative access for personnel
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onclick="window.closeManagerModal()"
+                        class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors !rounded-none"
+                        aria-label="Close"
+                      >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                      </button>
+                    </div>
+
+                    <!-- Scrollable Body -->
+                    <div class="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+                      <input type="hidden" id="manager-modal-id" />
+
+                      <!-- Full Name & Email -->
+                      <div
+                        class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5"
+                      >
+                        <div class="space-y-1.5">
+                          <label
+                            class="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block"
+                            >Full Name</label
+                          >
+                          <input
+                            type="text"
+                            id="m-fullname"
+                            placeholder="e.g. Adewale Musa"
+                            class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 !rounded-none px-4 py-2.5 sm:py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-800 focus:ring-1 focus:ring-primary transition-all"
+                          />
+                        </div>
+                        <div class="space-y-1.5">
+                          <label
+                            class="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block"
+                            >Email Address</label
+                          >
+                          <input
+                            type="email"
+                            id="m-email"
+                            placeholder="e.g. adewale@flezpay.com"
+                            class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 !rounded-none px-4 py-2.5 sm:py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-800 focus:ring-1 focus:ring-primary transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <!-- Department & Job Title -->
+                      <div
+                        class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5"
+                      >
+                        <div class="space-y-1.5">
+                          <label
+                            class="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block"
+                            >Department</label
+                          >
+                          <div class="relative">
+                            <select
+                              id="m-department"
+                              class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 !rounded-none px-4 py-2.5 sm:py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-800 focus:ring-1 focus:ring-primary transition-all cursor-pointer appearance-none"
+                            >
+                              <option value="">Loading...</option>
+                            </select>
+                            <i
+                              data-lucide="chevron-down"
+                              class="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+                            ></i>
+                          </div>
+                        </div>
+                        <div class="space-y-1.5">
+                          <label
+                            class="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider block"
+                            >Job Title</label
+                          >
+                          <input
+                            type="text"
+                            id="m-jobtitle"
+                            placeholder="e.g. Lead Inventory Manager"
+                            class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 !rounded-none px-4 py-2.5 sm:py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-primary focus:bg-white dark:focus:bg-slate-800 focus:ring-1 focus:ring-primary transition-all"
+                          />
+                        </div>
+                      </div>
+
+                      <!-- Access Control Section -->
+                      <div
+                        class="pt-2 border-t border-slate-100 dark:border-slate-800/80"
+                      >
+                        <div class="flex items-center gap-2 mb-1">
+                          <i
+                            data-lucide="shield-check"
+                            class="w-4 h-4 text-primary"
+                          ></i>
+                          <h4
+                            class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider"
+                          >
+                            Access Control Permissions
+                          </h4>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                          Select the operational capabilities assigned to this
+                          manager.
+                        </p>
+                      </div>
+
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-add-stock"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Add Stock</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Allow creating new inventory items</span
+                            >
+                          </div>
+                        </label>
+
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-edit-stock"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Edit Stock</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Modify stock quantities & pricing</span
+                            >
+                          </div>
+                        </label>
+
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-add-cashier"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Add Cashier</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Create cashier / staff accounts</span
+                            >
+                          </div>
+                        </label>
+
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-edit-cashier"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Edit Cashier</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Manage cashier access & limits</span
+                            >
+                          </div>
+                        </label>
+
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-manage-online-store"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Online Store</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Manage store orders & layout</span
+                            >
+                          </div>
+                        </label>
+
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-manage-payroll"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Manage Payroll</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Process payroll & payouts</span
+                            >
+                          </div>
+                        </label>
+
+                        <label
+                          class="flex items-center gap-3 p-3.5 !rounded-none border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 cursor-pointer hover:border-primary/50 hover:bg-primary/5 dark:hover:bg-primary/10 transition-all group select-none"
+                        >
+                          <div
+                            class="relative flex items-center justify-center shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="m-manage-finances"
+                              class="peer h-4 w-4 cursor-pointer appearance-none !rounded-none border border-slate-300 dark:border-slate-600 transition-all checked:bg-primary checked:border-primary"
+                            />
+                            <i
+                              data-lucide="check"
+                              class="absolute h-3 w-3 text-white dark:text-bg-dark opacity-0 peer-checked:opacity-100 transition-opacity"
+                            ></i>
+                          </div>
+                          <div class="flex flex-col">
+                            <span
+                              class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors"
+                              >Manage Finances</span
+                            >
+                            <span
+                              class="text-[10px] text-slate-500 dark:text-slate-400"
+                              >Transfers, withdrawals & wallet</span
+                            >
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+
+                    <!-- Footer / Actions -->
+                    <div
+                      class="px-5 py-4 sm:px-7 sm:py-5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col-reverse sm:flex-row gap-3 shrink-0 bg-slate-50/80 dark:bg-slate-900/90"
+                    >
+                      <button
+                        type="button"
+                        onclick="window.closeManagerModal()"
+                        class="w-full sm:flex-1 py-3 px-5 !rounded-none bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm transition-all text-center"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        id="submit-manager-btn"
+                        onclick="window.handleSubmitManager()"
+                        class="w-full sm:flex-1 py-3 px-5 !rounded-none bg-primary hover:bg-primary/90 text-black font-bold text-xs sm:text-sm transition-all shadow-md shadow-primary/20 text-center flex items-center justify-center"
+                      >
+                        Save Manager
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Departments Tab -->
+            <div
+              id="tab-departments"
+              class="org-tab-pane"
+              style="
+                display: none;
+                animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+              "
+            >
+              <div
+                id="departments-view"
+                class="overflow-y-auto flex-1 w-full space-y-8"
+              >
+                <div
+                  class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-slate-200 dark:border-white/10 mb-8 gap-4"
+                >
+                  <div>
+                    <h1
+                      class="text-base font-display font-bold text-slate-900 dark:text-white mb-1"
+                    >
+                      Departments
+                    </h1>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">
+                      Manage business units and structure.
+                    </p>
+                  </div>
+                  <div
+                    class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0"
+                  >
+                    <!-- Search Bar -->
+                    <div class="relative w-full sm:w-auto">
+                      <i
+                        data-lucide="search"
+                        class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"
+                      ></i>
+                      <input
+                        id="departments-filter-search"
+                        type="text"
+                        placeholder="Search departments..."
+                        class="bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary/50 w-full sm:w-48 lg:w-64 transition-all"
+                      />
+                    </div>
+
+                    <button
+                      onclick="openAddDeptModal()"
+                      class="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-black rounded-xl text-xs sm:text-sm font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/10 whitespace-nowrap w-full sm:w-auto"
+                    >
+                      <i data-lucide="plus" class="w-4 h-4"></i>
+                      <span>New Department</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="glass-card rounded-3xl overflow-hidden">
+                  <div class="overflow-x-auto w-full">
+                    <table class="w-full text-left min-w-[800px]">
+                      <thead>
+                        <tr
+                          class="text-[10px] text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/5"
+                        >
+                          <th class="px-6 py-4">Department Name</th>
+                          <th class="px-6 py-4">Description</th>
+                          <th class="px-6 py-4">Staff Count</th>
+                          <th class="px-6 py-4">Manager Count</th>
+                          <th class="px-6 py-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody
+                        id="departments-tbody"
+                        class="divide-y divide-slate-200 dark:divide-white/5"
+                      >
+                        <!-- Departments Rows injected by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                  <!-- Pagination -->
+                  <div
+                    class="px-6 py-4 border-t border-white/5 flex items-center justify-between"
+                  >
+                    <p
+                      id="departments-pagination-info"
+                      class="text-xs text-slate-500 truncate"
+                    >
+                      Showing 0 of 0 departments
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Add Department Modal -->
+              <div id="add-dept-modal" class="frost-modal">
+                <div class="frost-modal-content p-8">
+                  <div class="flex items-center justify-between mb-8">
+                    <div>
+                      <h3
+                        class="text-sm font-display font-bold text-slate-900 dark:text-white"
+                      >
+                        New Department
+                      </h3>
+                      <p
+                        class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate"
+                      >
+                        Create a new business unit
+                      </p>
+                    </div>
+                    <button
+                      onclick="closeAddDeptModal()"
+                      class="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all"
+                    >
+                      <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+
+                  <div class="space-y-6">
+                    <div class="space-y-2">
+                      <label
+                        class="text-[10px] text-slate-500 font-bold uppercase tracking-widest ml-1"
+                        >Department Name</label
+                      >
+                      <input
+                        id="add-dept-name"
+                        type="text"
+                        placeholder="e.g. Sales"
+                        class="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl px-5 py-4 text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all"
+                      />
+                    </div>
+                    <div class="space-y-2">
+                      <label
+                        class="text-[10px] text-slate-500 font-bold uppercase tracking-widest ml-1"
+                        >Description</label
+                      >
+                      <textarea
+                        id="add-dept-desc"
+                        rows="3"
+                        placeholder="Briefly describe this department's role..."
+                        class="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl px-5 py-4 text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all resize-none"
+                      ></textarea>
+                    </div>
+
+                    <div class="flex gap-3 pt-4">
+                      <button
+                        onclick="closeAddDeptModal()"
+                        class="flex-1 px-6 py-4 bg-black/5 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-bold rounded-2xl hover:bg-black/10 dark:hover:bg-white/10 transition-all"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        id="create-dept-btn"
+                        class="flex-1 px-6 py-4 bg-primary text-black font-bold rounded-2xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+                      >
+                        Create Department
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Edit Department Modal -->
+              <div id="edit-dept-modal" class="frost-modal">
+                <div class="frost-modal-content p-8">
+                  <div class="flex items-center justify-between mb-8">
+                    <div>
+                      <h3
+                        class="text-sm font-display font-bold text-slate-900 dark:text-white"
+                      >
+                        Edit Department
+                      </h3>
+                      <p
+                        class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate"
+                      >
+                        Update business unit details
+                      </p>
+                    </div>
+                    <button
+                      onclick="closeEditDeptModal()"
+                      class="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all"
+                    >
+                      <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+
+                  <div class="space-y-6">
+                    <input type="hidden" id="edit-dept-id" />
+                    <div class="space-y-2">
+                      <label
+                        class="text-[10px] text-slate-500 font-bold uppercase tracking-widest ml-1"
+                        >Department Name</label
+                      >
+                      <input
+                        id="edit-dept-name"
+                        type="text"
+                        placeholder="Department name"
+                        class="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl px-5 py-4 text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all"
+                      />
+                    </div>
+                    <div class="space-y-2">
+                      <label
+                        class="text-[10px] text-slate-500 font-bold uppercase tracking-widest ml-1"
+                        >Description</label
+                      >
+                      <textarea
+                        id="edit-dept-desc"
+                        rows="3"
+                        placeholder="Department description..."
+                        class="w-full bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl px-5 py-4 text-slate-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all resize-none"
+                      ></textarea>
+                    </div>
+
+                    <div class="flex gap-3 pt-4">
+                      <button
+                        onclick="closeEditDeptModal()"
+                        class="flex-1 px-6 py-4 bg-black/5 dark:bg-white/5 text-slate-600 dark:text-slate-300 font-bold rounded-2xl hover:bg-black/10 dark:hover:bg-white/10 transition-all"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        id="save-dept-btn"
+                        class="flex-1 px-6 py-4 bg-primary text-black font-bold rounded-2xl hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
+                      >
+                        Save Changes
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="org-modals"></div>
+
+    {% include "partials/scripts.html" %}
+  </body>
+</html>

@@ -1,0 +1,90 @@
+{% load store_url static currency_tags %}
+<!-- Video Showcase / Urban Motion (Metro Pulse) -->
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="video" class="py-12 md:py-20 px-4 md:px-8 w-full border-t border-slate-200 dark:border-white/8 transition-all {% if sec.settings.width_mode == 'full' %}max-w-none px-0{% else %}max-w-7xl mx-auto{% endif %}" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- Section Header (Metro Pulse Aesthetic) -->
+    <div class="max-w-3xl mb-8 md:mb-10 px-2">
+        <h2 data-field="title" class="text-2xl sm:text-3xl md:text-4xl font-display font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+            {{ sec.settings.title|default:'Behind the Scenes & Product Motion' }}
+        </h2>
+        <p data-field="subtitle" class="text-xs sm:text-sm md:text-base text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+            {{ sec.settings.subtitle|default:'Watch our latest product drops and brand showcase in action' }}
+        </p>
+    </div>
+
+    <!-- Video Card Container -->
+    <div class="relative w-full {% if sec.settings.width_mode != 'full' %}px-1 sm:px-2{% endif %}">
+        <div data-video-wrap class="{% if sec.settings.aspect_ratio == '9/16' %}max-w-sm sm:max-w-md mx-auto{% elif sec.settings.aspect_ratio == '4/5' %}max-w-md sm:max-w-lg mx-auto{% elif sec.settings.aspect_ratio == '1/1' %}max-w-xl mx-auto{% elif sec.settings.aspect_ratio == '4/3' %}max-w-4xl mx-auto{% endif %}">
+            <div data-video-frame class="relative w-full overflow-hidden rounded-2xl md:rounded-3xl border border-slate-200 dark:border-white/10 bg-slate-900 shadow-xl metro-pulse-card transition-all group" style="aspect-ratio: {% if sec.settings.aspect_ratio == '21/9' %}21/9{% elif sec.settings.aspect_ratio == '4/3' %}4/3{% elif sec.settings.aspect_ratio == '9/16' %}9/16{% elif sec.settings.aspect_ratio == '4/5' %}4/5{% elif sec.settings.aspect_ratio == '1/1' %}1/1{% else %}16/9{% endif %};">
+            
+            <!-- YouTube Embed Frame -->
+            <div data-video-container="youtube" class="w-full h-full relative {% if sec.settings.source_type == 'upload' and sec.settings.video_url %}hidden{% endif %}">
+                {% if sec.settings.youtube_url %}
+                <iframe
+                    data-youtube-iframe
+                    src="{% format_video_embed sec.settings.youtube_url autoplay=sec.settings.autoplay loop=sec.settings.loop muted=sec.settings.muted controls=sec.settings.controls %}"
+                    title="{{ sec.settings.title|default:'Metro Pulse Video' }}"
+                    class="w-full h-full border-0 absolute inset-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen
+                    loading="lazy"
+                ></iframe>
+                {% else %}
+                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0a0a10] text-white">
+                    <div class="w-16 h-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center mb-4 text-primary shadow-lg shadow-primary/20">
+                        <i data-lucide="play" class="w-7 h-7 ml-0.5"></i>
+                    </div>
+                    <span class="font-display font-bold text-xs uppercase tracking-wider text-slate-200">NO YOUTUBE LINK CONFIGURED</span>
+                    <span class="text-xs text-slate-400 mt-1">Add a YouTube link in the store builder settings</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Direct Uploaded HTML5 Video -->
+            <div data-video-container="upload" class="w-full h-full relative {% if sec.settings.source_type != 'upload' and sec.settings.youtube_url or not sec.settings.video_url %}hidden{% endif %}">
+                {% if sec.settings.video_url %}
+                <div class="relative w-full h-full flex items-center justify-center bg-black">
+                    <video
+                        data-video-element
+                        src="{{ sec.settings.video_url }}"
+                        {% if sec.settings.poster_image %}poster="{{ sec.settings.poster_image }}"{% endif %}
+                        {% if sec.settings.controls|default:True %}controls{% endif %}
+                        {% if sec.settings.autoplay %}autoplay muted{% endif %}
+                        {% if sec.settings.loop %}loop{% endif %}
+                        {% if sec.settings.muted %}muted{% endif %}
+                        playsinline
+                        preload="metadata"
+                        class="w-full h-full object-cover cursor-pointer"
+                    >
+                        <source src="{{ sec.settings.video_url }}">
+                        Your browser does not support HTML5 video.
+                    </video>
+                    <!-- Interactive Play / Pause Overlay -->
+                    <button type="button" data-video-play-overlay class="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/20 transition-all cursor-pointer group/btn {% if sec.settings.autoplay %}hidden{% endif %}" aria-label="Play Video">
+                        <span class="w-16 h-16 rounded-2xl bg-primary text-white flex items-center justify-center shadow-xl shadow-primary/30 transform group-hover/btn:scale-110 transition-transform">
+                            <i data-lucide="play" class="w-7 h-7 ml-0.5 fill-white text-white"></i>
+                        </span>
+                    </button>
+                </div>
+                {% else %}
+                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-[#0a0a10] text-white">
+                    <div class="w-16 h-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center mb-4 text-primary shadow-lg shadow-primary/20">
+                        <i data-lucide="video" class="w-7 h-7"></i>
+                    </div>
+                    <span class="font-display font-bold text-xs uppercase tracking-wider text-slate-200">NO VIDEO FILE UPLOADED</span>
+                    <span class="text-xs text-slate-400 mt-1">Upload a video (max 30MB) in the store builder settings</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+            <!-- Video Caption / Production Credit -->
+            <div data-video-caption-wrap class="{% if not sec.settings.caption %}hidden{% endif %} flex items-center justify-between mt-3 px-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span data-field="caption" class="flex items-center gap-1.5">
+                    <i data-lucide="disc" class="w-3.5 h-3.5 text-primary"></i>
+                    <span>{{ sec.settings.caption|default:'' }}</span>
+                </span>
+            </div>
+        </div>
+    </div>
+</section>

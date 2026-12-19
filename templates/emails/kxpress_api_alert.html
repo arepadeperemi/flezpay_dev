@@ -1,0 +1,21 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Kxpress API Alert - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+  Kxpress Logistics API Alert
+</h1>
+<p class="body-text">A waybill generation request was processed for a user order.</p>
+
+<div class="info-card">
+  <p style="margin-top:0;">Action: <strong>Waybill Generation</strong></p>
+  <p>Invoice ID: <strong>{{ invoice_id }}</strong></p>
+  <p style="margin-bottom:0;">API Response / Error:<br><code style="font-family: monospace; font-size: 13px; white-space: pre-wrap;">{{ api_message }}</code></p>
+</div>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">This is an automated system alert sent from the Flezpay backend infrastructure.</p>
+{% endblock %}

@@ -17,6 +17,7 @@ urlpatterns = [
     path('mail/', admin_views.admin_mail_page, name='admin_mail_page'),
     path('push-notifications/', admin_views.admin_push_notifications_page, name='admin_push_notifications_page'),
     path('crypto-wallets/', admin_views.admin_crypto_wallets_page, name='admin_crypto_wallets_page'),
+    path('crypto-payment-routes/', admin_views.admin_crypto_payment_routes_page, name='admin_crypto_payment_routes_page'),
     path('users/<str:user_id>/', admin_views.admin_user_detail_page, name='admin_user_detail_page'),
     path('users/<str:user_id>/business/', admin_views.admin_business_details_page, name='admin_business_details_page'),
     
@@ -48,6 +49,9 @@ urlpatterns = [
     path('api/crypto-chains/add', csrf_exempt(admin_views.admin_add_crypto_chain), name='admin_api_add_crypto_chain'),
     path('api/crypto-assets/<int:asset_id>/delete', csrf_exempt(admin_views.admin_delete_crypto_asset), name='admin_api_delete_crypto_asset'),
     path('api/crypto-chains/<int:chain_id>/delete', csrf_exempt(admin_views.admin_delete_crypto_chain), name='admin_api_delete_crypto_chain'),
+    path('api/crypto-payment-v1-routes', admin_views.admin_crypto_payment_v1_routes, name='admin_api_crypto_payment_v1_routes'),
+    path('api/crypto-payment-v1-routes/create', csrf_exempt(admin_views.admin_crypto_payment_v1_route_create), name='admin_api_crypto_payment_v1_route_create'),
+    path('api/crypto-payment-v1-routes/<int:route_id>/update', csrf_exempt(admin_views.admin_crypto_payment_v1_route_update), name='admin_api_crypto_payment_v1_route_update'),
     
     # Pending Withdrawals
     path('pending-withdrawals/', admin_views.admin_pending_withdrawals_page, name='admin_pending_withdrawals_page'),

@@ -10,7 +10,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 from api.models import CryptoLedger, UserSecure, CryptoLedgerSweepWallet
 from api.external.encryption import Encryption
-from api.crypto.chain_config import ASSET_CHAINS
+from api.crypto.chain_config import ASSET_CHAINS, chain_environment
 
 # Always import crypto libraries for ciphertext generation
 from Crypto.PublicKey import RSA
@@ -23,10 +23,6 @@ load_dotenv()
 cipher = Encryption()
 
 # Circle USDC configuration
-CIRCLE_API_KEY = os.getenv('CIRCLE_USDC_API_KEY', os.getenv('CIRCLE_USDC_TESTNET', ''))
-CIRCLE_BASE_URL = os.getenv('CIRCLE_BASE_URL', 'https://api.circle.com/v1')
-HEX_ENCODED_ENTITY_SECRET = os.getenv('HEX_ENCODED_ENTITY_SECRET_KEY', '')
-
 # Supported networks mapping
 SUPPORTED_NETWORKS = {
     chain: config["circle_network"]
@@ -48,7 +44,7 @@ def uuid7str():
 class CircleUSDC:
     """Class for managing Circle USDC wallet operations using direct API calls"""
     
-    def __init__(self, api_key=None, base_url=None):
+    def __init__(self, api_key=None, base_url=None, chain=None):
         """
         Initialize Circle USDC wallet handler
         
@@ -60,14 +56,24 @@ class CircleUSDC:
         if api_key:
             self.api_key = api_key
         else:
-            self.api_key = os.getenv('CIRCLE_USDC_TESTNET') or os.getenv('CIRCLE_USDC_API_KEY') or ''
+            environment = chain_environment(chain) if chain else None
+            if environment == 'testnet':
+                self.api_key = (
+                    os.getenv('CIRCLE_USDC_TESTNET')
+                    or ''
+                )
+            else:
+                self.api_key = (
+                    os.getenv('CIRCLE_USDC_API_KEY')
+                    or ''
+                )
         
         self.BASE_URL = base_url or os.getenv('CIRCLE_BASE_URL', 'https://api.circle.com/v1')
         self.base_url = self.BASE_URL  # Keep both for compatibility
         self.hex_encoded_entity_secret = os.getenv('HEX_ENCODED_ENTITY_SECRET_KEY', '')
         
         if not self.api_key:
-            raise Exception("Circle API key not configured. Set CIRCLE_USDC_TESTNET or CIRCLE_USDC_API_KEY environment variable.")
+            raise Exception("Circle API key not configured. Set CIRCLE_USDC_TESTNET for testnet or CIRCLE_USDC_API_KEY for mainnet.")
         if not self.hex_encoded_entity_secret:
             raise Exception("Entity secret not configured. Set HEX_ENCODED_ENTITY_SECRET_KEY environment variable.")
         
@@ -127,15 +133,15 @@ class CircleUSDC:
         """Alias for __createPublicKey for backward compatibility"""
         return self.__createPublicKey()
     
-    def createWalletSet(self):
+    def createWalletSet(self, idempotency_key=None):
         """Create a new wallet set using direct API calls (matches helper script)"""
         try:
             ciphertext = self.__generateCiphertextEntity()
             
-            url = "https://api.circle.com/v1/w3s/developer/walletSets"
+            url = f"{self.BASE_URL}/w3s/developer/walletSets"
             payload = {
                 "entitySecretCiphertext": ciphertext,
-                "idempotencyKey": uuid7str()
+                "idempotencyKey": idempotency_key or uuid7str()
             }
 
             response = requests.post(url, json=payload, headers=self.headers, timeout=30)
@@ -180,6 +186,51 @@ class CircleUSDC:
             raise Exception(f"Exception when calling WalletSetsApi->get_wallet_sets: {str(e)}")
         except Exception as e:
             raise
+
+    def create_checkout_wallet(self, chain, idempotency_key):
+        """Create a unique Circle-managed USDC deposit wallet for one checkout.
+
+        The idempotency key must be stable for a payment session so that a retry
+        after an API timeout returns the same wallet instead of creating another.
+        """
+        chain_code = str(chain or '').strip().upper()
+        if chain_code not in SUPPORTED_NETWORKS:
+            raise ValueError(f'Circle does not support USDC wallets on {chain_code or "the requested chain"}.')
+        if not idempotency_key:
+            raise ValueError('A stable Circle idempotency key is required for checkout wallets.')
+
+        from uuid import NAMESPACE_URL, uuid5
+
+        wallet_set_key = str(uuid5(NAMESPACE_URL, f'flezpay:checkout:{idempotency_key}:wallet-set'))
+        wallet_key = str(uuid5(NAMESPACE_URL, f'flezpay:checkout:{idempotency_key}:wallet'))
+        wallet_set_id = self.createWalletSet(wallet_set_key)
+        payload = {
+            'idempotencyKey': wallet_key,
+            'blockchains': [SUPPORTED_NETWORKS[chain_code]],
+            'accountType': 'EOA',
+            'count': 1,
+            'entitySecretCiphertext': self.__generateCiphertextEntity(),
+            'walletSetId': wallet_set_id,
+        }
+        response = requests.post(
+            f'{self.BASE_URL}/w3s/developer/wallets',
+            json=payload,
+            headers={**self.headers, 'X-Request-Id': uuid7str()},
+            timeout=30,
+        )
+        response.raise_for_status()
+        wallets = response.json().get('data', {}).get('wallets') or []
+        if len(wallets) != 1 or not wallets[0].get('id') or not wallets[0].get('address'):
+            raise RuntimeError('Circle returned an incomplete checkout wallet response.')
+        wallet = wallets[0]
+        if str(wallet.get('blockchain') or '').upper() != SUPPORTED_NETWORKS[chain_code]:
+            raise RuntimeError('Circle returned a wallet on a different blockchain than requested.')
+        return {
+            'wallet_id': wallet['id'],
+            'address': wallet['address'],
+            'blockchain': wallet['blockchain'],
+            'wallet_set_id': wallet_set_id,
+        }
     
     def _create_wallet_set(self):
         """Internal method to create wallet set (alias for createWalletSet)"""
@@ -470,6 +521,45 @@ class CircleUSDC:
         payload = response.json().get('data', {})
         items = payload.get('transactions', [])
         return items if isinstance(items, list) else []
+
+    def usdc_token_ids(self, wallet_id):
+        """Resolve USDC token IDs from Circle's indexed wallet balance metadata."""
+        response = requests.get(
+            f'{self.BASE_URL}/w3s/wallets/{wallet_id}/balances',
+            params={'includeAll': 'true'},
+            headers={**self.headers, 'X-Request-Id': uuid7str()}, timeout=30,
+        )
+        response.raise_for_status()
+        balances = response.json().get('data', {}).get('tokenBalances') or []
+        token_ids = set()
+        for balance in balances:
+            token = balance.get('token') or {}
+            if str(token.get('symbol') or '').upper() == 'USDC':
+                token_id = token.get('id') or balance.get('tokenId')
+                if token_id:
+                    token_ids.add(str(token_id))
+        return token_ids
+
+    def transfer_usdc(self, wallet_id, destination_address, amount, token_id, idempotency_key):
+        """Initiate a USDC transfer from a Circle-managed checkout wallet."""
+        if Decimal(str(amount)) <= 0 or not token_id:
+            raise ValueError('A positive transfer amount and Circle USDC token ID are required.')
+        payload = {
+            'idempotencyKey': str(idempotency_key),
+            'walletId': wallet_id,
+            'tokenId': token_id,
+            'destinationAddress': destination_address,
+            'amounts': [str(amount)],
+            'feeLevel': 'MEDIUM',
+            'entitySecretCiphertext': self.__generateCiphertextEntity(),
+        }
+        response = requests.post(
+            f'{self.BASE_URL}/w3s/developer/transactions/transfer',
+            json=payload,
+            headers={**self.headers, 'X-Request-Id': uuid7str()}, timeout=30,
+        )
+        response.raise_for_status()
+        return response.json().get('data', {})
 
     def get_transaction(self, transaction_id):
         """Fetch the latest status for a Circle transaction."""

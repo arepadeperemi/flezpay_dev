@@ -1,0 +1,29 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Verification Declined - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+  Verification Update
+</h1>
+<p class="body-text">Hello {% if user_name %}<strong>{{ user_name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">We regret to inform you that your recent verification submission could not be approved. Our team has reviewed your details and found issues that require your attention.</p>
+
+<div class="info-card" style="background-color: #fef2f2; border-color: #fecaca;">
+  <p style="margin-top:0; color: #991b1b;">Verification Status: <strong style="color: #7f1d1d;">Declined</strong></p>
+  {% if verification_date %}
+  <p style="margin-bottom:0; color: #991b1b;">Review Date: <strong style="color: #7f1d1d;">{{ verification_date }}</strong></p>
+  {% endif %}
+</div>
+
+<p class="body-text">Please log in to your dashboard to review the verification requirements and resubmit clear, valid documentation.</p>
+
+<a href="https://flezpay.com" class="btn-primary">Resubmit Verification</a>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>The Flezpay Verification Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">Need help with verification? Contact us at <a href="mailto:verification@flezpay.com" style="color: #10b981;">verification@flezpay.com</a>.</p>
+{% endblock %}

@@ -1,0 +1,397 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Admin Dashboard - Team Members</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">Team Members</h1>
+          <p class="text-gray-600">
+            Manage the leadership and team shown on the About Us page
+          </p>
+        </div>
+        <button
+          onclick="
+            document.getElementById('createModal').classList.remove('hidden')
+          "
+          class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+        >
+          + Add Member
+        </button>
+      </div>
+
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <table class="w-full">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th
+                class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+              >
+                Name
+              </th>
+              <th
+                class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+              >
+                Role
+              </th>
+              <th
+                class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+              >
+                Department
+              </th>
+              <th
+                class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+              >
+                Order
+              </th>
+              <th
+                class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+              >
+                Action
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            {% for member in members %}
+            <tr>
+              <td
+                class="px-6 py-4 text-sm text-gray-900 font-medium flex items-center gap-3"
+              >
+                {% if member.image %}
+                <img
+                  src="{{ member.image.url }}"
+                  class="w-8 h-8 rounded-full object-cover"
+                />
+                {% else %}
+                <div class="w-8 h-8 rounded-full bg-gray-200"></div>
+                {% endif %} {{ member.name }}
+              </td>
+              <td class="px-6 py-4 text-sm text-gray-600">{{ member.role }}</td>
+              <td class="px-6 py-4 text-sm text-gray-600 capitalize">
+                {{ member.department }}
+              </td>
+              <td class="px-6 py-4 text-sm text-gray-600">
+                {{ member.order }}
+              </td>
+              <td
+                class="px-6 py-4 text-sm text-gray-600 flex gap-3 items-center"
+              >
+                <button
+                  onclick="openEditModal('{{ member.id }}', '{{ member.name|escapejs }}', '{{ member.role|escapejs }}', '{{ member.department|escapejs }}', '{{ member.order }}')"
+                  class="text-indigo-600 hover:text-indigo-800"
+                >
+                  Edit
+                </button>
+                <span class="text-gray-300">|</span>
+                <form
+                  method="POST"
+                  action="{% url 'admin_team_members_page' %}"
+                  onsubmit="
+                    confirmDelete(
+                      event,
+                      'Are you sure you want to remove this member?',
+                      this,
+                    )
+                  "
+                  class="inline m-0 p-0"
+                >
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete" />
+                  <input type="hidden" name="id" value="{{ member.id }}" />
+                  <button type="submit" class="text-red-600 hover:text-red-800">
+                    Delete
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                No team members found.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div
+      id="createModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center"
+    >
+      <div class="bg-white rounded-xl shadow-lg w-full max-w-lg mx-4">
+        <div
+          class="px-6 py-4 border-b border-gray-200 flex justify-between items-center"
+        >
+          <h3 class="text-lg font-bold text-gray-900">Add New Member</h3>
+          <button
+            onclick="
+              document.getElementById('createModal').classList.add('hidden')
+            "
+            class="text-gray-400 hover:text-gray-600"
+          >
+            ×
+          </button>
+        </div>
+        <form
+          method="POST"
+          action="{% url 'admin_team_members_page' %}"
+          class="p-6"
+          enctype="multipart/form-data"
+        >
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create" />
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Full Name</label
+              >
+              <input
+                type="text"
+                name="name"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Role</label
+              >
+              <input
+                type="text"
+                name="role"
+                required
+                placeholder="e.g. CEO / CTO"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Department</label
+              >
+              <select
+                name="department"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <option value="leadership">Leadership</option>
+                <option value="engineering">Engineering</option>
+                <option value="product">Product</option>
+                <option value="marketing">Marketing</option>
+                <option value="sales">Sales</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Display Order</label
+              >
+              <input
+                type="number"
+                name="order"
+                value="0"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+                help="Lower numbers appear first"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Profile Image</label
+              >
+              <input
+                type="file"
+                name="image"
+                accept="image/*"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onclick="
+                document.getElementById('createModal').classList.add('hidden')
+              "
+              class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+            >
+              Save Member
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div
+      id="editModal"
+      class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center"
+    >
+      <div class="bg-white rounded-xl shadow-lg w-full max-w-lg mx-4">
+        <div
+          class="px-6 py-4 border-b border-gray-200 flex justify-between items-center"
+        >
+          <h3 class="text-lg font-bold text-gray-900">Edit Member</h3>
+          <button
+            onclick="
+              document.getElementById('editModal').classList.add('hidden')
+            "
+            class="text-gray-400 hover:text-gray-600"
+          >
+            ×
+          </button>
+        </div>
+        <form
+          method="POST"
+          action="{% url 'admin_team_members_page' %}"
+          class="p-6"
+          enctype="multipart/form-data"
+        >
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update" />
+          <input type="hidden" name="id" id="edit_id" value="" />
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Full Name</label
+              >
+              <input
+                type="text"
+                name="name"
+                id="edit_name"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Role</label
+              >
+              <input
+                type="text"
+                name="role"
+                id="edit_role"
+                required
+                placeholder="e.g. CEO / CTO"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Department</label
+              >
+              <select
+                name="department"
+                id="edit_department"
+                required
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <option value="leadership">Leadership</option>
+                <option value="engineering">Engineering</option>
+                <option value="product">Product</option>
+                <option value="marketing">Marketing</option>
+                <option value="sales">Sales</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Display Order</label
+              >
+              <input
+                type="number"
+                name="order"
+                id="edit_order"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+                help="Lower numbers appear first"
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1"
+                >Profile Image (Leave empty to keep current)</label
+              >
+              <input
+                type="file"
+                name="image"
+                accept="image/*"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+              />
+            </div>
+          </div>
+          <div class="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onclick="
+                document.getElementById('editModal').classList.add('hidden')
+              "
+              class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+            >
+              Update Member
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      function openEditModal(id, name, role, department, order) {
+        document.getElementById("edit_id").value = id;
+        document.getElementById("edit_name").value = name;
+        document.getElementById("edit_role").value = role;
+        document.getElementById("edit_department").value = department;
+        document.getElementById("edit_order").value = order;
+        document.getElementById("editModal").classList.remove("hidden");
+      }
+    </script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+      function confirmDelete(e, message, form) {
+        e.preventDefault();
+        Swal.fire({
+          title: "Are you sure?",
+          text: message,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, delete it!",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            form.submit();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

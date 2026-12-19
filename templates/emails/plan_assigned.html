@@ -1,0 +1,51 @@
+{% extends "emails/base_email.html" %} {% block title %}Congratulations! Your Subscription Plan Was Upgraded - Flezpay{% endblock %} {% block content %}
+<img
+  src="https://flezpay.com/static/assets/image/store_setup_banner.jpg"
+  alt="Subscription Upgraded"
+  style="
+    width: 100%;
+    max-width: 600px;
+    height: auto;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    display: block;
+  "
+/>
+<h1 class="h1">Subscription Successfully Upgraded!</h1>
+<p class="body-text">
+  Hello {% if user_name %}<strong>{{ user_name }}</strong>{% else %}there{% endif %},
+</p>
+<p class="body-text">
+  We have great news! Your account has been upgraded for another {{ duration_months }} month(s) by the FlezPay team.
+</p>
+<div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; margin: 20px 0;">
+  <p style="margin: 0 0 8px 0; font-size: 14px; color: #6b7280;">New Plan Details:</p>
+  <p style="margin: 0 0 8px 0; font-size: 16px; font-weight: 600; color: #111827;">Plan: <span style="color: #10b981;">{{ plan_name }}</span></p>
+  <p style="margin: 0 0 8px 0; font-size: 16px; font-weight: 600; color: #111827;">Duration: <span style="color: #10b981;">{{ duration_months }} Month(s)</span></p>
+  <p style="margin: 0; font-size: 14px; color: #111827;">Expires on: <strong>{{ expiry_date }}</strong></p>
+</div>
+<p class="body-text">
+  You now have access to all the features included in your new plan. Log in to your dashboard to explore.
+</p>
+
+<a
+  href="{{ dashboard_link }}"
+  class="btn-primary"
+  style="
+    display: inline-block;
+    margin-top: 10px;
+  "
+>
+  Go to Dashboard
+</a>
+
+<p class="body-text" style="margin-bottom: 0; margin-top: 20px">
+  Thanks,<br /><strong>The Flezpay Team</strong>
+</p>
+{% endblock %}
+{% block footer_note %}
+<p style="margin: 0 0 12px 0">
+  Need help? Contact support at
+  <a href="mailto:info@flezpay.com" style="color: #10b981">info@flezpay.com</a>.
+</p>
+{% endblock %}

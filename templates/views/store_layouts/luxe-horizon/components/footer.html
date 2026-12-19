@@ -1,0 +1,6 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<footer id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="footer" class="w-full transition-all" style="{% if not sec.visible %}display: none !important;            {% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    {% include "views/partials/store_footer.html" %}
+                </footer>

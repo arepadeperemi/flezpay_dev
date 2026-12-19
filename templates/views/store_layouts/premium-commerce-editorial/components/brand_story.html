@@ -1,0 +1,194 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="brand_story" class="py-12 bg-[#f6f6f6] border-y border-[#ebebeb] transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+        
+        <!-- Section Heading with Primary Color Underline -->
+        <div class="text-center mb-10">
+            <h2 data-field="headline" class="text-xl sm:text-2xl font-extrabold text-slate-800 uppercase tracking-wider inline-block relative pb-2.5">
+                {{ sec.settings.headline|default:'BEST SELLER BOOKS' }}
+                <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-primary"></span>
+            </h2>
+        </div>
+
+        <!-- Spotlight Container (White Box) -->
+        {% with author_display=sec.settings.author_name|default:selected_author|default:business.store_featured_author|default:'Featured Author' author_photo=sec.settings.author_image|default:selected_author_image|default:business.store_featured_author_image|default:'https://smartbook-theme.myshopify.com/cdn/shop/files/img-module1-340x388_340x388.jpg' %}
+        <div class="bg-white border border-[#e5e5e5] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center shadow-sm">
+            
+            <!-- Left: Author Feature Image (Configurable via Store Settings / Section Settings) -->
+            <div class="lg:col-span-4 relative rounded-none overflow-hidden group">
+                <div class="relative w-full aspect-[4/5] bg-slate-900 overflow-hidden flex items-center justify-center">
+                    <img src="{{ author_photo }}" alt="{{ author_display }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    <!-- Author Signature Overlay -->
+                    <div class="absolute bottom-4 left-4 z-10">
+                        <span class="text-3xl text-white font-serif italic tracking-wide drop-shadow-md">{{ author_display }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: 2x2 Sliding Carousel of Mini Book Cards (Author Products Only) -->
+            <div class="lg:col-span-8 relative group/bestsellerbooks pce-carousel-wrapper" data-carousel-id="brand_story_books" data-carousel-type="paged">
+                
+                {% if author_items|length > 4 %}
+                <!-- Left Chevron Arrow -->
+                <button type="button" class="pce-carousel-prev flex absolute -left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all z-20 cursor-pointer" aria-label="Previous">
+                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                </button>
+                {% endif %}
+
+                <!-- Track: Sliding 2x2 Pages -->
+                <div class="pce-carousel-track flex overflow-x-auto scroll-smooth scrollbar-none snap-x snap-mandatory py-1" style="-webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+                    
+                    <!-- Page 1: Author Items 0 to 4 -->
+                    <div class="pce-carousel-slide flex-none w-full snap-start grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                        {% for item in author_items|slice:":4" %}
+                        <div class="flex items-center gap-4 p-3 border border-[#ebebeb] hover:border-primary transition-colors bg-white">
+                            <!-- Mini Book Cover -->
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="w-20 h-28 bg-[#f9f9f9] shrink-0 flex items-center justify-center p-1 overflow-hidden">
+                                {% if item.first_image %}
+                                    <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-full object-contain">
+                                {% else %}
+                                    <i data-lucide="book" class="w-6 h-6 text-slate-300"></i>
+                                {% endif %}
+                            </a>
+                            
+                            <!-- Details -->
+                            <div class="flex-1 min-w-0">
+                                <span class="text-[10px] text-slate-400 uppercase tracking-wide block truncate">
+                                    {{ item.book_author|default:author_display }}
+                                </span>
+                                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="block">
+                                    <h4 class="font-medium text-xs sm:text-sm text-slate-800 hover:text-primary transition-colors line-clamp-2 leading-snug">
+                                        {{ item.item_name }}
+                                    </h4>
+                                </a>
+                                <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                                    {% if item.discounted_price %}
+                                        <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+                                        <span class="text-xs text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                        {% if item.discount_percentage %}
+                                        <span class="bg-[#e02b2b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none">-{{ item.discount_percentage }}%</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-span-full py-8 text-center text-slate-400 text-xs">No products currently associated with {{ author_display }}.</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Page 2: Author Items 4 to 8 (only if more than 4 items) -->
+                    {% if author_items|length > 4 %}
+                    {% with slide2_items=author_items|slice:"4:8" %}
+                    <div class="pce-carousel-slide flex-none w-full snap-start grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                        {% for item in slide2_items %}
+                        <div class="flex items-center gap-4 p-3 border border-[#ebebeb] hover:border-primary transition-colors bg-white">
+                            <!-- Mini Book Cover -->
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="w-20 h-28 bg-[#f9f9f9] shrink-0 flex items-center justify-center p-1 overflow-hidden">
+                                {% if item.first_image %}
+                                    <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-full object-contain">
+                                {% else %}
+                                    <i data-lucide="book" class="w-6 h-6 text-slate-300"></i>
+                                {% endif %}
+                            </a>
+                            
+                            <!-- Details -->
+                            <div class="flex-1 min-w-0">
+                                <span class="text-[10px] text-slate-400 uppercase tracking-wide block truncate">
+                                    {{ item.book_author|default:author_display }}
+                                </span>
+                                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="block">
+                                    <h4 class="font-medium text-xs sm:text-sm text-slate-800 hover:text-primary transition-colors line-clamp-2 leading-snug">
+                                        {{ item.item_name }}
+                                    </h4>
+                                </a>
+                                <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                                    {% if item.discounted_price %}
+                                        <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+                                        <span class="text-xs text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                        {% if item.discount_percentage %}
+                                        <span class="bg-[#e02b2b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none">-{{ item.discount_percentage }}%</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endwith %}
+                    {% endif %}
+
+                    <!-- Page 3: Author Items 8 to 12 (if more than 8 items) -->
+                    {% if author_items|length > 8 %}
+                    {% with slide3_items=author_items|slice:"8:12" %}
+                    <div class="pce-carousel-slide flex-none w-full snap-start grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                        {% for item in slide3_items %}
+                        <div class="flex items-center gap-4 p-3 border border-[#ebebeb] hover:border-primary transition-colors bg-white">
+                            <!-- Mini Book Cover -->
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="w-20 h-28 bg-[#f9f9f9] shrink-0 flex items-center justify-center p-1 overflow-hidden">
+                                {% if item.first_image %}
+                                    <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-full object-contain">
+                                {% else %}
+                                    <i data-lucide="book" class="w-6 h-6 text-slate-300"></i>
+                                {% endif %}
+                            </a>
+                            
+                            <!-- Details -->
+                            <div class="flex-1 min-w-0">
+                                <span class="text-[10px] text-slate-400 uppercase tracking-wide block truncate">
+                                    {{ item.book_author|default:author_display }}
+                                </span>
+                                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="block">
+                                    <h4 class="font-medium text-xs sm:text-sm text-slate-800 hover:text-primary transition-colors line-clamp-2 leading-snug">
+                                        {{ item.item_name }}
+                                    </h4>
+                                </a>
+                                <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                                    {% if item.discounted_price %}
+                                        <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>
+                                        <span class="text-xs text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                        {% if item.discount_percentage %}
+                                        <span class="bg-[#e02b2b] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-none leading-none">-{{ item.discount_percentage }}%</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-sm font-bold text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endwith %}
+                    {% endif %}
+
+                </div>
+
+                {% if author_items|length > 4 %}
+                <!-- Right Chevron Arrow -->
+                <button type="button" class="pce-carousel-next flex absolute -right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all z-20 cursor-pointer" aria-label="Next">
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <!-- Working Indicator Dots -->
+                <div class="pce-carousel-dots flex items-center justify-center gap-2 mt-5">
+                    <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-primary transition-all cursor-pointer" data-slide="0" aria-label="Slide 1"></button>
+                    <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer" data-slide="1" aria-label="Slide 2"></button>
+                    {% if author_items|length > 8 %}
+                    <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer" data-slide="2" aria-label="Slide 3"></button>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+            </div>
+
+        </div>
+        {% endwith %}
+
+    </div>
+</section>

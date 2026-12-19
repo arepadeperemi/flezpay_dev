@@ -1,0 +1,82 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<footer id="{% if sec %}{{ sec.id }}{% else %}metro-pulse-footer{% endif %}" data-section-id="{% if sec %}{{ sec.id }}{% else %}metro-pulse-footer{% endif %}" data-section-type="footer" class="py-12 px-4 md:px-8 border-t border-slate-200 dark:border-white/8 bg-slate-50 dark:bg-[#0a0a10] transition-all" style="{% if sec and not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+            <!-- Brand -->
+            <div class="col-span-2 md:col-span-1 space-y-4">
+                <a href="{% store_url business.store_slug %}" class="flex items-center gap-2.5">
+                    {% if business.business_image %}
+                    <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-8 w-auto max-w-[120px] object-contain">
+                    {% else %}
+                    <div class="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary">{{ business.store_name|slice:":1"|upper }}</div>
+                    <span class="font-display font-bold text-sm text-slate-900 dark:text-white">{{ business.store_name }}</span>
+                    {% endif %}
+                </a>
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[200px]">{{ business.store_description|default:'Your trusted marketplace for quality products.' }}</p>
+
+                <!-- User Set Social Icons -->
+                {% if not sec or sec.settings.show_social_links %}
+                {% if business.store_social_instagram or business.store_social_twitter or business.store_social_facebook %}
+                <div class="flex items-center gap-2 pt-1 flex-wrap">
+                    {% if business.store_social_instagram %}
+                    <a href="{{ business.store_social_instagram }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-white/5 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white flex items-center justify-center text-slate-600 dark:text-slate-400 transition-all shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                    </a>
+                    {% endif %}
+                    {% if business.store_social_twitter %}
+                    <a href="{{ business.store_social_twitter }}" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X" class="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-white/5 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white flex items-center justify-center text-slate-600 dark:text-slate-400 transition-all shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
+                    </a>
+                    {% endif %}
+                    {% if business.store_social_facebook %}
+                    <a href="{{ business.store_social_facebook }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-white/5 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white flex items-center justify-center text-slate-600 dark:text-slate-400 transition-all shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+            <!-- Quick Links -->
+            <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Shop</h4>
+                <div class="flex flex-col gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <a href="{% store_url business.store_slug %}?category=all" class="hover:text-primary transition-colors">All Products</a>
+                    <a href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}" class="hover:text-primary transition-colors">New Arrivals</a>
+                    <a href="{% store_url business.store_slug 'store_page' 'best-sellers' %}" class="hover:text-primary transition-colors">Best Sellers</a>
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}" class="hover:text-primary transition-colors">Blog & News</a>
+                    <a href="{% platform_url 'help_center' %}" class="hover:text-primary transition-colors">Help Center</a>
+                </div>
+            </div>
+            <!-- Categories -->
+            <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Categories</h4>
+                <div class="flex flex-col gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    {% regroup all_items|dictsort:"item_category" by item_category as footer_cats %}
+                    {% for cat in footer_cats|slice:":5" %}
+                    {% if cat.grouper %}
+                    <a href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}" class="hover:text-primary transition-colors truncate">{{ cat.grouper|title }}</a>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            <!-- Legal -->
+            <div class="space-y-3">
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Legal</h4>
+                <div class="flex flex-col gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <a href="{% platform_url 'privacy' %}" class="hover:text-primary transition-colors">Privacy Policy</a>
+                    <a href="{% platform_url 'terms' %}" class="hover:text-primary transition-colors">Terms of Service</a>
+                    <a href="{% platform_url 'refund' %}" class="hover:text-primary transition-colors">Refund Policy</a>
+                </div>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 dark:text-slate-500">
+            <span>© {{ business.store_name }} {{ "now"|date:"Y" }}. Powered by <a href="https://flezpay.com" target="_blank" class="text-primary hover:underline">FlezPay</a>.</span>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-primary/60"></i> Secured Checkout</span>
+            </div>
+        </div>
+    </div>
+</footer>

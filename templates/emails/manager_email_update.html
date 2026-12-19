@@ -1,0 +1,46 @@
+{% extends "emails/base_email.html" %} {% block title %}Email Updated -
+Flezpay{% endblock %} {% block content %}
+<h1 class="h1">Email Address Updated</h1>
+<p class="body-text">
+  Hi {% if name %}<strong>{{ name }}</strong>{% else %}there{% endif %},
+</p>
+<p class="body-text">
+  The email address associated with your Flezpay account has been updated
+  successfully.
+</p>
+
+<div class="info-card">
+  <p
+    style="
+      margin-top: 0;
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
+      color: #10b981;
+      letter-spacing: 0.5px;
+    "
+  >
+    Updated Email Details
+  </p>
+  {% if old_email %}
+  <p>Old Email: <strong>{{ old_email }}</strong></p>
+  {% endif %} {% if new_email %}
+  <p style="margin-bottom: 0">New Email: <strong>{{ new_email }}</strong></p>
+  {% endif %}
+</div>
+
+<p class="body-text" style="font-size: 13px; color: #6b7280">
+  <strong>Didn't request this change?</strong> Please contact support
+  immediately to secure your account.
+</p>
+
+<p class="body-text" style="margin-bottom: 0">
+  Thanks,<br /><strong>The Flezpay Team</strong>
+</p>
+{% endblock %} {% block footer_note %}
+<p style="margin: 0 0 12px 0">
+  Need help? Contact support at
+  <a href="mailto:info@flezpay.com" style="color: #10b981">info@flezpay.com</a>.
+</p>
+{% endblock %} {% block year %}{% if current_year %}{{ current_year }}{% else
+%}2026{% endif %}{% endblock %}

@@ -1,0 +1,103 @@
+{% load store_url static currency_tags %}
+<!-- Video Showcase / Kinematic Archive (Atelier Vanguard) -->
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="video" class="py-16 md:py-24 px-4 sm:px-8 md:px-16 w-full border-t border-slate-200 dark:border-white/10 transition-all {% if sec.settings.width_mode == 'full' %}max-w-none px-0{% else %}max-w-7xl mx-auto{% endif %}" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- Section Header (Atelier Vanguard Aesthetic) -->
+    <div class="max-w-4xl mx-auto text-center mb-10 md:mb-14 px-4">
+        <div class="inline-block w-12 h-1 bg-primary text-black mb-6"></div>
+        <h2 data-field="title" class="text-2xl sm:text-4xl md:text-5xl font-display font-extrabold text-slate-900 dark:text-white uppercase tracking-tight leading-tight">
+            {{ sec.settings.title|default:'Kinematic Archive // 001' }}
+        </h2>
+        <p data-field="subtitle" class="text-xs sm:text-sm md:text-base text-slate-500 dark:text-slate-400 mt-3 font-serif italic max-w-2xl mx-auto leading-relaxed">
+            {{ sec.settings.subtitle|default:'Laser-calibrated fabrication and material engineering in motion' }}
+        </p>
+    </div>
+
+    <!-- Video Viewport Container -->
+    <div class="relative w-full {% if sec.settings.width_mode != 'full' %}px-2 sm:px-4{% endif %}">
+        <div data-video-wrap class="{% if sec.settings.aspect_ratio == '9/16' %}max-w-sm sm:max-w-md mx-auto{% elif sec.settings.aspect_ratio == '4/5' %}max-w-md sm:max-w-lg mx-auto{% elif sec.settings.aspect_ratio == '1/1' %}max-w-xl mx-auto{% elif sec.settings.aspect_ratio == '4/3' %}max-w-4xl mx-auto{% endif %}">
+            <div data-video-frame class="relative w-full overflow-hidden border border-slate-200 dark:border-white/10 bg-slate-950 shadow-2xl transition-all group" style="aspect-ratio: {% if sec.settings.aspect_ratio == '21/9' %}21/9{% elif sec.settings.aspect_ratio == '4/3' %}4/3{% elif sec.settings.aspect_ratio == '9/16' %}9/16{% elif sec.settings.aspect_ratio == '4/5' %}4/5{% elif sec.settings.aspect_ratio == '1/1' %}1/1{% else %}16/9{% endif %};">
+            
+            <!-- Technical HUD Corner Accents -->
+            <div class="absolute top-2.5 left-2.5 w-3.5 h-3.5 border-t-2 border-l-2 border-primary/60 pointer-events-none z-10"></div>
+            <div class="absolute top-2.5 right-2.5 w-3.5 h-3.5 border-t-2 border-r-2 border-primary/60 pointer-events-none z-10"></div>
+            <div class="absolute bottom-2.5 left-2.5 w-3.5 h-3.5 border-b-2 border-l-2 border-primary/60 pointer-events-none z-10"></div>
+            <div class="absolute bottom-2.5 right-2.5 w-3.5 h-3.5 border-b-2 border-r-2 border-primary/60 pointer-events-none z-10"></div>
+
+            <!-- Top Telemetry Tag -->
+            <div class="absolute top-3 left-8 right-8 hidden sm:flex items-center justify-between text-[10px] font-mono text-white/50 tracking-widest uppercase pointer-events-none z-10">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+                    <span>REC // ATELIER VANGUARD STREAM</span>
+                </span>
+                <span data-video-format-tag>4K UHD // DIRECT FEED</span>
+            </div>
+
+            <!-- YouTube Embed Frame -->
+            <div data-video-container="youtube" class="w-full h-full relative {% if sec.settings.source_type == 'upload' and sec.settings.video_url %}hidden{% endif %}">
+                {% if sec.settings.youtube_url %}
+                <iframe
+                    data-youtube-iframe
+                    src="{% format_video_embed sec.settings.youtube_url autoplay=sec.settings.autoplay loop=sec.settings.loop muted=sec.settings.muted controls=sec.settings.controls %}"
+                    title="{{ sec.settings.title|default:'Atelier Video' }}"
+                    class="w-full h-full border-0 absolute inset-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen
+                    loading="lazy"
+                ></iframe>
+                {% else %}
+                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-900/90 text-white">
+                    <div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-primary">
+                        <i data-lucide="play" class="w-7 h-7 ml-1"></i>
+                    </div>
+                    <span class="font-mono text-xs uppercase tracking-widest text-slate-300">NO YOUTUBE LINK CONFIGURED</span>
+                    <span class="text-[11px] text-slate-500 mt-1 font-serif italic">Add a YouTube link in the store builder settings</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Direct Uploaded HTML5 Video -->
+            <div data-video-container="upload" class="w-full h-full relative {% if sec.settings.source_type != 'upload' and sec.settings.youtube_url or not sec.settings.video_url %}hidden{% endif %}">
+                {% if sec.settings.video_url %}
+                <div class="relative w-full h-full flex items-center justify-center bg-black">
+                    <video
+                        data-video-element
+                        src="{{ sec.settings.video_url }}"
+                        {% if sec.settings.poster_image %}poster="{{ sec.settings.poster_image }}"{% endif %}
+                        {% if sec.settings.controls|default:True %}controls{% endif %}
+                        {% if sec.settings.autoplay %}autoplay muted{% endif %}
+                        {% if sec.settings.loop %}loop{% endif %}
+                        {% if sec.settings.muted %}muted{% endif %}
+                        playsinline
+                        preload="metadata"
+                        class="w-full h-full object-cover cursor-pointer"
+                    >
+                        <source src="{{ sec.settings.video_url }}">
+                        Your browser does not support HTML5 video.
+                    </video>
+                    <!-- Interactive Play / Pause Overlay -->
+                    <button type="button" data-video-play-overlay class="absolute inset-0 w-full h-full flex items-center justify-center bg-black/30 hover:bg-black/20 transition-all cursor-pointer group/btn {% if sec.settings.autoplay %}hidden{% endif %}" aria-label="Play Video">
+                        <span class="w-16 h-16 rounded-full bg-primary text-black flex items-center justify-center shadow-2xl transform group-hover/btn:scale-110 transition-transform">
+                            <i data-lucide="play" class="w-7 h-7 ml-1 fill-black text-black"></i>
+                        </span>
+                    </button>
+                </div>
+                {% else %}
+                <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-900/90 text-white">
+                    <div class="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4 text-primary">
+                        <i data-lucide="video" class="w-7 h-7"></i>
+                    </div>
+                    <span class="font-mono text-xs uppercase tracking-widest text-slate-300">NO VIDEO FILE UPLOADED</span>
+                    <span class="text-[11px] text-slate-500 mt-1 font-serif italic">Upload a video (max 30MB) in the store builder settings</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+            <!-- Video Caption / Production Credit -->
+            <div data-video-caption-wrap class="{% if not sec.settings.caption %}hidden{% endif %} flex items-center justify-between mt-3 px-1 text-[11px] text-slate-500 dark:text-slate-400 font-mono tracking-wider uppercase">
+                <span data-field="caption">{{ sec.settings.caption|default:'' }}</span>
+            </div>
+        </div>
+    </div>
+</section>

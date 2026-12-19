@@ -1,0 +1,140 @@
+{% load store_url %}
+{% load static %}
+
+<!-- Navigation -->
+    
+        <!-- Atelier Vanguard: Floating Sticky Navigation -->
+        <!-- Vanguard Atelier: Floating Navbar overlays hero from top with negative offset -->
+        <header class="sticky top-2 sm:top-3 z-40 transition-all duration-300 mx-3 sm:mx-6 md:mx-12 -mb-[76px]" id="va-floating-header">
+            <nav class="h-16 relative overflow-visible rounded-none bg-white/90 dark:bg-[#07090e]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/20  shadow-black/5 dark: flex items-center justify-between px-4 md:px-7 transition-colors duration-300">
+                <!-- Left: Mobile Toggle + Desktop Logo -->
+                <div class="flex items-center gap-3 shrink-0 z-10">
+                    <button type="button" onclick="toggleMobileMenu()" class="md:hidden w-9 h-9 flex items-center justify-center rounded-none border border-slate-200 dark:border-white/15 text-slate-800 dark:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
+                        <i data-lucide="menu" class="w-4 h-4"></i>
+                    </button>
+                    <a href="/" class="hidden md:flex items-center gap-3 group">
+                        {% if business.business_image %}
+                            <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-9 w-auto max-w-[130px] object-contain">
+                        {% else %}
+                            <div class="h-8 w-8 rounded-none bg-primary/20 border border-primary/30 flex items-center justify-center font-bold text-primary text-sm font-display">
+                                {{ business.store_name|slice:":1"|upper }}
+                            </div>
+                            <span data-store-name class="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">
+                                {{ business.store_name }}
+                            </span>
+                        {% endif %}
+                    </a>
+                </div>
+
+                <!-- Center: Navigation Links with Categories Dropdown (Desktop) -->
+                <div class="hidden md:flex items-center gap-1.5 p-1 rounded-none bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs">
+                    <a href="/" class="px-3.5 py-1.5 rounded-none text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium">
+                        Home
+                    </a>
+                    <!-- Categories Dropdown -->
+                    <div class="relative group">
+                        <button type="button" class="px-3.5 py-1.5 rounded-none text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium flex items-center gap-1.5 focus:outline-none">
+                            <span>Categories</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180 text-primary"></i>
+                        </button>
+                        <div class="absolute left-0 top-full pt-2 w-60 hidden group-hover:block z-50">
+                            <div class="rounded-none border border-slate-200 dark:border-white/15 bg-white dark:bg-[#07090e] backdrop-blur-2xl p-2  space-y-1">
+                                <a href="{% store_url business.store_slug %}?category=all" class="flex items-center justify-between px-3 py-2 rounded-none text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-primary hover:bg-primary/5 dark:hover:bg-white/10 transition-colors">
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-primary"></i>
+                                        <span>All Categories</span>
+                                    </span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold">{{ all_items|length }}</span>
+                                </a>
+                                {% regroup all_items|dictsort:"item_category" by item_category as nav_categories_va %}
+                                {% for cat in nav_categories_va %}
+                                    {% if cat.grouper %}
+                                    <a href="{% store_url business.store_slug %}?category={{ cat.grouper|lower|urlencode }}" class="flex items-center justify-between px-3 py-2 rounded-none text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-primary hover:bg-primary/5 dark:hover:bg-white/10 transition-colors">
+                                        <span class="truncate">{{ cat.grouper|title }}</span>
+                                        <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold">{{ cat.list|length }}</span>
+                                    </a>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{% store_url business.store_slug 'store_blog_list' %}" class="px-3.5 py-1.5 rounded-none text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium">
+                        Blog & News
+                    </a>
+                    <a href="{% platform_url 'help_center' %}" class="px-3.5 py-1.5 rounded-none text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium">
+                        Support
+                    </a>
+                </div>
+
+                <!-- Right: Action Capsules -->
+                <div class="flex items-center gap-2 shrink-0">
+                    {% if business.store_theme == 'visitor' %}
+                    <button onclick="toggleVisitorTheme()" title="Toggle Theme" class="w-9 h-9 flex items-center justify-center rounded-none border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-all">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    </button>
+                    {% endif %}
+                    <button type="button" onclick="openMobileSearch()" class="w-9 h-9 flex items-center justify-center rounded-none border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-all">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleCart()" class="relative h-9 px-3.5 sm:px-4 flex items-center justify-center gap-2 rounded-none bg-primary hover:bg-primary/90 text-white always-white font-semibold text-xs transition-all active:scale-95 ">
+                        <i data-lucide="shopping-cart" class="w-3.5 h-3.5 always-white"></i>
+                        <span class="hidden sm:inline always-white">Cart</span>
+                        <span class="cart-badge w-4 h-4 bg-white/20 text-white always-white rounded-full text-[10px] font-bold flex items-center justify-center" style="display: none;">0</span>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+    <!-- Mobile Menu Drawer -->
+    <div id="mobile-menu-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/60 z-[60] hidden backdrop-blur-sm transition-opacity opacity-0"></div>
+    <div id="mobile-menu-drawer" class="fixed top-0 left-0 h-full w-[280px] bg-bg-card dark:bg-bg-dark border-r border-slate-200 dark:border-white/5 z-[70] transform -translate-x-full transition-transform duration-300 flex flex-col p-6 ">
+        <div class="flex items-center justify-between mb-8">
+            <a href="/">
+                {% if business.business_image %}
+                    <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-8 w-auto max-w-[120px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert">
+                {% else %}
+                    <div class="h-8 w-8 rounded-none bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-sm">
+                        {{ business.store_name|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+            </a>
+            <button onclick="toggleMobileMenu()" class="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-none transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="flex flex-col gap-4 overflow-y-auto">
+            <a href="/" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Home</a>
+
+            <!-- Mobile Categories Dropdown / Accordion -->
+            <div class="border-y border-slate-200 dark:border-white/10 py-3">
+                <button type="button" onclick="toggleMobileCategories()" class="w-full flex items-center justify-between text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-primary"></i>
+                        <span>Categories</span>
+                    </span>
+                    <i id="mobile-categories-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+                </button>
+                <div id="mobile-categories-list" class="hidden flex-col gap-1 pt-3 pl-2">
+                    <a href="{% store_url business.store_slug %}?category=all" onclick="toggleMobileMenu()" class="flex items-center justify-between py-2 px-2.5 rounded-none text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
+                        <span>All Categories</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold">{{ all_items|length }}</span>
+                    </a>
+                    {% regroup all_items|dictsort:"item_category" by item_category as mobile_nav_categories %}
+                    {% for cat in mobile_nav_categories %}
+                        {% if cat.grouper %}
+                        <a href="{% store_url business.store_slug %}?category={{ cat.grouper|lower|urlencode }}" onclick="toggleMobileMenu()" class="flex items-center justify-between py-2 px-2.5 rounded-none text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
+                            <span class="truncate">{{ cat.grouper|title }}</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold">{{ cat.list|length }}</span>
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <a href="{% store_url business.store_slug 'store_blog_list' %}" onclick="toggleMobileMenu()" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Blog & News</a>
+            <a href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">New Arrivals</a>
+            <a href="{% store_url business.store_slug 'store_page' 'best-sellers' %}" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Best Sellers</a>
+            <a href="{% platform_url 'help_center' %}" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Support</a>
+        </div>
+    </div>

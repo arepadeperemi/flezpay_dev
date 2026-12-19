@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Complete your payment - {{ store_name }}</title>
+  </head>
+  <body style="margin:0;padding:24px;background:#f2f4f7;color:#101828;font-family:Arial,sans-serif;">
+    <main style="max-width:600px;margin:0 auto;padding:32px;background:#fff;border:1px solid #eaecf0;border-radius:12px;">
+      <h1 style="margin:0 0 20px;font-size:24px;">Partial Payment Received</h1>
+      <p>Hi {{ customer_name }},</p>
+      <p>{{ store_name }} received part of your payment for order <strong>#{{ invoice_id }}</strong>. Complete the remaining amount below to finish your order.</p>
+      <section style="margin:28px 0;padding:20px;background:#fcfcfd;border:1px solid #eaecf0;border-radius:8px;">
+        <p style="margin:0 0 10px;">Received: <strong>{{ amount_received }} {{ asset }}</strong></p>
+        <p style="margin:0 0 10px;">Remaining: <strong style="color:#d92d20;">{{ amount_remaining }} {{ asset }}</strong></p>
+        <p style="margin:0 0 10px;">Network: <strong>{{ network }}</strong></p>
+        <p style="margin:0;">Deposit address: <strong style="font-family:monospace;word-break:break-all;">{{ deposit_address }}</strong></p>
+      </section>
+      <p>Use the secure link below to return to this store's checkout. It reopens your existing payment session and shows the current remaining amount. Send it to the same deposit address before the session expires.</p>
+      <p style="margin:28px 0;">
+        <a href="{{ store_url }}" style="display:inline-block;padding:12px 24px;background:#10b981;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">Complete Payment</a>
+      </p>
+      <p style="font-size:13px;color:#667085;">If you have questions, contact the store owner.</p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}Cookie Policy | FlezPay{% endblock %}
+
+{% block extra_head %}
+<style>
+    .main-page-wrapper {
+        overflow: visible !important;
+        overflow-x: clip !important;
+    }
+    .policy-toc-card {
+        position: -webkit-sticky !important;
+        position: sticky !important;
+        top: 110px !important;
+        z-index: 10 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inner-banner-two light-bg text-center pt-200 md-pt-150 pb-85 lg-pb-50 position-relative">
+    <div class="container position-relative">
+        <div class="row">
+            <div class="col-xl-8 col-lg-9 m-auto">
+                <ul class="style-none d-inline-flex justify-content-center pager">
+                    <li><a href="/">Home</a></li>
+                    <li>/</li>
+                    <li>Cookie Policy</li>
+                </ul>
+                <h1 class="hero-heading">Cookie Policy</h1>
+                <p class="text-lg">Learn how FlezPay utilizes cookies and modern storage technologies to optimize your experience.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="pt-80 pb-120 bg-white">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4 mb-40">
+                <div class="p-4 rounded-4 bg-light border policy-toc-card">
+                    <h5 class="fw-bold mb-3">Sections</h5>
+                    <ul class="style-none footer-nav-link" style="line-height: 2;">
+                        <li><a href="#intro" class="text-dark">1. Introduction</a></li>
+                        <li><a href="#what-are-cookies" class="text-dark">2. What are cookies?</a></li>
+                        <li><a href="#why-use-cookies" class="text-dark">3. Why do we use cookies?</a></li>
+                        <li><a href="#types-of-cookies" class="text-dark">4. Types of Cookies We Use</a></li>
+                        <li><a href="#control-cookies" class="text-dark">5. Managing Cookies</a></li>
+                    </ul>
+                    <p class="text-muted mt-3 mb-0 small">Last updated: 15/12/2025</p>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="ps-lg-4">
+                    <section id="intro" class="mb-5">
+                        <h3 class="fw-bold mb-3">1. Introduction</h3>
+                        <p class="text-muted">Welcome to FlezPay. This Cookie Policy explains how we use cookies and similar technologies to recognize you when you interact with our websites, POS portals, and merchant interfaces.</p>
+                    </section>
+
+                    <section id="what-are-cookies" class="mb-5">
+                        <h3 class="fw-bold mb-3">2. What are cookies?</h3>
+                        <p class="text-muted">Cookies are small alphanumeric files placed on your browser or device. They allow our systems to remember your authentication session, preferences, and securely keep you logged in.</p>
+                    </section>
+
+                    <section id="why-use-cookies" class="mb-5">
+                        <h3 class="fw-bold mb-3">3. Why do we use cookies?</h3>
+                        <p class="text-muted">We use first-party cookies for essential technical and security reasons (e.g. CSRF protection, secure sessions, authentication tokens) as well as analytical tracking to improve page load speed and user journeys.</p>
+                    </section>
+
+                    <section id="types-of-cookies" class="mb-5">
+                        <h3 class="fw-bold mb-3">4. Types of Cookies We Use</h3>
+                        <ul class="text-muted ps-4">
+                            <li class="mb-2"><strong>Strictly Necessary Cookies:</strong> Essential for accessing the merchant dashboard, cashier login, and payment authorizations.</li>
+                            <li class="mb-2"><strong>Performance and Analytics Cookies:</strong> Measure interface responsiveness and pinpoint bottlenecks.</li>
+                            <li class="mb-2"><strong>Functionality Cookies:</strong> Retain your store settings, selected currency, and language preferences.</li>
+                        </ul>
+                    </section>
+
+                    <section id="control-cookies" class="mb-5">
+                        <h3 class="fw-bold mb-3">5. Managing Cookies</h3>
+                        <p class="text-muted">You can customize or disable non-essential cookies through your browser settings. Note that disabling strictly necessary cookies will hinder login and authentication features on FlezPay.</p>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

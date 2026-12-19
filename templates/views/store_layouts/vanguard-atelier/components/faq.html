@@ -1,0 +1,19 @@
+{% load store_url static currency_tags %}
+                <!-- FAQ Accordion -->
+                <section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="faq" class="py-16 px-8 md:px-16 max-w-4xl mx-auto w-full border-t border-slate-200 dark:border-white/10 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    <div class="text-center mb-8">
+                        <h2 data-field="title" class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 dark:text-white uppercase">{{ sec.settings.title|default:'Frequently Asked Questions' }}</h2>
+                        <p data-field="subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">{{ sec.settings.subtitle|default:'Direct answers on orders, shipping, and guarantees' }}</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-4  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">How is worldwide express fulfillment handled?</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">All acquisitions are dispatched via tracked direct courier with full transit insurance.</p>
+                        </div>
+                        <div class="p-4  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">What settlement methods are authenticated?</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">We authenticate cards, bank transfers, USSD, and instant digital payments via FlezPay secure escrow.</p>
+                        </div>
+                    </div>
+                </section>
+

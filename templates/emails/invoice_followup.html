@@ -1,0 +1,106 @@
+{% extends 'emails/base_email.html' %}
+{% load static %}
+
+{% block title %}{{ subject }}{% endblock %}
+
+{% block content %}
+<div class="h1">Payment Reminder</div>
+
+<p class="body-text">
+  Hello <strong>{{ customer_name }}</strong>,
+</p>
+
+<p class="body-text">
+  {% if custom_message %}
+    {{ custom_message }}
+  {% else %}
+    {% if is_multi_invoice %}
+      This is a friendly reminder regarding your <strong>{{ invoices_count }} outstanding invoices</strong> with <strong>{{ business_name }}</strong>. We kindly request that you settle the balances at your earliest convenience.
+    {% else %}
+      This is a friendly reminder regarding your outstanding invoice with <strong>{{ business_name }}</strong>. We kindly request that you settle the balance at your earliest convenience.
+    {% endif %}
+  {% endif %}
+</p>
+
+<!-- Invoice Summary Box -->
+<div class="info-card" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 24px 0;">
+  {% if is_multi_invoice %}
+    <p style="margin: 0 0 12px; font-size: 13px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">Outstanding Invoices ({{ invoices_count }})</p>
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 1px solid #e2e8f0;">
+          <th align="left" style="padding: 6px 0; font-size: 12px; font-weight: 600; color: #64748b;">Invoice</th>
+          <th align="center" style="padding: 6px 0; font-size: 12px; font-weight: 600; color: #64748b;">Due Date</th>
+          <th align="right" style="padding: 6px 0; font-size: 12px; font-weight: 600; color: #64748b;">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices_list %}
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 0; font-weight: 600; color: #0f172a; font-size: 13px;">#{{ inv.invoice_id }}</td>
+          <td align="center" style="padding: 8px 0; color: #64748b; font-size: 13px;">{% if inv.due_date %}{{ inv.due_date }}{% else %}—{% endif %}</td>
+          <td align="right" style="padding: 8px 0; font-weight: 700; color: #0f172a; font-size: 13px;">{{ inv.total_amount_formatted }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td colspan="2" style="padding: 12px 0 4px; font-size: 14px; font-weight: 700; color: #1e293b;">Grand Total Due:</td>
+          <td align="right" style="padding: 12px 0 4px; font-size: 18px; font-weight: 800; color: #059669;">{{ total_amount_formatted }}</td>
+        </tr>
+      </tbody>
+    </table>
+  {% else %}
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; font-size: 14px;">Invoice Number:</td>
+        <td align="right" style="padding: 6px 0; font-weight: 700; color: #0f172a; font-size: 14px;">#{{ invoice_id }}</td>
+      </tr>
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; font-size: 14px;">Amount Outstanding:</td>
+        <td align="right" style="padding: 6px 0; font-weight: 800; color: #059669; font-size: 18px;">{{ total_amount_formatted }}</td>
+      </tr>
+      {% if due_date %}
+      <tr>
+        <td style="padding: 6px 0; color: #64748b; font-size: 14px;">Due Date:</td>
+        <td align="right" style="padding: 6px 0; font-weight: 600; color: #e11d48; font-size: 14px;">{{ due_date }}</td>
+      </tr>
+      {% endif %}
+    </table>
+  {% endif %}
+</div>
+
+<!-- Bank Payment Details -->
+{% if account_number and bank_name %}
+<div style="background: #ffffff; border: 1.5px solid #10b981; border-radius: 12px; padding: 20px; margin: 20px 0;">
+  <p style="margin: 0 0 10px; font-size: 12px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.8px;">Bank Payment Instructions</p>
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%; font-size: 14px;">
+    <tr>
+      <td style="padding: 4px 0; color: #64748b;">Bank Name:</td>
+      <td align="right" style="padding: 4px 0; font-weight: 700; color: #1e293b;">{{ bank_name }}</td>
+    </tr>
+    <tr>
+      <td style="padding: 4px 0; color: #64748b;">Account Number:</td>
+      <td align="right" style="padding: 4px 0; font-weight: 800; color: #0f172a; font-size: 16px; letter-spacing: 1px;">{{ account_number }}</td>
+    </tr>
+    <tr>
+      <td style="padding: 4px 0; color: #64748b;">Account Name:</td>
+      <td align="right" style="padding: 4px 0; font-weight: 600; color: #334155;">{{ account_name }}</td>
+    </tr>
+  </table>
+</div>
+{% endif %}
+
+<p class="body-text" style="font-size: 13px; color: #64748b; margin-top: 18px;">
+  If you have already settled {% if is_multi_invoice %}these invoices{% else %}this invoice{% endif %}, please disregard this email. Thank you for your continued business!
+</p>
+
+<p style="margin: 24px 0 0; font-size: 14px; color: #334155;">
+  Warm regards,<br>
+  <strong>{{ business_name }}</strong>
+</p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">
+  This billing notice was sent on behalf of <strong>{{ business_name }}</strong> via FlezPay.
+</p>
+{% endblock %}

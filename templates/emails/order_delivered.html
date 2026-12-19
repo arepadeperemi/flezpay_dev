@@ -1,0 +1,49 @@
+{% extends "emails/base_email.html" %}
+{% load static %}
+
+{% block title %}Order Delivered - Flezpay{% endblock %}
+
+{% block content %}
+
+
+<h1 class="h1">Order Delivered Successfully</h1>
+<p class="body-text">Hi {% if invoice.customer_name %}{{ invoice.customer_name }}{% else %}Customer{% endif %},</p>
+<p class="body-text">Your order (Invoice: <strong>#{{ invoice.invoice_id }}</strong>) has been successfully delivered to you.</p>
+
+{% if review_tokens %}
+<div style="margin: 30px 0; padding: 20px; background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+    <h3 style="margin-top: 0; color: #0f172a; font-size: 16px; font-weight: 600;">How did we do?</h3>
+    <p style="color: #64748b; font-size: 14px; margin-bottom: 20px;">We'd love to hear your thoughts on your recent purchase. Please leave a review!</p>
+    
+    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% for token_data in review_tokens %}
+        <tr>
+            <td style="padding: 12px 0; border-bottom: 1px solid #e2e8f0; {% if forloop.last %}border-bottom: none; padding-bottom: 0;{% endif %}">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td width="60" valign="middle">
+                            {% if token_data.image %}
+                            <img src="{{ token_data.image }}" alt="{{ token_data.item_name }}" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display: block;">
+                            {% else %}
+                            <div style="width: 48px; height: 48px; border-radius: 8px; background-color: #cbd5e1;"></div>
+                            {% endif %}
+                        </td>
+                        <td valign="middle">
+                            <strong style="color: #0f172a; font-size: 14px;">{{ token_data.item_name }}</strong>
+                        </td>
+                        <td width="120" valign="middle" align="right">
+                            <a href="{{ host }}/store/review/{{ token_data.token.id }}/" style="display: inline-block; padding: 8px 16px; background-color: {% if business.store_accent_color %}{{ business.store_accent_color }}{% else %}#10b981{% endif %}; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 13px; text-align: center;">Review Item</a>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    {% endfor %}
+    </table>
+</div>
+{% endif %}
+
+<p class="body-text">Thank you for shopping with us!</p>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>{% if business.store_name %}{{ business.store_name }}{% else %}The Flezpay Team{% endif %}</strong></p>
+{% endblock %}

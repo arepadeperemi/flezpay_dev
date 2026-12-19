@@ -1,0 +1,92 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="theme-color" content="#1A4137" />
+    <meta
+      name="description"
+      content="{% block meta_description %}FlezPay is the operating system for modern business. Connect your sales, payments, inventory, online store, payroll, analytics and AI in one platform.{% endblock %}"
+    />
+    <meta property="og:site_name" content="FlezPay" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://flezpay.com/" />
+    <meta property="og:image" content="https://flezpay.com/static/assets/image/Empowering%20Small%20Business%20Growth.png" />
+    <meta property="og:image:width" content="1672" />
+    <meta property="og:image:height" content="941" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://flezpay.com/static/assets/image/Empowering%20Small%20Business%20Growth.png" />
+    <meta
+      property="og:title"
+      content="{% block og_title %}FlezPay | The Operating System for Your Business{% endblock %}"
+    />
+    <title>
+      {% block title %}FlezPay | The Operating System for Your Business{%
+      endblock %}
+    </title>
+
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="56x56"
+      href="/static/images/fav-icon/favicon.ico"
+    />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/bootstrap.min.css"
+      media="all"
+    />
+    <!-- Main style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/style.min.css?v=2"
+      media="all"
+    />
+    <!-- responsive style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/responsive.css"
+      media="all"
+    />
+
+    {% block extra_head %}{% endblock %}
+  </head>
+
+  <body>
+    <div class="main-page-wrapper">
+      <!-- Loading Transition -->
+      <div id="preloader">
+        <div id="ctn-preloader" class="ctn-preloader">
+          <div class="icon">
+            <img
+              src="/static/images/loader.svg"
+              alt="Loading"
+              class="m-auto d-block"
+              width="60"
+            />
+          </div>
+          <div class="txt-loading">
+            <span data-text-preloader="F" class="letters-loading">F</span>
+            <span data-text-preloader="l" class="letters-loading">l</span>
+            <span data-text-preloader="e" class="letters-loading">e</span>
+            <span data-text-preloader="z" class="letters-loading">z</span>
+            <span data-text-preloader="P" class="letters-loading">P</span>
+            <span data-text-preloader="a" class="letters-loading">a</span>
+            <span data-text-preloader="y" class="letters-loading">y</span>
+          </div>
+        </div>
+      </div>
+
+      {% include "partials/public_header.html" %} {% block content %}{% endblock
+      %} {% include "partials/public_footer.html" %} {% include
+      "partials/public_scripts.html" %} {% block extra_scripts %}{% endblock %}
+    </div>
+  </body>
+</html>

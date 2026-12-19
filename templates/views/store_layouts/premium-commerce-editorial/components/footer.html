@@ -1,0 +1,119 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<footer id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="footer" class="w-full bg-white border-t border-[#e5e5e5] transition-all font-sans" style="{% if sec and not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- Top Footer Section (White / Light) -->
+    <div class="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-16">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 text-xs text-slate-600">
+            
+            <!-- Col 1: Brand -->
+            <div class="space-y-4">
+                <a href="{% store_url business.store_slug %}" class="inline-block">
+                    {% if business.business_image %}
+                        <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-9 w-auto max-w-[160px] object-contain">
+                    {% else %}
+                        <div class="flex items-center">
+                            <span class="font-extrabold text-2xl text-slate-900 tracking-tight">{{ business.store_name|default:'smart' }}</span>
+                            <span class="font-extrabold text-2xl text-primary">.books</span>
+                        </div>
+                    {% endif %}
+                </a>
+                
+                <p class="text-slate-500 leading-relaxed font-normal">
+                    {{ business.store_description|default:'We are a dedicated team curating high quality books, exclusive bindings, and timeless reading companions.' }}
+                </p>
+            </div>
+
+            <!-- Col 2: Shop & Navigation -->
+            <div class="space-y-4">
+                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-900">Shop</h4>
+                <ul class="space-y-2.5 text-slate-500">
+                    <li><a href="{% store_url business.store_slug %}" class="hover:text-primary transition-colors">Home</a></li>
+                    <li><a href="{% store_url business.store_slug %}?category=all#product-grid" class="hover:text-primary transition-colors">All Collections</a></li>
+                    <li><a href="#deal-of-the-day" class="hover:text-primary transition-colors">Deal of the Day</a></li>
+                    <li><a href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}" class="hover:text-primary transition-colors">New Arrivals</a></li>
+                    <li><a href="{% store_url business.store_slug 'store_page' 'best-sellers' %}" class="hover:text-primary transition-colors">Best Sellers</a></li>
+                    <li><a href="{% store_url business.store_slug 'store_blog_list' %}" class="hover:text-primary transition-colors">Editorial & Blog</a></li>
+                </ul>
+            </div>
+
+            <!-- Col 3: Categories & Support -->
+            <div class="space-y-4">
+                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-900">Categories & Support</h4>
+                <ul class="space-y-2.5 text-slate-500">
+                    {% regroup all_items|dictsort:"item_category" by item_category as footer_cats %}
+                    {% for cat in footer_cats|slice:":3" %}
+                        {% if cat.grouper %}
+                        <li><a href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}#product-grid" class="hover:text-primary transition-colors truncate block">{{ cat.grouper|title }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+                    <li><a href="{% store_url business.store_slug 'store_page' 'contact' %}" class="hover:text-primary transition-colors">Contact Us</a></li>
+                    <li><a href="{% store_url business.store_slug 'store_page' 'returns' %}" class="hover:text-primary transition-colors">Returns & Refunds</a></li>
+                    <li><a href="{% platform_url 'help_center' %}" class="hover:text-primary transition-colors">Help Center</a></li>
+                </ul>
+            </div>
+
+            <!-- Col 4: Newsletter & Stay Connected -->
+            <div class="space-y-4">
+                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-900">Join Our Newsletter</h4>
+                <div class="space-y-2">
+                    <form onsubmit="event.preventDefault(); if(typeof showToast==='function') showToast('Subscribed', 'Thank you for subscribing!');" class="space-y-2">
+                        <input type="email" required placeholder="Enter your email address here..." class="w-full h-10 px-3 bg-[#f8f9fa] border border-[#e5e5e5] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-colors">
+                        <button type="submit" class="w-full h-10 bg-primary hover:brightness-95 text-white font-bold text-xs uppercase tracking-wider transition-colors">
+                            Subscribe
+                        </button>
+                    </form>
+                </div>
+
+                {% if business.store_social_instagram or business.store_social_facebook or business.store_social_twitter or business.enable_whatsapp and business.store_whatsapp_number %}
+                <div class="pt-2">
+                    <h5 class="font-bold text-[11px] uppercase tracking-wider text-slate-900 mb-2.5">Stay Connected</h5>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        {% if business.store_social_instagram %}
+                        <a href="{{ business.store_social_instagram }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="w-8 h-8 bg-[#f5f5f5] hover:bg-gradient-to-tr hover:from-amber-500 hover:via-rose-500 hover:to-purple-600 hover:text-white text-slate-700 flex items-center justify-center transition-all border border-[#e5e5e5] shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                        </a>
+                        {% endif %}
+                        {% if business.store_social_facebook %}
+                        <a href="{{ business.store_social_facebook }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="w-8 h-8 bg-[#f5f5f5] hover:bg-[#1877f2] hover:text-white text-slate-700 flex items-center justify-center transition-all border border-[#e5e5e5] shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                        </a>
+                        {% endif %}
+                        {% if business.store_social_twitter %}
+                        <a href="{{ business.store_social_twitter }}" target="_blank" rel="noopener noreferrer" aria-label="Twitter / X" class="w-8 h-8 bg-[#f5f5f5] hover:bg-black hover:text-white text-slate-700 flex items-center justify-center transition-all border border-[#e5e5e5] shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
+                        </a>
+                        {% endif %}
+                        {% if business.enable_whatsapp and business.store_whatsapp_number %}
+                        <a href="https://wa.me/{{ business.store_whatsapp_number|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" class="w-8 h-8 bg-[#f5f5f5] hover:bg-[#25D366] hover:text-white text-slate-700 flex items-center justify-center transition-all border border-[#e5e5e5] shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bottom Dark Copyright Row -->
+    <div class="w-full bg-[#22252a] text-slate-400 py-6 border-t border-[#2e3239]">
+        <div class="max-w-7xl mx-auto px-4 md:px-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <p class="text-center sm:text-left text-slate-400">
+                Copyright © {{ "now"|date:"Y" }} <a href="{% store_url business.store_slug %}" class="text-white hover:text-primary font-semibold">{{ business.store_name }}</a>. All rights reserved. Powered by <a href="https://flezpay.com" target="_blank" class="text-primary hover:underline">FlezPay</a>.
+            </p>
+            <div class="flex items-center gap-6 text-[11px] uppercase tracking-wider font-semibold">
+                <a href="{% store_url business.store_slug 'store_page' 'privacy' %}" class="hover:text-white transition-colors">Privacy Policy</a>
+                <a href="{% store_url business.store_slug 'store_page' 'terms' %}" class="hover:text-white transition-colors">Terms of Service</a>
+                <a href="{% store_url business.store_slug 'store_page' 'returns' %}" class="hover:text-white transition-colors">Refund Policy</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Back to Top Button -->
+    <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="fixed bottom-6 right-6 w-10 h-10 bg-[#333] hover:bg-primary text-white flex items-center justify-center shadow-lg transition-colors z-40 rounded-none" title="Back to top">
+        <i data-lucide="chevron-up" class="w-5 h-5"></i>
+    </button>
+</footer>

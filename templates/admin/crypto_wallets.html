@@ -1,0 +1,738 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Crypto Wallets - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="mb-6 md:mb-8">
+        <div
+          class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+        >
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+              Crypto Wallets
+            </h1>
+            <p class="text-sm md:text-base text-gray-600">
+              View and manage all crypto ledger wallets and their balances
+            </p>
+          </div>
+          <div
+            class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full md:w-auto"
+          >
+            <button
+              onclick="checkAllBalances()"
+              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm md:text-base whitespace-nowrap"
+            >
+              Check All Balances
+            </button>
+            <button
+              onclick="sweepAllWallets()"
+              class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm md:text-base whitespace-nowrap"
+            >
+              Sweep All Wallets
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div
+        class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Asset</label
+            >
+            <select
+              id="assetFilter"
+              onchange="filterWallets()"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            >
+              <option value="">All Assets</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Chain</label
+            >
+            <select
+              id="chainFilter"
+              onchange="filterWallets()"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            >
+              <option value="">All Chains</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Balance</label
+            >
+            <select
+              id="balanceFilter"
+              onchange="filterWallets()"
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            >
+              <option value="">All</option>
+              <option value="with_balance">With Balance</option>
+              <option value="zero_balance">Zero Balance</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2"
+              >Search</label
+            >
+            <input
+              type="text"
+              id="searchFilter"
+              onkeyup="filterWallets()"
+              placeholder="Search by user ID or public key..."
+              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Wallets Table -->
+      <div
+        class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <div class="overflow-x-auto -mx-4 md:mx-0">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  <input
+                    type="checkbox"
+                    id="selectAll"
+                    onchange="toggleSelectAll()"
+                  />
+                </th>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Asset
+                </th>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Chain
+                </th>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Public Key
+                </th>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Balance
+                </th>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell"
+                >
+                  Last Checked
+                </th>
+                <th
+                  class="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody
+              id="walletsTableBody"
+              class="bg-white divide-y divide-gray-200"
+            >
+              <tr>
+                <td
+                  colspan="7"
+                  class="px-3 md:px-6 py-4 text-center text-gray-500"
+                >
+                  Loading wallets...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+          <div
+            class="flex flex-col sm:flex-row items-center justify-between gap-3"
+          >
+            <div class="text-sm text-gray-700 text-center sm:text-left">
+              Showing <span id="showingFrom">0</span> to
+              <span id="showingTo">0</span> of
+              <span id="totalWallets">0</span> wallets
+            </div>
+            <div class="flex space-x-2">
+              <button
+                id="prevPage"
+                onclick="changePage(-1)"
+                class="px-3 md:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
+                disabled
+              >
+                Previous
+              </button>
+              <button
+                id="nextPage"
+                onclick="changePage(1)"
+                class="px-3 md:px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
+                disabled
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentPage = 1;
+      let totalPages = 1;
+      let allWallets = [];
+      let filteredWallets = [];
+      const perPage = 20;
+
+      async function loadWallets() {
+        try {
+          const response = await fetch("/admin/api/crypto-wallets", {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          if (result.status) {
+            allWallets = result.data.wallets || [];
+            filteredWallets = [...allWallets];
+
+            // Populate filters
+            populateFilters();
+
+            // Display wallets
+            displayWallets();
+          } else {
+            Swal.fire(
+              "Error",
+              result.message || "Failed to load wallets",
+              "error",
+            );
+          }
+        } catch (error) {
+          console.error("Error loading wallets:", error);
+          Swal.fire("Error", "Failed to load wallets", "error");
+        }
+      }
+
+      function populateFilters() {
+        const assets = [...new Set(allWallets.map((w) => w.asset))].sort();
+        const chains = [
+          ...new Set(allWallets.map((w) => w.asset_chain)),
+        ].sort();
+
+        const assetFilter = document.getElementById("assetFilter");
+        const chainFilter = document.getElementById("chainFilter");
+
+        assets.forEach((asset) => {
+          const option = document.createElement("option");
+          option.value = asset;
+          option.textContent = asset;
+          assetFilter.appendChild(option);
+        });
+
+        chains.forEach((chain) => {
+          const option = document.createElement("option");
+          option.value = chain;
+          option.textContent = chain;
+          chainFilter.appendChild(option);
+        });
+      }
+
+      function filterWallets() {
+        const assetFilter = document.getElementById("assetFilter").value;
+        const chainFilter = document.getElementById("chainFilter").value;
+        const balanceFilter = document.getElementById("balanceFilter").value;
+        const searchFilter = document
+          .getElementById("searchFilter")
+          .value.toLowerCase();
+
+        filteredWallets = allWallets.filter((wallet) => {
+          if (assetFilter && wallet.asset !== assetFilter) return false;
+          if (chainFilter && wallet.asset_chain !== chainFilter) return false;
+          if (
+            balanceFilter === "with_balance" &&
+            parseFloat(wallet.balance) <= 0
+          )
+            return false;
+          if (
+            balanceFilter === "zero_balance" &&
+            parseFloat(wallet.balance) > 0
+          )
+            return false;
+          if (
+            searchFilter &&
+            !wallet.user_id.toLowerCase().includes(searchFilter) &&
+            !wallet.public_key.toLowerCase().includes(searchFilter)
+          )
+            return false;
+          return true;
+        });
+
+        currentPage = 1;
+        displayWallets();
+      }
+
+      function displayWallets() {
+        const tbody = document.getElementById("walletsTableBody");
+        const start = (currentPage - 1) * perPage;
+        const end = start + perPage;
+        const pageWallets = filteredWallets.slice(start, end);
+
+        totalPages = Math.ceil(filteredWallets.length / perPage);
+
+        if (pageWallets.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="px-3 md:px-6 py-4 text-center text-gray-500">No wallets found</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = pageWallets
+          .map(
+            (wallet) => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-3 md:px-6 py-4 whitespace-nowrap">
+                        <input type="checkbox" class="wallet-checkbox" value="${wallet.uniq_id}">
+                    </td>
+                    <td class="px-3 md:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${wallet.asset}</td>
+                    <td class="px-3 md:px-6 py-4 whitespace-nowrap text-sm text-gray-500">${wallet.asset_chain}</td>
+                    <td class="px-3 md:px-6 py-4 text-sm text-gray-500">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="font-mono text-xs flex-1 truncate overflow-hidden text-ellipsis whitespace-nowrap" id="public-key-${wallet.uniq_id}" title="">Loading...</span>
+                            <button onclick="copyToClipboard('public-key-${wallet.uniq_id}')" class="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0" title="Copy public key">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                    <td class="px-3 md:px-6 py-4 whitespace-nowrap text-sm font-medium ${parseFloat(wallet.balance) > 0 ? "text-green-600" : "text-gray-500"}">
+                        ${parseFloat(wallet.balance).toFixed(7)} ${wallet.asset}
+                    </td>
+                    <td class="px-3 md:px-6 py-4 whitespace-nowrap text-sm text-gray-500 hidden lg:table-cell">
+                        ${new Date(wallet.last_checked).toLocaleString()}
+                    </td>
+                    <td class="px-3 md:px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <div class="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-2">
+                            <button onclick="checkBalance(${wallet.uniq_id})" class="text-blue-600 hover:text-blue-900 text-xs sm:text-sm">Check</button>
+                            ${parseFloat(wallet.balance) > 0 ? `<button onclick="sweepWallet(${wallet.uniq_id})" class="text-green-600 hover:text-green-900 text-xs sm:text-sm">Sweep</button>` : ""}
+                        </div>
+                    </td>
+                </tr>
+            `,
+          )
+          .join("");
+
+        // Update pagination
+        document.getElementById("showingFrom").textContent = start + 1;
+        document.getElementById("showingTo").textContent = Math.min(
+          end,
+          filteredWallets.length,
+        );
+        document.getElementById("totalWallets").textContent =
+          filteredWallets.length;
+        document.getElementById("prevPage").disabled = currentPage === 1;
+        document.getElementById("nextPage").disabled =
+          currentPage >= totalPages;
+
+        // Load decrypted keys for visible wallets
+        pageWallets.forEach((wallet) => {
+          if (wallet && wallet.uniq_id) {
+            loadWalletKeys(wallet.uniq_id);
+          }
+        });
+      }
+
+      async function loadWalletKeys(walletId) {
+        if (!walletId || walletId === "undefined") return;
+        try {
+          const response = await fetch(
+            `/admin/api/crypto-wallets/${walletId}/keys`,
+            {
+              credentials: "include",
+            },
+          );
+          const result = await response.json();
+
+          if (result.status) {
+            const publicKeyEl = document.getElementById(
+              `public-key-${walletId}`,
+            );
+            if (publicKeyEl) {
+              publicKeyEl.textContent = result.data.public_key;
+              publicKeyEl.setAttribute("title", result.data.public_key); // Show full key on hover
+            }
+          } else {
+            const publicKeyEl = document.getElementById(
+              `public-key-${walletId}`,
+            );
+            if (publicKeyEl) {
+              publicKeyEl.textContent = "Error loading key";
+              publicKeyEl.classList.add("text-red-500");
+            }
+          }
+        } catch (error) {
+          console.error("Error loading wallet keys:", error);
+          const publicKeyEl = document.getElementById(`public-key-${walletId}`);
+          if (publicKeyEl) {
+            publicKeyEl.textContent = "Error loading key";
+            publicKeyEl.classList.add("text-red-500");
+          }
+        }
+      }
+
+      async function copyToClipboard(elementId) {
+        try {
+          const element = document.getElementById(elementId);
+          if (!element) return;
+
+          const text = element.textContent.trim();
+          if (!text || text === "Loading..." || text === "Error loading key") {
+            Swal.fire("Error", "Key not available", "error");
+            return;
+          }
+
+          await navigator.clipboard.writeText(text);
+
+          // Show success feedback
+          const button = element.nextElementSibling;
+          if (button) {
+            const originalHTML = button.innerHTML;
+            button.innerHTML =
+              '<svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
+            setTimeout(() => {
+              button.innerHTML = originalHTML;
+            }, 2000);
+          }
+
+          Swal.fire({
+            icon: "success",
+            title: "Copied!",
+            text: "Public key copied to clipboard",
+            timer: 1500,
+            showConfirmButton: false,
+          });
+        } catch (error) {
+          console.error("Error copying to clipboard:", error);
+          Swal.fire("Error", "Failed to copy to clipboard", "error");
+        }
+      }
+
+      function changePage(direction) {
+        currentPage += direction;
+        if (currentPage < 1) currentPage = 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        displayWallets();
+      }
+
+      function toggleSelectAll() {
+        const selectAll = document.getElementById("selectAll");
+        const checkboxes = document.querySelectorAll(".wallet-checkbox");
+        checkboxes.forEach((cb) => (cb.checked = selectAll.checked));
+      }
+
+      async function checkBalance(walletId) {
+        try {
+          Swal.fire({
+            title: "Checking balance...",
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading(),
+          });
+
+          const response = await fetch(
+            `/admin/api/crypto-wallets/${walletId}/check-balance`,
+            {
+              method: "POST",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+            },
+          );
+
+          const result = await response.json();
+
+          if (result.status) {
+            Swal.fire(
+              "Success",
+              `Balance updated: ${result.data.balance} ${result.data.asset}`,
+              "success",
+            );
+            await loadWallets();
+          } else {
+            Swal.fire(
+              "Error",
+              result.message || "Failed to check balance",
+              "error",
+            );
+          }
+        } catch (error) {
+          console.error("Error checking balance:", error);
+          Swal.fire("Error", "Failed to check balance", "error");
+        }
+      }
+
+      async function checkAllBalances() {
+        const selected = getSelectedWallets();
+        const walletIds =
+          selected.length > 0
+            ? selected
+            : filteredWallets.map((w) => w.uniq_id);
+
+        if (walletIds.length === 0) {
+          Swal.fire("Info", "No wallets to check", "info");
+          return;
+        }
+
+        const result = await Swal.fire({
+          title: "Check All Balances?",
+          text: `This will check balances for ${walletIds.length} wallet(s). This may take a while.`,
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonText: "Yes, check all",
+          cancelButtonText: "Cancel",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            Swal.fire({
+              title: "Checking balances...",
+              text: "Please wait, this may take a while",
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            const response = await fetch(
+              "/admin/api/crypto-wallets/check-all-balances",
+              {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+                body: JSON.stringify({ wallet_ids: walletIds }),
+              },
+            );
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire(
+                "Success",
+                `Checked ${result.data.checked} wallet(s)`,
+                "success",
+              );
+              await loadWallets();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to check balances",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error checking balances:", error);
+            Swal.fire("Error", "Failed to check balances", "error");
+          }
+        }
+      }
+
+      async function sweepWallet(walletId) {
+        const result = await Swal.fire({
+          title: "Sweep Wallet?",
+          text: "This will transfer all balance from this wallet to the configured sweep wallet.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Yes, sweep",
+          cancelButtonText: "Cancel",
+          confirmButtonColor: "#10b981",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            Swal.fire({
+              title: "Sweeping wallet...",
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            const response = await fetch(
+              `/admin/api/crypto-wallets/${walletId}/sweep`,
+              {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+              },
+            );
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire(
+                "Success",
+                `Swept ${result.data.amount} ${result.data.asset} successfully`,
+                "success",
+              );
+              await loadWallets();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to sweep wallet",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error sweeping wallet:", error);
+            Swal.fire("Error", "Failed to sweep wallet", "error");
+          }
+        }
+      }
+
+      async function sweepAllWallets() {
+        const selected = getSelectedWallets();
+        const walletIds =
+          selected.length > 0
+            ? selected
+            : filteredWallets
+                .filter((w) => parseFloat(w.balance) > 0)
+                .map((w) => w.uniq_id);
+
+        if (walletIds.length === 0) {
+          Swal.fire("Info", "No wallets with balance to sweep", "info");
+          return;
+        }
+
+        const result = await Swal.fire({
+          title: "Sweep All Wallets?",
+          text: `This will sweep ${walletIds.length} wallet(s) with balance. This action cannot be undone.`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Yes, sweep all",
+          cancelButtonText: "Cancel",
+          confirmButtonColor: "#10b981",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            Swal.fire({
+              title: "Sweeping wallets...",
+              text: "Please wait, this may take a while",
+              allowOutsideClick: false,
+              didOpen: () => Swal.showLoading(),
+            });
+
+            const response = await fetch(
+              "/admin/api/crypto-wallets/sweep-all",
+              {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+                body: JSON.stringify({ wallet_ids: walletIds }),
+              },
+            );
+
+            const result = await response.json();
+
+            if (result.status) {
+              Swal.fire(
+                "Success",
+                `Swept ${result.data.swept} wallet(s) successfully. Total: ${result.data.total_amount}`,
+                "success",
+              );
+              await loadWallets();
+            } else {
+              Swal.fire(
+                "Error",
+                result.message || "Failed to sweep wallets",
+                "error",
+              );
+            }
+          } catch (error) {
+            console.error("Error sweeping wallets:", error);
+            Swal.fire("Error", "Failed to sweep wallets", "error");
+          }
+        }
+      }
+
+      function getSelectedWallets() {
+        const checkboxes = document.querySelectorAll(
+          ".wallet-checkbox:checked",
+        );
+        return Array.from(checkboxes).map((cb) => parseInt(cb.value));
+      }
+
+      function logout() {
+        fetch("/admin/api/logout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.status) {
+              window.location.href = "/admin/login/";
+            }
+          });
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(
+                cookie.substring(name.length + 1),
+              );
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      // Load wallets on page load
+      loadWallets();
+    </script>
+  </body>
+</html>

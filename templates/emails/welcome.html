@@ -1,0 +1,19 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Welcome to Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">Welcome aboard</h1>
+<p class="body-text">Hi {% if name %}<strong>{{ name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">Welcome to Flezpay{% if company_name %} ({{ company_name }}){% endif %}! We are excited to have you join our financial ecosystem built for fast, secure payments.</p>
+
+<p class="body-text">You can now access your dashboard to manage transactions, set up your profile, and start exploring all the tools we offer.</p>
+
+<a href="https://flezpay.com/login" target="_blank" class="btn-primary">Go to Dashboard</a>
+
+<p class="body-text" style="margin-bottom: 0;">Warm regards,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">Need help? Contact support at <a href="mailto:info@flezpay.com" style="color: #10b981;">info@flezpay.com</a>.</p>
+{% endblock %}

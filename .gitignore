@@ -101,12 +101,4 @@ facebook_ads_examples/
 # ── Large Binary Machine Learning Models ────────────────────────────────────
 piper_models/*.onnx
 
-# ── Templates ───────────────────────────────────────────────────────────────
-templates/
-!templates/
-templates/*
-!templates/views/
-templates/views/*
-!templates/views/partials/
-templates/views/partials/*
-!templates/views/partials/store_crypto_checkout.html
+apps/

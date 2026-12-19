@@ -1,4 +1,4 @@
-"""Stablecoin checkout records and idempotent cross-chain settlement records."""
+"""V1 crypto checkout, quarantine, transfer, and sweep records."""
 import uuid
 from decimal import Decimal
 from django.db import models
@@ -9,347 +9,16 @@ def _payment_id():
     return f"PAY-{uuid.uuid4().hex[:12].upper()}"
 
 
-class CryptoPaymentSession(models.Model):
-    STATUS_CREATED = 'created'
-    STATUS_AWAITING = 'awaiting_payment'
-    STATUS_DETECTED = 'detected'
-    STATUS_PAID = 'paid'
-    STATUS_UNDERPAID = 'underpaid'
-    STATUS_OVERPAID = 'overpaid'
-    STATUS_EXPIRED = 'expired'
-    STATUS_CANCELLED = 'cancelled'
-    STATUS_FAILED = 'failed'
-
-    STATUS_CHOICES = [
-        (STATUS_CREATED, 'Created'),
-        (STATUS_AWAITING, 'Awaiting Payment'),
-        (STATUS_DETECTED, 'Detected'),
-        (STATUS_PAID, 'Paid'),
-        (STATUS_UNDERPAID, 'Underpaid'),
-        (STATUS_OVERPAID, 'Overpaid'),
-        (STATUS_EXPIRED, 'Expired'),
-        (STATUS_CANCELLED, 'Cancelled'),
-        (STATUS_FAILED, 'Failed'),
-    ]
-
-    # Identifiers
-    payment_id = models.CharField(
-        max_length=50, unique=True, default=_payment_id,
-        db_index=True, help_text="Human-readable payment ID (PAY-xxxxx)"
-    )
-    invoice = models.ForeignKey(
-        'api.UserInvoices', on_delete=models.CASCADE,
-        related_name='crypto_payments', null=True, blank=True
-    )
-    store = models.ForeignKey(
-        'api.BusinessDetails', on_delete=models.CASCADE,
-        related_name='crypto_payments'
-    )
-    merchant = models.ForeignKey(
-        'api.UserSecure', on_delete=models.CASCADE,
-        related_name='crypto_payments'
-    )
-
-    CHANNEL_ONLINE = 'online_store'
-    CHANNEL_POS = 'pos'
-    CHANNEL_CHOICES = [(CHANNEL_ONLINE, 'Online store'), (CHANNEL_POS, 'Point of sale')]
-    checkout_channel = models.CharField(max_length=20, choices=CHANNEL_CHOICES, default=CHANNEL_ONLINE)
-    settlement_route = models.CharField(max_length=24, blank=True, default='')
-
-    # Network
-    network = models.CharField(max_length=50, default='')
-    chain_id = models.BigIntegerField(default=5042002, null=True, blank=True)
-    token = models.CharField(max_length=20, default='USDC')
-    token_contract = models.CharField(max_length=128, blank=True)
-    token_decimals = models.PositiveSmallIntegerField(default=6)
-
-    # Amounts — always use Decimal for money
-    order_currency = models.CharField(max_length=10, default='NGN')
-    order_amount = models.DecimalField(max_digits=20, decimal_places=2, default=0)
-    payment_currency = models.CharField(max_length=10, default='USDC')
-    payment_amount = models.DecimalField(
-        max_digits=38, decimal_places=18, default=0,
-        help_text="Expected token amount (locked at session creation)"
-    )
-    estimated_sweep_fee = models.DecimalField(
-        max_digits=38, decimal_places=18, default=0,
-        help_text="Estimated sweep fee, denominated in the payment token"
-    )
-    fee_buffer = models.DecimalField(
-        max_digits=38, decimal_places=18, default=0,
-        help_text="Safety buffer added to the sweep fee"
-    )
-    total_payment_amount = models.DecimalField(
-        max_digits=38, decimal_places=18, default=0,
-        help_text="payment_amount + estimated_sweep_fee + fee_buffer"
-    )
-    exchange_rate = models.DecimalField(
-        max_digits=20, decimal_places=6, null=True, blank=True,
-        help_text="Fiat units per stablecoin unit at session creation"
-    )
-    rate_timestamp = models.DateTimeField(null=True, blank=True)
-    received_amount = models.DecimalField(
-        max_digits=38, decimal_places=18, default=Decimal('0'),
-        help_text="Total payment token received so far"
-    )
-
-    # Wallet
-    deposit_address = models.CharField(
-        max_length=128, db_index=True,
-        help_text="Unique deposit address for this payment"
-    )
-    derivation_index = models.PositiveIntegerField(null=True, blank=True,
-        help_text="BIP-44 derivation index used to generate deposit_address"
-    )
-    wallet_identifier = models.CharField(
-        max_length=100, default='arc-hd-wallet',
-        help_text="Wallet account identifier"
-    )
-
-    # Status
-    status = models.CharField(
-        max_length=30, choices=STATUS_CHOICES, default=STATUS_CREATED,
-        db_index=True
-    )
-    is_overpaid = models.BooleanField(default=False)
-
-    # Blockchain confirmation
-    tx_hash = models.CharField(max_length=128, null=True, blank=True)
-    block_number = models.BigIntegerField(null=True, blank=True)
-    log_index = models.IntegerField(null=True, blank=True)
-
-    # Timestamps
-    expires_at = models.DateTimeField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    paid_at = models.DateTimeField(null=True, blank=True)
-    detected_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        verbose_name = 'Crypto Payment Session'
-        verbose_name_plural = 'Crypto Payment Sessions'
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['deposit_address', 'status']),
-            models.Index(fields=['invoice', 'status']),
-        ]
-
-    def __str__(self):
-        return f"{self.payment_id} [{self.status}] {self.payment_amount} {self.token}"
-
-    @property
-    def is_active(self):
-        """
-        A session is still active if it can still receive a payment.
-        Includes AWAITING, DETECTED, UNDERPAID states.
-        Excludes PAID, CANCELLED, FAILED, EXPIRED.
-        """
-        active_statuses = (
-            self.STATUS_CREATED,
-            self.STATUS_AWAITING,
-            self.STATUS_DETECTED,
-            self.STATUS_UNDERPAID,
-        )
-        return (
-            self.status in active_statuses
-            and timezone.now() < self.expires_at
-        )
-
-    @property
-    def is_expired(self):
-        return timezone.now() >= self.expires_at
-
-
-class CryptoPaymentTransfer(models.Model):
-    """
-    Immutable record of an on-chain ERC-20 Transfer event.
-    Never deleted — permanent financial audit trail.
-    """
-    chain_id = models.BigIntegerField(default=5042002, null=True, blank=True)
-    network = models.CharField(max_length=50, default='')
-    tx_hash = models.CharField(max_length=128, db_index=True)
-    log_index = models.IntegerField()
-    block_number = models.BigIntegerField(db_index=True)
-    from_address = models.CharField(max_length=128, db_index=True)
-    to_address = models.CharField(max_length=128, db_index=True)
-    amount_raw = models.CharField(max_length=100, help_text="Raw integer token amount")
-    amount = models.DecimalField(
-        max_digits=38, decimal_places=18,
-        help_text="Token amount calculated using the configured token decimals"
-    )
-
-    # Payment session (null if address not matched to any active session)
-    payment = models.ForeignKey(
-        CryptoPaymentSession, on_delete=models.SET_NULL,
-        null=True, blank=True, related_name='transfers'
-    )
-
-    # Processing state
-    processed = models.BooleanField(default=False)
-    is_late_payment = models.BooleanField(
-        default=False,
-        help_text="True if transfer arrived after session expiry"
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        verbose_name = 'Crypto Payment Transfer'
-        verbose_name_plural = 'Crypto Payment Transfers'
-        ordering = ['-block_number', '-log_index']
-        # Core idempotency constraint — prevents duplicate processing
-        unique_together = [['chain_id', 'tx_hash', 'log_index']]
-        indexes = [
-            models.Index(fields=['to_address', 'processed']),
-            models.Index(fields=['payment', 'processed']),
-        ]
-
-    def __str__(self):
-        return f"Transfer {self.tx_hash[:12]}... → {self.to_address[:10]}... ({self.amount})"
-
-
-class CryptoPaymentIndexerState(models.Model):
-    """
-    Finalized block cursor for EVM transfer scanning, one row per network.
-    """
-    network = models.CharField(max_length=50, unique=True)
-    last_processed_block = models.BigIntegerField(default=0)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name = 'Crypto Payment Indexer State'
-
-    def __str__(self):
-        return f"{self.network}: block {self.last_processed_block}"
-
-
-class CryptoWalletTransfer(models.Model):
-    """A finalized inbound token transfer to a user-generated deposit wallet."""
-
-    wallet = models.ForeignKey(
-        'api.CryptoLedger', on_delete=models.CASCADE, related_name='verified_transfers'
-    )
-    asset = models.CharField(max_length=12)
-    network = models.CharField(max_length=32)
-    transaction_hash = models.CharField(max_length=128)
-    event_index = models.PositiveIntegerField(default=0)
-    amount = models.DecimalField(max_digits=30, decimal_places=10)
-    amount_raw = models.CharField(max_length=100, blank=True)
-    provider_transaction_id = models.CharField(max_length=80, blank=True)
-    block_number = models.PositiveBigIntegerField(null=True, blank=True)
-    verified_at = models.DateTimeField()
-    processed = models.BooleanField(default=False, db_index=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['-created_at']
-        constraints = [
-            models.UniqueConstraint(
-                fields=['network', 'asset', 'transaction_hash', 'event_index'],
-                name='uniq_wallet_asset_deposit_tx',
-            )
-        ]
-
-    def __str__(self):
-        return f"{self.asset} {self.amount} on {self.network}: {self.transaction_hash[:12]}"
-
-
-class WalletSettlement(models.Model):
-    """Idempotent CCTP or NEAR Intents settlement for a verified wallet transfer."""
-
-    ROUTE_CCTP = 'cctp'
-    ROUTE_NEAR_INTENTS = 'near_intents'
-    ROUTE_CHOICES = [(ROUTE_CCTP, 'Circle CCTP'), (ROUTE_NEAR_INTENTS, 'NEAR Intents')]
-    STATUS_QUEUED = 'queued'
-    STATUS_SUBMITTING = 'submitting'
-    STATUS_SOURCE_PENDING = 'source_pending'
-    STATUS_ATTESTATION_PENDING = 'attestation_pending'
-    STATUS_DESTINATION_PENDING = 'destination_pending'
-    STATUS_WAITING_DESTINATION = 'waiting_destination'
-    STATUS_COMPLETED = 'completed'
-    STATUS_FAILED = 'failed'
-    STATUS_CHOICES = [
-        (STATUS_QUEUED, 'Queued'), (STATUS_SUBMITTING, 'Submitting'),
-        (STATUS_SOURCE_PENDING, 'Source pending'),
-        (STATUS_ATTESTATION_PENDING, 'Waiting for Circle attestation'),
-        (STATUS_DESTINATION_PENDING, 'Destination pending'),
-        (STATUS_WAITING_DESTINATION, 'Waiting for destination setup'),
-        (STATUS_COMPLETED, 'Completed'), (STATUS_FAILED, 'Failed'),
-    ]
-
-    transfer = models.OneToOneField(
-        CryptoWalletTransfer, on_delete=models.CASCADE, related_name='settlement'
-    )
-    route = models.CharField(max_length=24, choices=ROUTE_CHOICES)
-    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default=STATUS_QUEUED, db_index=True)
-    source_transaction_id = models.CharField(max_length=80, blank=True)
-    source_transaction_hash = models.CharField(max_length=128, blank=True)
-    source_signed_transaction = models.TextField(blank=True)
-    destination_transaction_hash = models.CharField(max_length=128, blank=True)
-    cctp_message = models.TextField(blank=True)
-    cctp_attestation = models.TextField(blank=True)
-    near_quote_id = models.CharField(max_length=128, blank=True)
-    near_deposit_address = models.CharField(max_length=256, blank=True)
-    near_deposit_memo = models.CharField(max_length=256, blank=True)
-    near_status = models.CharField(max_length=64, blank=True)
-    destination_address = models.CharField(max_length=64)
-    last_error = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    completed_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.route} {self.transfer.transaction_hash[:12]} [{self.status}]"
-
-
-class CryptoPaymentSettlement(models.Model):
-    """Auditable, retryable routing state for a verified checkout payment."""
-
-    ROUTE_CCTP = 'cctp'
-    ROUTE_NEAR_INTENTS = 'near_intents'
-    ROUTE_CHOICES = [(ROUTE_CCTP, 'Circle CCTP'), (ROUTE_NEAR_INTENTS, 'NEAR Intents')]
-    STATUS_QUEUED = 'queued'
-    STATUS_WAITING_CONFIG = 'waiting_config'
-    STATUS_QUOTED = 'quoted'
-    STATUS_SOURCE_PENDING = 'source_pending'
-    STATUS_ATTESTATION_PENDING = 'attestation_pending'
-    STATUS_DESTINATION_PENDING = 'destination_pending'
-    STATUS_COMPLETED = 'completed'
-    STATUS_FAILED = 'failed'
-    STATUS_CHOICES = [(value, value.replace('_', ' ').title()) for value in (
-        STATUS_QUEUED, STATUS_WAITING_CONFIG, STATUS_QUOTED,
-        STATUS_SOURCE_PENDING, STATUS_ATTESTATION_PENDING,
-        STATUS_DESTINATION_PENDING, STATUS_COMPLETED, STATUS_FAILED,
-    )]
-
-    payment = models.OneToOneField(CryptoPaymentSession, on_delete=models.PROTECT, related_name='settlement')
-    route = models.CharField(max_length=24, choices=ROUTE_CHOICES)
-    status = models.CharField(max_length=32, choices=STATUS_CHOICES, default=STATUS_QUEUED, db_index=True)
-    destination_address = models.CharField(max_length=128, blank=True)
-    source_transaction_hash = models.CharField(max_length=128, blank=True)
-    destination_transaction_hash = models.CharField(max_length=128, blank=True)
-    provider_reference = models.CharField(max_length=128, blank=True)
-    provider_payload = models.JSONField(default=dict, blank=True)
-    last_error = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    completed_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.payment.payment_id} {self.route} [{self.status}]"
-
-
 class CryptoPaymentV1Route(models.Model):
     """Explicit v1 asset/network adapter and treasury destinations."""
 
     PROTOCOL_CHOICES = [
+        ('circle_wallet', 'Circle-managed USDC wallet'),
         ('bitcoin', 'Bitcoin native'),
         ('evm_native', 'EVM native coin'),
         ('erc20', 'ERC-20 token'),
+        ('solana_native', 'Solana native coin'),
+        ('solana_spl', 'Solana SPL token'),
         ('tron_native', 'TRON native coin'),
         ('trc20', 'TRC-20 token'),
     ]
@@ -409,14 +78,17 @@ class CryptoPaymentV1Session(models.Model):
     exchange_rate = models.DecimalField(max_digits=24, decimal_places=10)
     rate_timestamp = models.DateTimeField()
     deposit_address = models.CharField(max_length=256, db_index=True)
-    derivation_index = models.PositiveIntegerField()
+    derivation_index = models.PositiveIntegerField(null=True, blank=True)
     private_key_encrypted = models.BinaryField(null=True, blank=True, editable=False)
+    circle_wallet_id = models.CharField(max_length=80, blank=True, default='', db_index=True)
+    circle_wallet_set_id = models.CharField(max_length=80, blank=True, default='')
     provider_cursor = models.CharField(max_length=256, blank=True, default='')
     status = models.CharField(max_length=32, choices=STATUS_CHOICES, default=STATUS_AWAITING, db_index=True)
     expires_at = models.DateTimeField(db_index=True)
     tx_hash = models.CharField(max_length=128, blank=True, default='')
     block_number = models.PositiveBigIntegerField(null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
+    underpayment_email_sent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -445,8 +117,10 @@ class CryptoPaymentV1Quarantine(models.Model):
         CryptoPaymentV1Session, on_delete=models.PROTECT, related_name='quarantine_record',
     )
     public_key = models.CharField(max_length=256, db_index=True)
-    private_key = models.BinaryField(help_text='Fernet-encrypted private key; never store plaintext.')
-    derivation_index = models.PositiveIntegerField()
+    private_key = models.BinaryField(null=True, blank=True, help_text='Fernet-encrypted private key; never store plaintext.')
+    circle_wallet_id = models.CharField(max_length=80, blank=True, default='')
+    circle_wallet_set_id = models.CharField(max_length=80, blank=True, default='')
+    derivation_index = models.PositiveIntegerField(null=True, blank=True)
     payment_amount = models.DecimalField(max_digits=38, decimal_places=18)
     received_amount = models.DecimalField(max_digits=38, decimal_places=18, default=Decimal('0'))
     tvl_amount = models.DecimalField(max_digits=20, decimal_places=2)
@@ -476,6 +150,7 @@ class CryptoPaymentV1Transfer(models.Model):
     to_address = models.CharField(max_length=256)
     amount_raw = models.CharField(max_length=100)
     amount = models.DecimalField(max_digits=38, decimal_places=18)
+    circle_token_id = models.CharField(max_length=80, blank=True, default='')
     is_late_payment = models.BooleanField(default=False)
     processed = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -505,6 +180,9 @@ class CryptoPaymentV1Sweep(models.Model):
     destination_address = models.CharField(max_length=256)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_QUEUED, db_index=True)
     transaction_hash = models.CharField(max_length=128, blank=True, default='')
+    provider_transaction_id = models.CharField(max_length=128, blank=True, default='')
+    operation_stage = models.CharField(max_length=32, blank=True, default='')
+    signed_transaction_encrypted = models.BinaryField(null=True, blank=True, editable=False)
     last_error = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

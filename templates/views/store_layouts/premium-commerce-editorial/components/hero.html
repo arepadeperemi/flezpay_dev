@@ -1,0 +1,121 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="hero" class="relative w-full overflow-hidden bg-[#f5f4fa] py-6 sm:py-8 md:py-10 transition-all border-b border-[#e5e5e5]" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    
+    <!-- Hero Background: Cover Image (ONLY shown if cover image is set AND carousel is disabled) -->
+    <div data-hero-banner-wrap class="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-700 pointer-events-none" style="{% if not sec.settings.show_product_carousel and sec.settings.cover_image %}background-image: url('{{ sec.settings.cover_image }}');{% elif not sec.settings.show_product_carousel and sec.settings.banner_image %}background-image: url('{{ sec.settings.banner_image }}');{% elif not sec.settings.show_product_carousel and business.store_banner %}background-image: url('{{ business.store_banner.url }}');{% else %}display: none !important;{% endif %}">
+        <!-- Soft scrim overlay so text & products remain crisp and readable -->
+        <div class="absolute inset-0 bg-[#f5f4fa]/85 backdrop-blur-[1px]"></div>
+    </div>
+
+    <!-- Carousel Slides Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 md:px-14 w-full relative z-10">
+        <div class="relative w-full min-h-[280px] sm:min-h-[320px] md:min-h-[340px] flex items-center">
+
+            {% for item in hero_carousel_items|slice:":4" %}
+            <!-- Slide {{ forloop.counter }}: {{ item.item_name }} -->
+            <div data-hero-slide="{{ forloop.counter0 }}" class="w-full transition-opacity duration-700 ease-in-out {% if forloop.first %}opacity-100 pointer-events-auto relative z-10{% else %}opacity-0 pointer-events-none absolute inset-0 z-0{% endif %}" style="{% if not forloop.first and not sec.settings.show_product_carousel %}display: none !important;{% endif %}">
+                <div class="flex flex-col-reverse {% if forloop.counter0|divisibleby:2 %}md:flex-row{% else %}md:flex-row-reverse{% endif %} items-center justify-between gap-6 md:gap-12 w-full">
+                    
+                    <!-- Text Content Column -->
+                    <div class="flex-1 space-y-2 sm:space-y-3 text-center md:text-left w-full max-w-lg">
+                        <!-- Author / Subtitle -->
+                        <p data-field="subtitle" class="text-lg sm:text-xl lg:text-2xl font-normal text-[#2b2b2b] tracking-tight leading-snug truncate">
+                            {% if forloop.first and sec.settings.subtitle %}{{ sec.settings.subtitle }}{% else %}{{ item.book_author|default:item.item_category|default:business.store_name }}{% endif %}
+                        </p>
+                        
+                        <!-- Book Title / Headline -->
+                        <h1 data-field="headline" data-hero-store-name class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#222222] tracking-tight leading-tight line-clamp-2">
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="hover:text-primary transition-colors">
+                                {% if forloop.first and sec.settings.headline %}{{ sec.settings.headline }}{% else %}{{ item.item_name }}{% endif %}
+                            </a>
+                        </h1>
+                        
+                        <!-- Tagline / Summary -->
+                        <p data-field="tagline" data-store-description class="text-xs sm:text-sm text-[#777777] italic font-light max-w-lg mx-auto md:mx-0 leading-relaxed line-clamp-2">
+                            {% if forloop.first and sec.settings.tagline %}{{ sec.settings.tagline }}{% else %}{{ item.item_description|striptags|truncatewords:22|default:'Featured selection available in store today.' }}{% endif %}
+                        </p>
+                        
+                        <!-- CTA Button -->
+                        <div class="pt-2">
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" data-field="primary_button_text" class="inline-block px-6 py-2 sm:py-2.5 border-2 border-primary text-primary bg-transparent hover:bg-primary hover:text-white font-semibold text-xs sm:text-sm tracking-normal capitalize rounded-[2px] shadow-sm transition-all" style="{% if not sec.settings.show_cta|default:True %}display: none !important;{% endif %}">
+                                {{ sec.settings.primary_button_text|default:'Shopping Now' }}
+                            </a>
+                        </div>
+
+                        <!-- Carousel Dots Indicator (Directly Below CTA Button - hidden if carousel disabled) -->
+                        <div class="pt-3 flex items-center justify-center md:justify-start gap-2.5" id="hero-slider-dots-{{ sec.id }}-{{ forloop.counter0 }}" style="{% if not sec.settings.show_product_carousel or hero_carousel_items|slice:':4'|length <= 1 %}display: none !important;{% endif %}">
+                            {% for dot_item in hero_carousel_items|slice:":4" %}
+                            <button type="button" onclick="heroSliderGoTo('{{ sec.id }}', {{ forloop.counter0 }})" class="hero-dot group flex items-center justify-center p-1 transition-all" aria-label="Slide {{ forloop.counter }}">
+                                <span class="dot-inner {% if forloop.counter0 == forloop.parentloop.counter0 %}w-3.5 h-3.5 rounded-full border border-primary flex items-center justify-center p-0.5 transition-all{% else %}w-2 h-2 rounded-full bg-slate-700 hover:bg-primary transition-all{% endif %}">
+                                    {% if forloop.counter0 == forloop.parentloop.counter0 %}
+                                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                                    {% endif %}
+                                </span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <!-- Dynamic Product Imagery -->
+                    <div class="flex-1 w-full max-w-md flex items-center justify-center">
+                        <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="relative w-full flex items-center justify-center group">
+                            {% if item.first_image %}
+                                <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="max-w-full max-h-[220px] sm:max-h-[250px] md:max-h-[270px] object-contain drop-shadow-xl transition-transform duration-500 group-hover:scale-105">
+                            {% elif forloop.counter0|divisibleby:2 %}
+                                <img src="{% static 'store_layouts/editorial/slider2_books_trans.png' %}" alt="{{ item.item_name }}" class="max-w-full max-h-[220px] sm:max-h-[250px] md:max-h-[270px] object-contain drop-shadow-xl" onerror="this.onerror=null; this.src='https://smartbook-theme.myshopify.com/cdn/shop/files/slider2-smartbooks1-1920x566_1920x669.jpg';">
+                            {% else %}
+                                <img src="{% static 'store_layouts/editorial/slider1_books_trans.png' %}" alt="{{ item.item_name }}" class="max-w-full max-h-[220px] sm:max-h-[250px] md:max-h-[270px] object-contain drop-shadow-xl" onerror="this.onerror=null; this.src='https://smartbook-theme.myshopify.com/cdn/shop/files/slider1-smartbooks1-1920x566_1920x669.jpg';">
+                            {% endif %}
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+            {% empty %}
+            <!-- Fallback Slide when store has no items yet -->
+            <div data-hero-slide="0" class="w-full transition-opacity duration-700 ease-in-out opacity-100 pointer-events-auto relative z-10">
+                <div class="flex flex-col-reverse md:flex-row items-center justify-between gap-6 md:gap-12 w-full">
+                    
+                    <div class="flex-1 space-y-2 sm:space-y-3 text-center md:text-left w-full max-w-lg">
+                        <p data-field="subtitle" class="text-lg sm:text-xl lg:text-2xl font-normal text-[#2b2b2b] tracking-tight leading-snug">
+                            {{ sec.settings.subtitle|default:business.store_name|default:'Featured Selection' }}
+                        </p>
+                        
+                        <h1 data-field="headline" data-hero-store-name class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#222222] tracking-tight leading-tight">
+                            {{ sec.settings.headline|default:business.store_name|default:'Welcome to Our Store' }}
+                        </h1>
+                        
+                        <p data-field="tagline" data-store-description class="text-xs sm:text-sm text-[#777777] italic font-light max-w-lg mx-auto md:mx-0 leading-relaxed">
+                            {{ sec.settings.tagline|default:business.store_description|default:'Explore our curated collection of books and products.' }}
+                        </p>
+                        
+                        <div class="pt-2">
+                            <a href="#product-grid" data-field="primary_button_text" class="inline-block px-6 py-2 sm:py-2.5 border-2 border-primary text-primary bg-transparent hover:bg-primary hover:text-white font-semibold text-xs sm:text-sm tracking-normal capitalize rounded-[2px] shadow-sm transition-all" style="{% if not sec.settings.show_cta|default:True %}display: none !important;{% endif %}">
+                                {{ sec.settings.primary_button_text|default:'Shopping Now' }}
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 w-full max-w-md flex items-center justify-center">
+                        <img src="{% static 'store_layouts/editorial/slider2_books_trans.png' %}" alt="Featured Book" class="max-w-full max-h-[220px] sm:max-h-[250px] md:max-h-[270px] object-contain drop-shadow-xl" onerror="this.onerror=null; this.src='https://smartbook-theme.myshopify.com/cdn/shop/files/slider2-smartbooks1-1920x566_1920x669.jpg';">
+                    </div>
+
+                </div>
+            </div>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- Navigation Chevrons (Circular White Buttons on Left & Right - hidden if carousel disabled or <=1 item) -->
+    <button type="button" data-hero-chevron="prev" onclick="heroSliderPrev('{{ sec.id }}')" aria-label="Previous Slide" class="absolute left-2 sm:left-4 md:left-6 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-white hover:bg-slate-50 text-slate-800 rounded-full shadow-md hover:shadow-lg flex items-center justify-center transition-all z-20 group hover:scale-105 active:scale-95 border border-slate-100" style="{% if not sec.settings.show_product_carousel or hero_carousel_items|slice:':4'|length <= 1 %}display: none !important;{% endif %}">
+        <i data-lucide="chevron-left" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700 group-hover:text-slate-900 group-hover:-translate-x-0.5 transition-transform stroke-[2]"></i>
+    </button>
+    <button type="button" data-hero-chevron="next" onclick="heroSliderNext('{{ sec.id }}')" aria-label="Next Slide" class="absolute right-2 sm:right-4 md:right-6 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-white hover:bg-slate-50 text-slate-800 rounded-full shadow-md hover:shadow-lg flex items-center justify-center transition-all z-20 group hover:scale-105 active:scale-95 border border-slate-100" style="{% if not sec.settings.show_product_carousel or hero_carousel_items|slice:':4'|length <= 1 %}display: none !important;{% endif %}">
+        <i data-lucide="chevron-right" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-700 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-transform stroke-[2]"></i>
+    </button>
+
+</section>

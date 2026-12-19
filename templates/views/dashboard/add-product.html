@@ -1,0 +1,2201 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=4"></script><script>checkAuth();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Add Product | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { DEFAULT: "#cfff45", dark: "#b8ee30" },
+                        bg: { dark: 'hsl(220, 15%, 8%)', sidebar: 'hsl(220, 15%, 12%)', card: 'hsl(220, 15%, 15%)' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Outfit', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+    <div class="flex h-screen w-full">
+        <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+        <!-- Main Content -->
+        <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+            <style>
+                .glass-card {
+                    background: rgba(255, 255, 255, 0.03);
+                    backdrop-filter: blur(10px);
+                    border: 1px solid rgba(255, 255, 255, 0.05);
+                }
+                input, select, textarea {
+                    background: rgba(255, 255, 255, 0.05) !important;
+                    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+                    color: white !important;
+                }
+                input:focus, select:focus, textarea:focus {
+                    border-color: #cfff45 !important;
+                    outline: none !important;
+                    background: rgba(255, 255, 255, 0.08) !important;
+                }
+                .field-error, input.field-error, select.field-error, textarea.field-error {
+                    border-color: #f43f5e !important;
+                    border-width: 2px !important;
+                    box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.3) !important;
+                    animation: field-error-pulse 1.4s ease-in-out infinite alternate !important;
+                }
+                .field-error:focus, input.field-error:focus, select.field-error:focus, textarea.field-error:focus {
+                    border-color: #f43f5e !important;
+                    border-width: 2px !important;
+                    box-shadow: 0 0 0 6px rgba(244, 63, 94, 0.5) !important;
+                    background: rgba(244, 63, 94, 0.08) !important;
+                }
+                .field-error-box {
+                    border-color: #f43f5e !important;
+                    box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.3) !important;
+                    animation: field-error-pulse 1.4s ease-in-out infinite alternate !important;
+                }
+                @keyframes field-error-pulse {
+                    0% {
+                        box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.2);
+                    }
+                    100% {
+                        box-shadow: 0 0 0 6px rgba(244, 63, 94, 0.45);
+                    }
+                }
+                @keyframes shake-error {
+                    0%, 100% { transform: translateX(0); }
+                    20%, 60% { transform: translateX(-6px); }
+                    40%, 80% { transform: translateX(6px); }
+                }
+                .shake-error {
+                    animation: shake-error 0.45s ease-in-out !important;
+                }
+            </style>
+            <header class="h-20 shrink-0 border-b border-white/5 flex items-center justify-between px-4 sm:px-8 bg-bg-dark/50 backdrop-blur-md z-50 sticky top-0 relative">
+                <div class="flex items-center gap-4">
+                    <a href="/products" class="p-2 hover:bg-white/5 rounded-xl text-slate-400 hover:text-white transition-all">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
+                    <h2 class="text-xl font-display font-bold text-white">Add New Product</h2>
+                </div>
+                <div class="flex items-center gap-6">
+            </div>
+            </header>
+
+            <!-- Content Area -->
+            <div id="add-product-scroll-container" class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-display font-bold text-white mb-2 tracking-tight">Inventory Entry</h1>
+                        <p class="text-slate-500 mt-2 flex items-center gap-2">
+                            Add multiple products to your inventory batch
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                    <!-- ── LEFT: Form Fields (2/3 width) ─────────────────── -->
+                    <div class="lg:col-span-2 glass-card rounded-[32px] p-8 space-y-8 border border-slate-200 dark:border-white/5">
+                        <div class="flex items-center justify-between border-b border-white/5 pb-4">
+                            <h3 class="text-sm font-bold text-primary uppercase tracking-widest">Product Detail</h3>
+                        </div>
+
+                        <!-- Basic Info -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="block text-[10px] uppercase text-slate-500 font-bold tracking-widest mb-0">Category</label>
+                                    <button type="button" onclick="openQuickAddCategoryModal()" class="text-[10px] uppercase font-bold text-slate-900 dark:text-white hover:text-primary dark:hover:text-primary transition-colors">+ Add Category</button>
+                                </div>
+                                <select id="p-category" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium appearance-none">
+                                    <option value="">Loading...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <label class="block text-[10px] uppercase text-slate-500 font-bold tracking-widest mb-0">Department</label>
+                                    <button type="button" onclick="openQuickAddDepartmentModal()" class="text-[10px] uppercase font-bold text-slate-900 dark:text-white hover:text-primary dark:hover:text-primary transition-colors">+ Add Department</button>
+                                </div>
+                                <select id="p-department" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium appearance-none">
+                                    <option value="">Loading...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Product Name</label>
+                                <input id="p-name" type="text" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium" placeholder="e.g. iPhone 15 Pro">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Weight</label>
+                                <div id="p-weight-container" class="flex items-stretch rounded-2xl bg-white/5 border border-white/10 focus-within:border-primary/50 transition-all overflow-hidden">
+                                    <div class="relative flex items-center bg-white/5 border-r border-white/10 shrink-0">
+                                        <select id="p-weight-unit" class="h-full bg-transparent pl-4 pr-8 py-4 text-xs uppercase font-bold text-white tracking-wider focus:outline-none cursor-pointer appearance-none">
+                                            <option value="g" selected class="bg-[#1a1f2e] text-white">g (Gram)</option>
+                                            <option value="kg" class="bg-[#1a1f2e] text-white">kg (Kilogram)</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute right-2.5 flex items-center text-slate-400">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                        </div>
+                                    </div>
+                                    <input id="p-weight" type="number" step="any" min="0" class="w-full bg-transparent px-6 py-4 text-white focus:outline-none font-medium placeholder-slate-500" placeholder="e.g. 500">
+                                </div>
+                                <div class="mt-2 flex items-center gap-1.5 text-xs text-rose-500">
+                                    <span>Note: Weight determines shipping/delivery cost.</span>
+                                    <div class="group relative flex items-center">
+                                        <i data-lucide="info" class="w-3.5 h-3.5 cursor-help"></i>
+                                        <div class="absolute bottom-full right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 mb-2 w-56 p-2 bg-white dark:bg-[#1a1f2e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10 text-[10px] rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all pointer-events-none z-50 text-center shadow-xl">
+                                            If weight is above specified for bigger items, delivery price may change upon pickup.
+                                            <div class="absolute top-full right-[4px] sm:left-1/2 sm:right-auto sm:-translate-x-1/2 border-4 border-transparent border-t-white dark:border-t-[#1a1f2e]"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">SKU (Optional)</label>
+                                <input id="p-sku" type="text" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium" placeholder="SKU-001">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Current Stock</label>
+                                <input id="p-stock" type="number" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium" placeholder="0">
+                            </div>
+                        </div>
+
+                        <!-- Digital Product Toggle & Configuration -->
+                        <div class="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 space-y-5">
+                            <div class="flex items-center justify-between gap-4">
+                                <div class="flex items-start gap-3">
+                                    <i data-lucide="book-open" class="w-5 h-5 text-slate-400 shrink-0 mt-0.5"></i>
+                                    <div>
+                                        <h4 class="text-sm font-semibold text-white">Is this a digital product?</h4>
+                                        <p class="text-xs text-slate-400 mt-0.5">Check if this item is a downloadable file, e-book, or digital publication.</p>
+                                    </div>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input id="p-is-digital" type="checkbox" onchange="toggleDigitalProductMode(this.checked)" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-white/10 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-emerald-500"></div>
+                                </label>
+                            </div>
+
+                            <!-- Digital Fields Body (Hidden when toggle is off) -->
+                            <div id="digital-product-fields" class="hidden space-y-6 pt-4 border-t border-white/10">
+                                {% with active_store_layout=request.user.business_details.first.store_layout_template|default:'grid' %}
+                                {% if active_store_layout != 'premium-commerce-editorial' %}
+                                <!-- Editorial Commerce Recommendation Notice -->
+                                <div id="digital-editorial-layout-notice" class="p-3.5 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 rounded-xl text-xs font-medium text-rose-900 dark:text-rose-100 leading-relaxed">
+                                    <strong class="font-bold text-rose-700 dark:text-rose-300 mr-1">Tip:</strong> For digital products and e-books, we recommend using the <a href="/store-layouts#premium" class="text-rose-950 dark:text-white font-bold underline underline-offset-2 hover:text-rose-700 dark:hover:text-rose-200 transition-colors">Editorial Commerce</a> layout for your store.
+                                </div>
+                                {% endif %}
+                                {% endwith %}
+                                <!-- Book File Upload Dropzone -->
+                                <div>
+                                    <label class="block text-[10px] uppercase text-slate-400 font-bold mb-2 tracking-wider flex items-center justify-between">
+                                        <span>Primary Digital Product File</span>
+                                        <span class="text-slate-500 normal-case font-normal text-xs">PDF, EPUB, MOBI, AZW3, MP3, ZIP up to 250MB</span>
+                                    </label>
+                                    <div id="digital-dropzone" onclick="document.getElementById('p-digital-file-input').click()" 
+                                         class="relative border-2 border-dashed border-white/10 hover:border-primary/50 bg-white/[0.02] hover:bg-white/[0.05] rounded-2xl p-6 text-center cursor-pointer transition-all group">
+                                        <input type="file" id="p-digital-file-input" accept=".pdf,.epub,.mobi,.azw3,.zip,.mp3" class="hidden" onchange="handleDigitalFileSelect(this.files)">
+                                        <div id="digital-dropzone-prompt" class="flex flex-col items-center gap-2">
+                                            <div class="w-12 h-12 rounded-xl bg-white/5 text-slate-400 flex items-center justify-center group-hover:scale-110 group-hover:text-primary transition-all">
+                                                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                                            </div>
+                                            <p class="text-sm font-semibold text-white">Click or drag & drop your file here</p>
+                                            <p class="text-xs text-slate-400">We'll auto-extract format, size, title, and metadata</p>
+                                            <div class="flex items-center gap-2 mt-2">
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-400 border border-white/10">PDF</span>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-400 border border-white/10">EPUB</span>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-400 border border-white/10">MOBI</span>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-400 border border-white/10">AUDIO</span>
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-white/5 text-slate-400 border border-white/10">ZIP</span>
+                                            </div>
+                                        </div>
+                                        <!-- Selected File Chip -->
+                                        <div id="digital-file-chip" class="hidden flex items-center justify-between p-3 bg-white/10 rounded-xl border border-white/10">
+                                            <div class="flex items-center gap-3 overflow-hidden text-left">
+                                                <div class="w-9 h-9 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0">
+                                                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <p id="digital-file-chip-name" class="text-xs font-bold text-white truncate"></p>
+                                                    <p id="digital-file-chip-meta" class="text-[10px] text-slate-400 font-mono"></p>
+                                                </div>
+                                            </div>
+                                            <button type="button" onclick="event.stopPropagation(); clearDigitalFile();" class="p-1.5 hover:bg-rose-500/20 rounded-lg text-rose-400 transition-colors">
+                                                <i data-lucide="x" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                                        <div>
+                                            <label class="block text-[9px] uppercase text-slate-400 font-semibold mb-1">Format</label>
+                                            <input id="p-digital-format" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white uppercase font-mono focus:outline-none focus:border-primary/50" placeholder="EPUB / PDF">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[9px] uppercase text-slate-400 font-semibold mb-1">File Name</label>
+                                            <input id="p-digital-file-name" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="e.g. MyBook.epub">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[9px] uppercase text-slate-400 font-semibold mb-1">File Size</label>
+                                            <input id="p-digital-file-size" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-primary/50" placeholder="e.g. 5.2 MB">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- E-Book Bibliographic Metadata -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <label class="block text-[10px] uppercase text-slate-400 font-bold tracking-wider">Author</label>
+                                            <button type="button" onclick="openQuickAddAuthorModal()" class="text-[10px] text-primary hover:text-primary/80 font-bold tracking-wider uppercase transition-colors flex items-center gap-1 cursor-pointer">
+                                                <i data-lucide="plus" class="w-3 h-3"></i> Add Author
+                                            </button>
+                                        </div>
+                                        <div class="relative">
+                                            <select id="p-book-author" class="w-full bg-[#181f2c] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50 appearance-none cursor-pointer pr-10">
+                                                <option value="" class="bg-slate-900 text-slate-400">Select an author...</option>
+                                            </select>
+                                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-400">
+                                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Publisher</label>
+                                        <input id="p-book-publisher" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="e.g. Simon & Schuster">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Publication Date</label>
+                                        <input id="p-book-pub-date" type="date" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">ISBN / ASIN</label>
+                                        <input id="p-book-isbn" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="978-1501171345">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Page Count</label>
+                                        <input id="p-book-pages" type="number" min="1" oninput="autoCalcReadingTime(this.value)" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="e.g. 320">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Estimated Reading Time</label>
+                                        <input id="p-book-reading-time" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="e.g. 5 hours 20 mins">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Language</label>
+                                        <input id="p-book-language" type="text" value="English" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="English">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Edition / Volume</label>
+                                        <input id="p-book-edition" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="e.g. 1st Edition">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1.5 tracking-wider">Series Name</label>
+                                        <input id="p-book-series" type="text" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-primary/50" placeholder="e.g. The Crown Jewels Book 1">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pricing -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div>
+                                <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Cost Price ({{ user_currency_symbol|default:'₦' }})</label>
+                                <input id="p-buy" type="number" step="any" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium" placeholder="0.00">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Selling Price ({{ user_currency_symbol|default:'₦' }})</label>
+                                <input id="p-sell" type="number" step="any" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium" placeholder="0.00">
+                            </div>
+                        </div>
+
+                        <!-- Product Variants -->
+                        <div class="grid grid-cols-1 gap-8">
+                            <div class="space-y-4 bg-white/5 p-5 rounded-2xl border border-white/10">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <label class="block text-[10px] uppercase text-slate-500 font-bold tracking-widest">Product Variants</label>
+                                        <p class="text-[11px] text-slate-400 font-light mt-0.5">Add color, size, or custom options with optional specific pricing</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-xs text-primary font-medium" id="total-variant-stock">Total Stock: 0</span>
+                                    </div>
+                                </div>
+
+                                <!-- Variant Type Selector Tabs -->
+                                <div class="flex items-center gap-2 p-1 bg-white/5 rounded-xl border border-white/5 w-fit">
+                                    <button type="button" id="tab-variant-color" onclick="switchVariantMode('color')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-primary/20 text-primary border border-primary/30 flex items-center gap-1.5">
+                                        <i data-lucide="palette" class="w-3.5 h-3.5"></i> Color Variant
+                                    </button>
+                                    <button type="button" id="tab-variant-custom" onclick="switchVariantMode('custom')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white border border-transparent flex items-center gap-1.5">
+                                        <i data-lucide="tag" class="w-3.5 h-3.5"></i> Size / Custom Option
+                                    </button>
+                                </div>
+                                
+                                <!-- Color Variant Panel -->
+                                <div id="panel-variant-color" class="grid grid-cols-12 gap-3 items-center">
+                                    <div class="col-span-12 sm:col-span-4 bg-white/5 border border-white/10 rounded-xl p-2 flex items-center gap-3">
+                                        <input id="v-color" type="color" value="#ffffff" class="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0 overflow-hidden" style="min-width: 32px; border-radius: 8px; clip-path: inset(0 round 8px);">
+                                        <div class="flex-1 overflow-hidden">
+                                            <p id="v-color-name" class="text-white font-medium text-xs truncate">White</p>
+                                            <p id="v-color-hex" class="text-slate-500 text-[9px] uppercase tracking-wider">#FFFFFF</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-span-12 sm:col-span-3 h-full">
+                                        <div class="relative w-full h-full min-h-[44px]">
+                                            <div class="relative group cursor-pointer h-full" onclick="document.getElementById('size-dropdown').classList.toggle('hidden')">
+                                                <input type="text" id="v-size" placeholder="Size (Optional)" readonly class="w-full h-full bg-white/5 border border-white/10 rounded-xl px-3 sm:px-4 pr-8 sm:pr-10 text-white focus:outline-none focus:border-primary/50 transition-all font-medium text-xs sm:text-sm cursor-pointer pointer-events-none truncate text-ellipsis">
+                                                <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none"></i>
+                                            </div>
+                                            
+                                            <div id="size-dropdown" class="absolute z-50 w-[260px] sm:w-[320px] max-w-[85vw] mt-2 bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 rounded-xl shadow-xl hidden left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0">
+                                                <div class="p-2 grid grid-cols-3 gap-2" id="preset-sizes">
+                                                    <button type="button" onclick="toggleSizeBtn(this, 'S')" class="size-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent transition-all">S</button>
+                                                    <button type="button" onclick="toggleSizeBtn(this, 'M')" class="size-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent transition-all">M</button>
+                                                    <button type="button" onclick="toggleSizeBtn(this, 'L')" class="size-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent transition-all">L</button>
+                                                    <button type="button" onclick="toggleSizeBtn(this, 'XL')" class="size-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent transition-all">XL</button>
+                                                    <button type="button" onclick="toggleSizeBtn(this, 'XXL')" class="size-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent transition-all">XXL</button>
+                                                    <button type="button" onclick="toggleSizeBtn(this, 'One Size')" class="size-btn px-2 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent transition-all">One Size</button>
+                                                </div>
+                                                <div class="p-2 border-t border-white/10 flex gap-2">
+                                                    <input type="text" id="custom-size-input" placeholder="Custom..." class="flex-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-primary/50" onkeypress="if(event.key === 'Enter') { event.preventDefault(); addCustomSizeBtn(); }">
+                                                    <button type="button" onclick="addCustomSizeBtn()" class="px-3 py-1.5 bg-primary/20 text-primary rounded-lg text-xs font-bold hover:bg-primary hover:text-black transition-colors">Add</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-span-7 sm:col-span-2 h-full">
+                                        <input type="number" step="any" min="0" id="v-price" placeholder="Price (Optional)" class="w-full h-full min-h-[44px] bg-white/5 border border-white/10 rounded-xl px-3 text-white focus:outline-none focus:border-primary/50 transition-all font-medium text-xs placeholder:text-slate-500" title="Leave empty to use standard product sell price">
+                                    </div>
+                                    <div class="col-span-5 sm:col-span-1 h-full">
+                                        <input type="number" min="1" id="v-qty" placeholder="Qty" class="w-full h-full min-h-[44px] bg-white/5 border border-white/10 rounded-xl px-2 text-white text-center focus:outline-none focus:border-primary/50 transition-all font-medium text-xs">
+                                    </div>
+                                    <div class="col-span-12 sm:col-span-2 h-full">
+                                        <button type="button" onclick="addVariant()" class="w-full h-full min-h-[44px] bg-primary/20 hover:bg-primary text-primary hover:text-bg-dark rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all text-xs">
+                                            <i data-lucide="plus" class="w-4 h-4"></i> Add
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Size / Custom Variant Panel -->
+                                <div id="panel-variant-custom" class="hidden space-y-3">
+                                    <div class="grid grid-cols-12 gap-3 items-center">
+                                        <div class="col-span-12 sm:col-span-6 h-full">
+                                            <input type="text" id="v-custom-name" placeholder="Option Name (e.g. Size, 128GB, 500ml, XL)" class="w-full h-full min-h-[44px] bg-white/5 border border-white/10 rounded-xl px-4 text-white focus:outline-none focus:border-primary/50 transition-all font-medium text-xs sm:text-sm placeholder:text-slate-500">
+                                        </div>
+                                        <div class="col-span-7 sm:col-span-3 h-full">
+                                            <input type="number" step="any" min="0" id="v-custom-price" placeholder="Price (Optional)" class="w-full h-full min-h-[44px] bg-white/5 border border-white/10 rounded-xl px-3 text-white focus:outline-none focus:border-primary/50 transition-all font-medium text-xs placeholder:text-slate-500" title="Leave empty to use standard product sell price">
+                                        </div>
+                                        <div class="col-span-5 sm:col-span-1 h-full">
+                                            <input type="number" min="1" id="v-custom-qty" placeholder="Qty" class="w-full h-full min-h-[44px] bg-white/5 border border-white/10 rounded-xl px-2 text-white text-center focus:outline-none focus:border-primary/50 transition-all font-medium text-xs">
+                                        </div>
+                                        <div class="col-span-12 sm:col-span-2 h-full">
+                                            <button type="button" onclick="addCustomVariant()" class="w-full h-full min-h-[44px] bg-primary/20 hover:bg-primary text-primary hover:text-bg-dark rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all text-xs">
+                                                <i data-lucide="plus" class="w-4 h-4"></i> Add
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                                        <span class="text-[10px] uppercase text-slate-500 font-bold tracking-wider mr-1">Presets:</span>
+                                        <button type="button" onclick="selectCustomPreset('S')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all">S</button>
+                                        <button type="button" onclick="selectCustomPreset('M')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all">M</button>
+                                        <button type="button" onclick="selectCustomPreset('L')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all">L</button>
+                                        <button type="button" onclick="selectCustomPreset('XL')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all">XL</button>
+                                        <button type="button" onclick="selectCustomPreset('XXL')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all">XXL</button>
+                                        <button type="button" onclick="selectCustomPreset('One Size')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary transition-all">One Size</button>
+                                    </div>
+                                </div>
+
+                                <div id="variants-list" class="space-y-2 mt-4 max-h-56 overflow-y-auto pr-1">
+                                    <!-- variants populate here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Description</label>
+                            <div class="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
+                                <div id="p-description-editor" class="text-white border-0 font-medium" style="min-height: 350px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── RIGHT: Images + Actions (1/3 width) ───────────── -->
+                    <div class="lg:col-span-1 space-y-6 lg:sticky top-8">
+
+                        <!-- Image Upload Card -->
+                        <div class="glass-card rounded-[32px] p-6 space-y-4 border border-slate-200 dark:border-white/5">
+                            <div>
+                                <h3 class="text-sm font-bold text-white mb-0.5">Product Images</h3>
+                                <p class="text-[10px] text-slate-500">Recommended 800×800px · Max 5 images</p>
+                            </div>
+                            <div id="image-upload-box" class="rounded-2xl border-2 border-dashed border-slate-200 dark:border-white/10 p-3 transition-all">
+                                <div class="grid grid-cols-2 gap-3" id="image-preview-container">
+                                    <!-- Add Image Button -->
+                                    <label id="add-image-label" class="aspect-square rounded-xl bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-primary/5 transition-all flex flex-col items-center justify-center cursor-pointer group col-span-2">
+                                        <i data-lucide="image-plus" class="w-8 h-8 text-slate-400 dark:text-slate-600 group-hover:text-primary transition-colors mb-2"></i>
+                                        <span class="text-[10px] font-bold text-slate-500 group-hover:text-primary uppercase tracking-wider">Add Image</span>
+                                        <input type="file" id="p-images" multiple accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Store & Promotion Settings Card -->
+                        <div class="glass-card rounded-[24px] p-5 space-y-4 border border-slate-200 dark:border-white/5">
+                            {% if request.user.business_details.first.store_setup %}
+                            <!-- Add to Store Toggle -->
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Add to Online Store</h4>
+                                    <p class="text-[11px] text-slate-500">List this product on your public storefront.</p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="p-add-to-store" class="sr-only peer">
+                                    <div class="w-10 h-5 sm:w-11 sm:h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-white/10 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 sm:after:h-5 sm:after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary"></div>
+                                </label>
+                            </div>
+                            <div class="h-px bg-slate-100 dark:bg-white/5"></div>
+                            {% endif %}
+
+                            <!-- Enable Promo Toggle -->
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Enable Promotional Offer</h4>
+                                            <span class="px-2 py-0.5 text-[9px] font-bold rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/20">PROMO</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500">Feature in promotional and daily deal campaigns.</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                        <input type="checkbox" id="p-is-promo" class="sr-only peer" onchange="togglePromoAmountField(this.checked)">
+                                        <div class="w-10 h-5 sm:w-11 sm:h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-white/10 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 sm:after:h-5 sm:after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-rose-500"></div>
+                                    </label>
+                                </div>
+
+                                <div id="promo-amount-container" class="hidden pt-2 border-t border-slate-100 dark:border-white/5">
+                                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        Promo Discount (%)
+                                    </label>
+                                    <div class="relative flex items-center">
+                                        <input type="number" min="1" max="99" step="1" id="p-promo-amount" placeholder="e.g. 20" class="w-full px-4 py-2.5 bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-slate-900 dark:text-white text-sm focus:outline-none focus:border-rose-500 pr-10">
+                                        <span class="absolute right-4 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-1">Discount percentage between 1% and 99%.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions Button Group (Single Button with Vertical Demarcations) -->
+                        <div class="w-full flex items-stretch rounded-2xl overflow-hidden bg-primary text-bg-dark shadow-lg shadow-primary/20 divide-x divide-black/20">
+                            <button type="button" onclick="saveSingleProduct()" class="flex-1 min-w-0 py-3.5 sm:py-4 px-3 sm:px-4 flex items-center justify-center gap-2 font-bold text-xs sm:text-sm hover:bg-black/10 active:bg-black/20 transition-colors" title="Save Single Product">
+                                <i data-lucide="save" class="w-4 h-4 shrink-0"></i>
+                                <span class="truncate">Save Single Product</span>
+                            </button>
+                            <button type="button" onclick="addProductToBatch()" title="Add to Batch" class="px-3.5 sm:px-4 py-3.5 sm:py-4 flex items-center justify-center hover:bg-black/10 active:bg-black/20 transition-colors shrink-0">
+                                <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+                                <span class="sr-only">Add to Batch</span>
+                            </button>
+                            <button type="button" onclick="toggleBatchModal()" id="save-batch-btn" title="Preview & Save Batch" class="px-3.5 sm:px-4 py-3.5 sm:py-4 flex items-center justify-center hover:bg-black/10 active:bg-black/20 transition-colors shrink-0 relative disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" disabled>
+                                <div class="relative flex items-center justify-center">
+                                    <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+                                    <span id="batch-count-badge" class="absolute -top-2.5 -right-2.5 min-w-[16px] h-4 px-1 bg-rose-500 text-white text-[9px] items-center justify-center rounded-full font-bold shadow-sm hidden">0</span>
+                                </div>
+                                <span id="save-batch-text" class="sr-only">Preview & Save Batch</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batch Preview Overlay (Modal) -->
+            <div id="batch-modal" class="fixed inset-0 z-[100] bg-white/95 dark:bg-bg-dark/95 backdrop-blur-2xl overflow-y-auto hidden">
+                <button onclick="toggleBatchModal()" class="fixed top-8 right-8 p-3 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 rounded-full z-[110] transition-all flex items-center justify-center text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+                <div class="min-h-screen flex items-center justify-center py-16 px-4">
+                    <div class="relative w-full max-w-5xl animate-in fade-in zoom-in duration-300">
+                        <div class="flex flex-col md:flex-row gap-12 lg:gap-24">
+                            <!-- Left: Batch Actions -->
+                            <div class="w-full md:w-[350px]">
+                                <h3 class="text-2xl font-display font-bold text-slate-900 dark:text-white mb-2">Batch Processing</h3>
+                                <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-8 truncate">
+                                    Review and submit your items.
+                                </p>
+                                
+                                <div class="p-6 rounded-3xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 mb-8 space-y-4">
+                                    <div class="flex justify-between items-center text-sm font-bold text-slate-700 dark:text-slate-300">
+                                        <span>Total Items</span>
+                                        <span id="modal-total-items">0</span>
+                                    </div>
+                                    <div class="flex justify-between items-center text-sm font-bold text-slate-700 dark:text-slate-300">
+                                        <span>Total Value</span>
+                                        <span id="modal-total-value">{{ user_currency_symbol|default:'₦' }}0.00</span>
+                                    </div>
+                                </div>
+                                
+                                <button onclick="saveBatch()" id="modal-save-batch-btn" class="w-full px-6 py-4 bg-emerald-500 text-white rounded-2xl font-bold flex justify-center items-center gap-2 hover:bg-emerald-600 transition-all text-lg">
+                                    <i data-lucide="check-circle" class="w-6 h-6"></i>
+                                    Submit All to DB
+                                </button>
+                            </div>
+
+                            <!-- Right: Table -->
+                            <div class="flex-1">
+                                <div class="bg-slate-50 dark:bg-bg-dark/50 border border-slate-200 dark:border-white/10 rounded-[32px] overflow-hidden flex flex-col min-h-[400px]">
+                                    <div class="flex-1 overflow-x-auto">
+                                        <table class="w-full text-left">
+                                            <thead>
+                                                <tr class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/10">
+                                                    <th class="px-6 py-4">Product</th>
+                                                    <th class="px-6 py-4">Stock</th>
+                                                    <th class="px-6 py-4">Cost/Price</th>
+                                                    <th class="px-6 py-4 text-right">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="modal-batch-items" class="divide-y divide-slate-200 dark:divide-white/5">
+                                                <!-- Items injected here -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                window.productsBatch = window.productsBatch || [];
+                var productsBatch = window.productsBatch;
+                var currentVariants = [];
+                var selectedImages = [];
+                var currentDigitalFile = null;
+                var currentSampleFile = null;
+                var productIdCounter = Date.now();
+
+                window.toggleDigitalProductMode = function(checked) {
+                    const fields = document.getElementById('digital-product-fields');
+                    if (fields) {
+                        if (checked) {
+                            fields.classList.remove('hidden');
+                            const stockEl = document.getElementById('p-stock');
+                            if (stockEl && (!stockEl.value || stockEl.value === '0')) {
+                                stockEl.value = '100';
+                            }
+                        } else {
+                            fields.classList.add('hidden');
+                        }
+                    }
+                    if (window.lucide) lucide.createIcons();
+                };
+
+                window.togglePromoAmountField = function(checked) {
+                    const container = document.getElementById('promo-amount-container');
+                    if (container) {
+                        if (checked) {
+                            container.classList.remove('hidden');
+                        } else {
+                            container.classList.add('hidden');
+                        }
+                    }
+                };
+
+                window.handleDigitalFileSelect = function(files) {
+                    if (!files || !files.length) return;
+                    const file = files[0];
+                    currentDigitalFile = file;
+
+                    const ext = file.name.split('.').pop().toUpperCase();
+                    const formatEl = document.getElementById('p-digital-format');
+                    if (formatEl) formatEl.value = ext;
+
+                    const sizeInMB = file.size / (1024 * 1024);
+                    const formattedSize = sizeInMB >= 1 ? `${sizeInMB.toFixed(2)} MB` : `${(file.size / 1024).toFixed(1)} KB`;
+                    const sizeEl = document.getElementById('p-digital-file-size');
+                    if (sizeEl) sizeEl.value = formattedSize;
+
+                    const nameEl = document.getElementById('p-digital-file-name');
+                    if (nameEl) nameEl.value = file.name;
+
+                    const pNameEl = document.getElementById('p-name');
+                    if (pNameEl && !pNameEl.value.trim()) {
+                        let cleanName = file.name.replace(/\.[^/.]+$/, "");
+                        cleanName = cleanName.replace(/[_-]+/g, ' ');
+                        const setAuthorOption = (val) => {
+                            const authorEl = document.getElementById('p-book-author');
+                            if (!authorEl || !val) return;
+                            let opt = Array.from(authorEl.options).find(o => o.value.toLowerCase() === val.toLowerCase());
+                            if (!opt) {
+                                opt = document.createElement('option');
+                                opt.value = val;
+                                opt.textContent = val;
+                                opt.className = 'bg-slate-900 text-white';
+                                authorEl.appendChild(opt);
+                            }
+                            authorEl.value = opt.value;
+                        };
+                        if (cleanName.includes(' - ')) {
+                            const parts = cleanName.split(' - ');
+                            pNameEl.value = parts[0].trim();
+                            if (parts[1]) setAuthorOption(parts[1].trim());
+                        } else if (cleanName.toLowerCase().includes(' by ')) {
+                            const idx = cleanName.toLowerCase().indexOf(' by ');
+                            pNameEl.value = cleanName.substring(0, idx).trim();
+                            setAuthorOption(cleanName.substring(idx + 4).trim());
+                        } else {
+                            pNameEl.value = cleanName.trim();
+                        }
+                    }
+
+                    const prompt = document.getElementById('digital-dropzone-prompt');
+                    const chip = document.getElementById('digital-file-chip');
+                    const chipName = document.getElementById('digital-file-chip-name');
+                    const chipMeta = document.getElementById('digital-file-chip-meta');
+                    const dropzone = document.getElementById('digital-dropzone');
+                    if (dropzone) dropzone.classList.remove('field-error-box');
+                    if (prompt && chip && chipName && chipMeta) {
+                        prompt.classList.add('hidden');
+                        chip.classList.remove('hidden');
+                        chipName.textContent = file.name;
+                        chipMeta.textContent = `${ext} • ${formattedSize}`;
+                    }
+                    if (window.lucide) lucide.createIcons();
+                };
+
+                window.clearDigitalFile = function() {
+                    currentDigitalFile = null;
+                    const input = document.getElementById('p-digital-file-input');
+                    if (input) input.value = '';
+                    const nameEl = document.getElementById('p-digital-file-name');
+                    if (nameEl) nameEl.value = '';
+                    const sizeEl = document.getElementById('p-digital-file-size');
+                    if (sizeEl) sizeEl.value = '';
+                    const formatEl = document.getElementById('p-digital-format');
+                    if (formatEl) formatEl.value = '';
+
+                    const prompt = document.getElementById('digital-dropzone-prompt');
+                    const chip = document.getElementById('digital-file-chip');
+                    if (prompt && chip) {
+                        chip.classList.add('hidden');
+                        prompt.classList.remove('hidden');
+                    }
+                };
+
+                window.handleSampleFileSelect = function(files) {
+                    if (!files || !files.length) return;
+                    currentSampleFile = files[0];
+                    const lbl = document.getElementById('sample-file-name');
+                    if (lbl) {
+                        lbl.textContent = `Attached sample: ${files[0].name} (${(files[0].size / 1024).toFixed(1)} KB)`;
+                        lbl.classList.remove('hidden');
+                    }
+                };
+
+                window.autoCalcReadingTime = function(pagesVal) {
+                    const p = parseInt(pagesVal);
+                    const readingTimeEl = document.getElementById('p-book-reading-time');
+                    if (!readingTimeEl) return;
+                    if (p && p > 0) {
+                        const totalMinutes = Math.round(p * 1.5);
+                        const hours = Math.floor(totalMinutes / 60);
+                        const mins = totalMinutes % 60;
+                        if (hours > 0) {
+                            readingTimeEl.value = mins > 0 ? `${hours} hrs ${mins} mins` : `${hours} hours`;
+                        } else {
+                            readingTimeEl.value = `${mins} mins`;
+                        }
+                    }
+                };
+
+                window.initPage = function() {
+                    console.log('Product Page Initialized');
+                    if (window.populateCategories) {
+                        window.populateCategories('p-category');
+                    }
+                    if (window.populateDepartments) {
+                        window.populateDepartments('p-department');
+                    }
+                    if (window.renderBatch) window.renderBatch();
+                    if (window.lucide) lucide.createIcons();
+
+                    // Auto-clear validation error styles on user interaction
+                    ['p-name', 'p-department', 'p-category', 'p-buy', 'p-sell', 'p-weight', 'p-stock', 'p-sku', 'p-promo-amount'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.addEventListener('input', () => {
+                                el.classList.remove('field-error');
+                                const container = document.getElementById('p-weight-container');
+                                if (id === 'p-weight' && container) container.classList.remove('field-error');
+                            });
+                            el.addEventListener('change', () => {
+                                el.classList.remove('field-error');
+                                const container = document.getElementById('p-weight-container');
+                                if (id === 'p-weight' && container) container.classList.remove('field-error');
+                            });
+                        }
+                    });
+
+                    // Weight unit interactive conversion (kg <-> g)
+                    const weightEl = document.getElementById('p-weight');
+                    const weightUnitEl = document.getElementById('p-weight-unit');
+                    const weightContainer = document.getElementById('p-weight-container');
+                    if (weightUnitEl && weightEl) {
+                        weightUnitEl.dataset.prevUnit = weightUnitEl.value || 'g';
+                        weightUnitEl.addEventListener('change', function() {
+                            const prevUnit = this.dataset.prevUnit || 'g';
+                            const newUnit = this.value;
+                            const valStr = weightEl.value.trim();
+                            if (valStr !== '' && !isNaN(parseFloat(valStr))) {
+                                const val = parseFloat(valStr);
+                                if (prevUnit === 'kg' && newUnit === 'g') {
+                                    weightEl.value = parseFloat((val * 1000).toFixed(2));
+                                } else if (prevUnit === 'g' && newUnit === 'kg') {
+                                    weightEl.value = parseFloat((val / 1000).toFixed(4));
+                                }
+                            }
+                            if (newUnit === 'g') {
+                                weightEl.placeholder = 'e.g. 500';
+                            } else {
+                                weightEl.placeholder = '0.00';
+                            }
+                            this.dataset.prevUnit = newUnit;
+                            if (weightContainer) weightContainer.classList.remove('field-error');
+                        });
+                    }
+
+                    const editorEl = document.getElementById('p-description-editor');
+                    if (editorEl && !editorEl.classList.contains('ql-container')) {
+                        window.quillDescription = new Quill(editorEl, {
+                            theme: 'snow',
+                            placeholder: 'Enter product details...',
+                            modules: {
+                                toolbar: [
+                                    ['bold', 'italic', 'underline'],
+                                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                    ['link', 'clean']
+                                ]
+                            }
+                        });
+                    }
+                }
+
+                // Image Upload Handling
+                window.handleImageUpload = function(event) {
+                    const files = event.target.files;
+                    if (!files) return;
+
+                    const currentCount = selectedImages.length;
+                    if (currentCount + files.length > 5) {
+                        if (typeof showToast === 'function') {
+                            showToast('Limit Reached', 'You can only upload up to 5 images per product', 'warning');
+                        }
+                        return;
+                    }
+
+                    const imgBox = document.getElementById('image-upload-box');
+                    if (imgBox) imgBox.classList.remove('field-error-box', 'field-error');
+
+                    for (let i = 0; i < files.length; i++) {
+                        const file = files[i];
+                        if (!file.type.startsWith('image/')) continue;
+
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const imageId = 'new-' + Date.now() + Math.random();
+                            selectedImages.push({ id: imageId, file: file, blob: e.target.result });
+                            addImageToPreview(e.target.result, imageId);
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                    event.target.value = '';
+                };
+
+                window.addImageToPreview = function(src, id) {
+                    const container = document.getElementById('image-preview-container');
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'relative aspect-square rounded-2xl overflow-hidden group border border-white/10';
+                    wrapper.id = `img-wrapper-${id}`;
+                    wrapper.innerHTML = `
+                        <img src="${src}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button onclick="removeImage('${id}')" class="p-2 bg-rose-500 rounded-xl text-white hover:bg-rose-600 transition-all">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    `;
+                    container.insertBefore(wrapper, document.getElementById('add-image-label'));
+                    document.getElementById('add-image-label').classList.remove('col-span-2');
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.removeImage = function(id) {
+                    const el = document.getElementById(`img-wrapper-${id}`);
+                    if (el) el.remove();
+                    selectedImages = selectedImages.filter(img => img.id !== id);
+                    if (selectedImages.length === 0) {
+                        document.getElementById('add-image-label').classList.add('col-span-2');
+                    }
+                };
+
+                window.clearImages = function() {
+                    selectedImages = [];
+                    const container = document.getElementById('image-preview-container');
+                    const uploadBtn = document.getElementById('add-image-label');
+                    container.innerHTML = '';
+                    if (uploadBtn) {
+                        container.appendChild(uploadBtn);
+                        uploadBtn.classList.add('col-span-2');
+                    }
+                };
+
+                var currencySymbol = "{{ user_currency_symbol|default:'₦' }}";
+                window.activeVariantMode = 'color';
+
+                window.switchVariantMode = function(mode) {
+                    window.activeVariantMode = mode;
+                    const tabColor = document.getElementById('tab-variant-color');
+                    const tabCustom = document.getElementById('tab-variant-custom');
+                    const panelColor = document.getElementById('panel-variant-color');
+                    const panelCustom = document.getElementById('panel-variant-custom');
+                    if (mode === 'color') {
+                        tabColor.classList.add('bg-primary/20', 'text-primary', 'border-primary/30');
+                        tabColor.classList.remove('text-slate-400', 'border-transparent');
+                        tabCustom.classList.remove('bg-primary/20', 'text-primary', 'border-primary/30');
+                        tabCustom.classList.add('text-slate-400', 'border-transparent');
+                        panelColor.classList.remove('hidden');
+                        panelCustom.classList.add('hidden');
+                    } else {
+                        tabCustom.classList.add('bg-primary/20', 'text-primary', 'border-primary/30');
+                        tabCustom.classList.remove('text-slate-400', 'border-transparent');
+                        tabColor.classList.remove('bg-primary/20', 'text-primary', 'border-primary/30');
+                        tabColor.classList.add('text-slate-400', 'border-transparent');
+                        panelCustom.classList.remove('hidden');
+                        panelColor.classList.add('hidden');
+                    }
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.selectCustomPreset = function(preset) {
+                    const input = document.getElementById('v-custom-name');
+                    if (input) input.value = preset;
+                };
+
+                window.addVariant = function() {
+                    const hex = document.getElementById('v-color').value;
+                    const name = document.getElementById('v-color-name').innerText;
+                    const qtyInput = document.getElementById('v-qty');
+                    const sizeInput = document.getElementById('v-size');
+                    const priceInput = document.getElementById('v-price');
+                    const qty = parseInt(qtyInput.value || 0, 10);
+                    const priceVal = priceInput.value.trim();
+                    const price = priceVal !== '' && !isNaN(parseFloat(priceVal)) ? parseFloat(priceVal) : null;
+
+                    if (qty <= 0) {
+                        if (typeof showToast === 'function') {
+                            showToast('Invalid Quantity', 'Variant quantity must be greater than 0', 'warning');
+                        }
+                        return;
+                    }
+
+                    const sizeStr = sizeInput.value.trim();
+                    const sizes = sizeStr ? sizeStr.split(',').map(s => s.trim()).filter(s => s) : [''];
+
+                    sizes.forEach(sz => {
+                        const existing = currentVariants.find(v => v.variant_name === 'color' && v.color_hex === hex && (v.size || '') === sz);
+                        if (existing) {
+                            existing.quantity = qty;
+                            existing.price = price;
+                        } else {
+                            currentVariants.push({
+                                variant_name: 'color',
+                                color_hex: hex,
+                                color_name: name,
+                                quantity: qty,
+                                size: sz,
+                                price: price
+                            });
+                        }
+                    });
+
+                    qtyInput.value = '';
+                    sizeInput.value = '';
+                    priceInput.value = '';
+                    document.querySelectorAll('#preset-sizes button').forEach(btn => {
+                        btn.classList.remove('bg-primary/20', 'border-primary/50', 'text-primary');
+                        btn.classList.add('bg-white/5', 'text-slate-300', 'border-transparent');
+                    });
+                    renderVariants();
+                };
+
+                window.addCustomVariant = function() {
+                    const nameInput = document.getElementById('v-custom-name');
+                    const qtyInput = document.getElementById('v-custom-qty');
+                    const priceInput = document.getElementById('v-custom-price');
+                    const optName = nameInput.value.trim();
+                    const qty = parseInt(qtyInput.value || 0, 10);
+                    const priceVal = priceInput.value.trim();
+                    const price = priceVal !== '' && !isNaN(parseFloat(priceVal)) ? parseFloat(priceVal) : null;
+
+                    if (!optName) {
+                        if (typeof showToast === 'function') {
+                            showToast('Option Required', 'Please enter a size or custom option name', 'warning');
+                        }
+                        return;
+                    }
+
+                    if (qty <= 0) {
+                        if (typeof showToast === 'function') {
+                            showToast('Invalid Quantity', 'Variant quantity must be greater than 0', 'warning');
+                        }
+                        return;
+                    }
+
+                    const existing = currentVariants.find(v => v.variant_name !== 'color' && (v.size || '') === optName);
+                    if (existing) {
+                        existing.quantity = qty;
+                        existing.price = price;
+                    } else {
+                        currentVariants.push({
+                            variant_name: 'custom',
+                            color_hex: null,
+                            color_name: null,
+                            quantity: qty,
+                            size: optName,
+                            price: price
+                        });
+                    }
+
+                    nameInput.value = '';
+                    qtyInput.value = '';
+                    priceInput.value = '';
+                    renderVariants();
+                };
+
+                window.removeVariant = function(index) {
+                    if (index >= 0 && index < currentVariants.length) {
+                        currentVariants.splice(index, 1);
+                        renderVariants();
+                    }
+                };
+
+                window.updateVariantQty = function(index, newQty) {
+                    const qty = parseInt(newQty, 10);
+                    if (isNaN(qty) || qty < 0) return;
+                    if (index >= 0 && index < currentVariants.length) {
+                        currentVariants[index].quantity = qty;
+                        renderVariants();
+                    }
+                };
+
+                window.toggleSizeBtn = function(btn, size) {
+                    const input = document.getElementById('v-size');
+                    let sizes = input.value ? input.value.split(',').map(s => s.trim()).filter(s => s) : [];
+                    
+                    if (sizes.includes(size)) {
+                        sizes = sizes.filter(s => s !== size);
+                        btn.classList.remove('bg-primary/20', 'border-primary/50', 'text-primary');
+                        btn.classList.add('bg-white/5', 'text-slate-300', 'border-transparent');
+                    } else {
+                        sizes.push(size);
+                        btn.classList.remove('bg-white/5', 'text-slate-300', 'border-transparent');
+                        btn.classList.add('bg-primary/20', 'border-primary/50', 'text-primary');
+                    }
+                    input.value = sizes.join(', ');
+                };
+
+                window.addCustomSizeBtn = function() {
+                    const customInput = document.getElementById('custom-size-input');
+                    const val = customInput.value.trim();
+                    if (!val) return;
+                    
+                    const grid = document.getElementById('preset-sizes');
+                    const existingBtn = Array.from(grid.querySelectorAll('button')).find(b => b.innerText === val);
+                    
+                    if (existingBtn) {
+                        if (existingBtn.classList.contains('bg-white/5')) {
+                            toggleSizeBtn(existingBtn, val);
+                        }
+                    } else {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'size-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all bg-white/5 text-slate-300 hover:bg-primary/20 hover:text-primary border border-transparent';
+                        btn.innerText = val;
+                        btn.onclick = () => toggleSizeBtn(btn, val);
+                        grid.appendChild(btn);
+                        toggleSizeBtn(btn, val);
+                    }
+                    customInput.value = '';
+                };
+
+                // Close dropdown if clicking outside
+                document.addEventListener('click', function(e) {
+                    const dropdown = document.getElementById('size-dropdown');
+                    if (dropdown && !dropdown.classList.contains('hidden')) {
+                        const wrapper = dropdown.parentElement;
+                        if (wrapper && !wrapper.contains(e.target)) {
+                            dropdown.classList.add('hidden');
+                        }
+                    }
+                });
+
+                window.renderVariants = function() {
+                    const list = document.getElementById('variants-list');
+                    if (!list) return;
+                    list.innerHTML = '';
+                    let totalQty = 0;
+
+                    if (currentVariants.length === 0) {
+                        list.innerHTML = `<p class="text-xs text-slate-500 italic py-2 text-center">No variants added yet. Choose Color or Size/Custom above.</p>`;
+                        const currentStock = document.getElementById('p-stock').value || 0;
+                        document.getElementById('total-variant-stock').innerText = `Total Stock: ${currentStock}`;
+                        document.getElementById('p-stock').readOnly = false;
+                        return;
+                    }
+
+                    currentVariants.forEach((v, idx) => {
+                        totalQty += (v.quantity || 0);
+                        const isColor = (v.variant_name === 'color' || !v.variant_name) && v.color_hex;
+                        const formattedPrice = (v.price !== null && v.price !== undefined && v.price !== '') 
+                            ? `${currencySymbol}${Number(v.price).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}` 
+                            : '<span class="text-slate-500 font-normal">Base price</span>';
+
+                        const itemHtml = `
+                            <div class="p-3 bg-white/5 rounded-xl border border-white/5 hover:border-white/10 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                                <div class="flex items-center justify-between sm:justify-start gap-2.5 min-w-0 flex-1">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        ${isColor ? `
+                                            <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg border border-white/20 shrink-0 shadow-sm" style="background-color: ${v.color_hex}"></div>
+                                            <div class="min-w-0">
+                                                <p class="text-white font-bold text-xs truncate leading-snug">${v.color_name || 'Color'}${v.size ? ` • ${v.size}` : ''}</p>
+                                                <p class="text-[10px] text-slate-500 uppercase tracking-wider">${v.color_hex}</p>
+                                            </div>
+                                        ` : `
+                                            <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+                                                <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <p class="text-white font-bold text-xs truncate leading-snug">${v.size || v.color_name || 'Option'}</p>
+                                                <p class="text-[10px] text-primary/70 font-medium">Custom / Size</p>
+                                            </div>
+                                        `}
+                                    </div>
+                                    <button type="button" onclick="removeVariant(${idx})" class="sm:hidden p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors shrink-0" title="Remove variant">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t border-white/5 sm:border-t-0">
+                                    <div class="flex items-baseline sm:flex-col sm:items-end gap-1.5 sm:gap-0">
+                                        <span class="text-[9px] uppercase font-bold text-slate-500 block leading-tight">Price</span>
+                                        <span class="text-xs font-semibold text-primary">${formattedPrice}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="flex items-center bg-white/5 border border-white/10 rounded-lg overflow-hidden px-2 py-0.5 gap-1.5">
+                                            <span class="text-[9px] text-slate-400 uppercase font-bold">Qty</span>
+                                            <input type="number" min="0" value="${v.quantity}" onchange="updateVariantQty(${idx}, this.value)" class="w-10 bg-transparent text-xs text-white text-center focus:outline-none focus:bg-white/10 hide-arrows font-bold p-0 border-0">
+                                        </div>
+                                        <button type="button" onclick="removeVariant(${idx})" class="hidden sm:inline-flex p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors shrink-0" title="Remove variant">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        list.innerHTML += itemHtml;
+                    });
+
+                    document.getElementById('total-variant-stock').innerText = `Total Stock: ${totalQty}`;
+                    document.getElementById('p-stock').value = totalQty;
+                    document.getElementById('p-stock').readOnly = true;
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.validateProductForm = function() {
+                    let isValid = true;
+                    let firstInvalidEl = null;
+                    const missingFields = [];
+
+                    function markInvalid(el, fieldName) {
+                        isValid = false;
+                        if (fieldName) missingFields.push(fieldName);
+                        if (el) {
+                            el.classList.add('field-error');
+                            if (!firstInvalidEl) {
+                                firstInvalidEl = el;
+                            }
+                        }
+                    }
+
+                    function clearError(el) {
+                        if (el) {
+                            el.classList.remove('field-error', 'field-error-box');
+                        }
+                    }
+
+                    const catEl = document.getElementById('p-category');
+                    const deptEl = document.getElementById('p-department');
+                    const nameEl = document.getElementById('p-name');
+                    const buyEl = document.getElementById('p-buy');
+                    const sellEl = document.getElementById('p-sell');
+                    const weightEl = document.getElementById('p-weight');
+                    const weightContainer = document.getElementById('p-weight-container');
+                    const addToStoreEl = document.getElementById('p-add-to-store');
+                    const addToStore = addToStoreEl ? addToStoreEl.checked : false;
+                    const imageBox = document.getElementById('image-upload-box');
+                    const digitalDropzone = document.getElementById('digital-dropzone');
+                    const promoAmountEl = document.getElementById('p-promo-amount');
+
+                    // Reset previous validation styles
+                    [catEl, deptEl, nameEl, buyEl, sellEl, weightEl, weightContainer, imageBox, digitalDropzone, promoAmountEl].forEach(el => clearError(el));
+
+                    // 1. Category (First field in form)
+                    if (!catEl || !catEl.value || catEl.value.trim() === '' || catEl.value === 'Loading...') {
+                        markInvalid(catEl, 'Category');
+                    }
+
+                    // 2. Department (Second field in form)
+                    if (!deptEl || !deptEl.value || deptEl.value.trim() === '' || deptEl.value === 'Loading...') {
+                        markInvalid(deptEl, 'Department');
+                    }
+
+                    // 3. Product Name
+                    if (!nameEl || !nameEl.value || nameEl.value.trim() === '') {
+                        markInvalid(nameEl, 'Product Name');
+                    }
+
+                    // 4. Cost Price
+                    if (!buyEl || !buyEl.value || isNaN(parseFloat(buyEl.value)) || parseFloat(buyEl.value) < 0) {
+                        markInvalid(buyEl, 'Cost Price');
+                    }
+
+                    // 5. Selling Price
+                    if (!sellEl || !sellEl.value || isNaN(parseFloat(sellEl.value)) || parseFloat(sellEl.value) <= 0) {
+                        markInvalid(sellEl, 'Selling Price');
+                    }
+
+                    // 6. Store specific validation
+                    if (addToStore) {
+                        const hasStore = "{{ request.user.business_details.first.store_setup|yesno:'true,false' }}" === "true";
+                        if (!hasStore) {
+                            if (typeof showToast === 'function') {
+                                showToast('Store Not Setup', 'You need to set up your online store before adding products to it.', 'warning');
+                            }
+                            return false;
+                        }
+
+                        const isDigital = document.getElementById('p-is-digital') ? document.getElementById('p-is-digital').checked : false;
+                        if (!isDigital && (!weightEl || !weightEl.value || isNaN(parseFloat(weightEl.value)) || parseFloat(weightEl.value) <= 0)) {
+                            markInvalid(weightContainer || weightEl, 'Weight');
+                        }
+
+                        if (selectedImages.length === 0) {
+                            if (imageBox) {
+                                imageBox.classList.add('field-error-box');
+                                if (!firstInvalidEl) firstInvalidEl = imageBox;
+                            }
+                            isValid = false;
+                            missingFields.push('Product Image');
+                        }
+                    }
+
+                    // 7. Digital Product Validation (if switched on, Primary Digital Product File is required)
+                    const isDigital = document.getElementById('p-is-digital') ? document.getElementById('p-is-digital').checked : false;
+                    if (isDigital) {
+                        if (!currentDigitalFile) {
+                            if (digitalDropzone) {
+                                digitalDropzone.classList.add('field-error-box');
+                                if (!firstInvalidEl) firstInvalidEl = digitalDropzone;
+                            }
+                            isValid = false;
+                            missingFields.push('Primary Digital Product File');
+                        }
+                    }
+
+                    // 8. Promotional Offer Validation (if switched on, Promo Discount must have a value > 0)
+                    const isPromo = document.getElementById('p-is-promo') ? document.getElementById('p-is-promo').checked : false;
+                    if (isPromo) {
+                        const promoVal = promoAmountEl ? parseFloat(promoAmountEl.value) : NaN;
+                        if (!promoAmountEl || !promoAmountEl.value.trim() || isNaN(promoVal) || promoVal <= 0 || promoVal >= 100) {
+                            markInvalid(promoAmountEl, 'Promo Discount (%)');
+                        }
+                    }
+
+                    if (!isValid && firstInvalidEl) {
+                        // Shake animation to draw visual attention
+                        firstInvalidEl.classList.add('shake-error');
+                        setTimeout(() => firstInvalidEl.classList.remove('shake-error'), 600);
+
+                        // Synchronous focus call in user click loop
+                        try {
+                            firstInvalidEl.focus();
+                        } catch (e) {}
+
+                        // Smoothly scroll the container to the first invalid field
+                        const scrollContainer = document.getElementById('add-product-scroll-container') || firstInvalidEl.closest('.overflow-y-auto');
+                        if (scrollContainer) {
+                            const elRect = firstInvalidEl.getBoundingClientRect();
+                            const containerRect = scrollContainer.getBoundingClientRect();
+                            const offset = elRect.top - containerRect.top + scrollContainer.scrollTop - 140;
+                            scrollContainer.scrollTo({
+                                top: Math.max(0, offset),
+                                behavior: 'smooth'
+                            });
+                        } else {
+                            firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+
+                        // Try opening dropdown picker on select elements and reinforce focus
+                        setTimeout(() => {
+                            try {
+                                firstInvalidEl.focus();
+                                if (typeof firstInvalidEl.showPicker === 'function') {
+                                    firstInvalidEl.showPicker();
+                                }
+                            } catch (e) {}
+                        }, 80);
+
+                        // Custom Toast alert that never steals focus
+                        if (typeof showToast === 'function') {
+                            showToast('Missing Required Fields', 'Please select or fill in: ' + missingFields.join(', '), 'warning');
+                        } else if (window.showToast) {
+                            window.showToast('Missing Required Fields', 'Please select or fill in: ' + missingFields.join(', '), 'warning');
+                        }
+
+                        return false;
+                    }
+
+                    return true;
+                };
+
+                window.addProductToBatch = function() {
+                    if (!window.validateProductForm()) {
+                        return false;
+                    }
+
+                    const name = document.getElementById('p-name').value;
+                    const sku = document.getElementById('p-sku').value;
+                    let stock = parseInt(document.getElementById('p-stock').value || 1);
+                    const buy = document.getElementById('p-buy').value;
+                    const sell = document.getElementById('p-sell').value;
+                    const category = document.getElementById('p-category').value;
+                    const department = document.getElementById('p-department').value;
+                    const description = quillDescription.root.innerHTML === '<p><br></p>' ? '' : quillDescription.root.innerHTML;
+                    const rawWeight = document.getElementById('p-weight').value;
+                    const weightUnit = document.getElementById('p-weight-unit') ? document.getElementById('p-weight-unit').value : 'g';
+                    let weight = '';
+                    if (rawWeight && !isNaN(parseFloat(rawWeight))) {
+                        const wVal = parseFloat(rawWeight);
+                        const inKg = weightUnit === 'g' ? (wVal / 1000) : wVal;
+                        weight = parseFloat(inKg.toFixed(4)).toString();
+                    }
+                    const addToStore = document.getElementById('p-add-to-store') ? document.getElementById('p-add-to-store').checked : false;
+                    const isPromo = document.getElementById('p-is-promo') ? document.getElementById('p-is-promo').checked : false;
+                    const promoAmount = (isPromo && document.getElementById('p-promo-amount') && document.getElementById('p-promo-amount').value) ? parseFloat(document.getElementById('p-promo-amount').value) : null;
+
+                    const isDigital = document.getElementById('p-is-digital') ? document.getElementById('p-is-digital').checked : false;
+                    const digitalFormat = document.getElementById('p-digital-format') ? document.getElementById('p-digital-format').value : '';
+                    const digitalFileName = document.getElementById('p-digital-file-name') ? document.getElementById('p-digital-file-name').value : '';
+                    const digitalFileSize = document.getElementById('p-digital-file-size') ? document.getElementById('p-digital-file-size').value : '';
+                    const bookAuthor = document.getElementById('p-book-author') ? document.getElementById('p-book-author').value : '';
+                    const bookPublisher = document.getElementById('p-book-publisher') ? document.getElementById('p-book-publisher').value : '';
+                    const bookPublicationDate = document.getElementById('p-book-pub-date') ? document.getElementById('p-book-pub-date').value : '';
+                    const bookIsbn = document.getElementById('p-book-isbn') ? document.getElementById('p-book-isbn').value : '';
+                    const bookPages = document.getElementById('p-book-pages') ? document.getElementById('p-book-pages').value : '';
+                    const bookLanguage = document.getElementById('p-book-language') ? document.getElementById('p-book-language').value : 'English';
+                    const bookEdition = document.getElementById('p-book-edition') ? document.getElementById('p-book-edition').value : '';
+                    const bookReadingTime = document.getElementById('p-book-reading-time') ? document.getElementById('p-book-reading-time').value : '';
+                    const bookSampleText = document.getElementById('p-book-sample-text') ? document.getElementById('p-book-sample-text').value : '';
+                    const bookSeries = document.getElementById('p-book-series') ? document.getElementById('p-book-series').value : '';
+
+                    if (currentVariants.length > 0) {
+                        stock = currentVariants.reduce((sum, v) => sum + v.quantity, 0);
+                    }
+
+                    const product = {
+                        id: productIdCounter++,
+                        name, sku: sku || 'N/A', stock, buy, sell, category, department, description, weight,
+                        weight_unit: weightUnit,
+                        add_to_store: addToStore,
+                        is_promo: isPromo,
+                        promo_amount: promoAmount,
+                        variants: [...currentVariants],
+                        color_hex: currentVariants.length > 0 ? currentVariants[0].color_hex : '',
+                        images: [...selectedImages],
+                        is_digital: isDigital,
+                        digital_file: currentDigitalFile,
+                        digital_file_name: digitalFileName,
+                        digital_file_size: digitalFileSize,
+                        digital_format: digitalFormat,
+                        book_author: bookAuthor,
+                        book_publisher: bookPublisher,
+                        book_publication_date: bookPublicationDate || null,
+                        book_isbn: bookIsbn,
+                        book_pages: bookPages ? parseInt(bookPages) : null,
+                        book_language: bookLanguage,
+                        book_edition: bookEdition,
+                        book_reading_time: bookReadingTime,
+                        book_sample_text: bookSampleText,
+                        book_sample_file: currentSampleFile,
+                        book_series: bookSeries
+                    };
+
+                    productsBatch.push(product);
+                    
+                    document.getElementById('p-name').value = '';
+                    document.getElementById('p-sku').value = '';
+                    document.getElementById('p-buy').value = '';
+                    document.getElementById('p-sell').value = '';
+                    quillDescription.setContents([]);
+                    document.getElementById('p-weight').value = '';
+                    if (document.getElementById('p-weight-unit')) {
+                        document.getElementById('p-weight-unit').value = 'g';
+                        document.getElementById('p-weight-unit').dataset.prevUnit = 'g';
+                        document.getElementById('p-weight').placeholder = 'e.g. 500';
+                    }
+                    document.getElementById('p-stock').value = '1';
+                    document.getElementById('p-stock').readOnly = false;
+                    if (document.getElementById('p-add-to-store')) document.getElementById('p-add-to-store').checked = false;
+                    if (document.getElementById('p-is-promo')) {
+                        document.getElementById('p-is-promo').checked = false;
+                        if (document.getElementById('p-promo-amount')) document.getElementById('p-promo-amount').value = '';
+                        togglePromoAmountField(false);
+                    }
+
+                    if (document.getElementById('p-is-digital')) {
+                        document.getElementById('p-is-digital').checked = false;
+                        toggleDigitalProductMode(false);
+                        clearDigitalFile();
+                        ['p-book-author', 'p-book-publisher', 'p-book-pub-date', 'p-book-isbn', 'p-book-pages', 'p-book-reading-time', 'p-book-edition', 'p-book-series', 'p-book-sample-text'].forEach(id => {
+                            const el = document.getElementById(id);
+                            if (el) el.value = '';
+                        });
+                        const sampleLbl = document.getElementById('sample-file-name');
+                        if (sampleLbl) sampleLbl.classList.add('hidden');
+                        currentSampleFile = null;
+                    }
+                    
+                    currentVariants = [];
+                    renderVariants();
+                    clearImages();
+                    
+                    if (window.renderBatch) window.renderBatch();
+                    
+                    return true;
+                };
+
+                window.removeProduct = function(id) {
+                    productsBatch = productsBatch.filter(p => p.id !== id);
+                    if (window.renderBatch) window.renderBatch();
+                };
+
+                window.saveSingleProduct = async function() {
+                    if (!window.validateProductForm()) {
+                        return;
+                    }
+
+                    if (productsBatch.length > 0) {
+                        const result = await Swal.fire({
+                            title: 'Unsaved Batch Items',
+                            text: `You have ${productsBatch.length} other item(s) in your batch. What would you like to do?`,
+                            icon: 'question',
+                            showDenyButton: true,
+                            showCancelButton: true,
+                            confirmButtonText: 'Save All Together',
+                            denyButtonText: 'Save Single (Drop Batch)',
+                            cancelButtonText: 'Cancel',
+                            customClass: {
+                                popup: 'bg-white dark:bg-bg-card rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl',
+                                title: 'text-slate-900 dark:text-white text-lg font-display font-bold',
+                                htmlContainer: 'text-slate-500 dark:text-slate-400 text-sm mt-2',
+                                actions: 'flex flex-wrap gap-4 justify-center w-full mt-8',
+                                confirmButton: 'bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-lg shadow-emerald-500/20 active:scale-95 m-0',
+                                denyButton: 'bg-rose-500 hover:bg-rose-600 text-white rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-lg shadow-rose-500/20 active:scale-95 m-0',
+                                cancelButton: 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 rounded-xl px-4 py-2 text-xs font-bold transition-all active:scale-95 m-0'
+                            },
+                            buttonsStyling: false
+                        });
+
+                        if (result.isConfirmed) {
+                            if (addProductToBatch()) {
+                                await saveBatch();
+                            }
+                        } else if (result.isDenied) {
+                            productsBatch = [];
+                            if (window.renderBatch) window.renderBatch();
+                            if (addProductToBatch()) {
+                                await saveBatch();
+                            }
+                        }
+                    } else {
+                        if (addProductToBatch()) {
+                            await saveBatch();
+                        }
+                    }
+                };
+
+                window.renderBatch = function() {
+                    const modalTbody = document.getElementById('modal-batch-items');
+                    const badge = document.getElementById('batch-count-badge');
+                    const saveBtn = document.getElementById('save-batch-btn');
+                    const modalSaveBtn = document.getElementById('modal-save-batch-btn');
+                    const modalTotalItems = document.getElementById('modal-total-items');
+                    const modalTotalValue = document.getElementById('modal-total-value');
+
+                    let totalValue = 0;
+
+                    if (!modalTbody) return;
+
+                    if (productsBatch.length === 0) {
+                        const emptyState = `
+                            <tr>
+                                <td colspan="5" class="px-6 py-20 text-center">
+                                    <div class="flex flex-col items-center gap-2 text-slate-500">
+                                        <i data-lucide="shopping-basket" class="w-10 h-10 opacity-20"></i>
+                                        <p class="text-sm">Your batch is empty. Add products on the left.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                        modalTbody.innerHTML = emptyState;
+                        if(badge) {
+                            badge.classList.remove('flex');
+                            badge.classList.add('hidden');
+                        }
+                        const saveBatchText = document.getElementById('save-batch-text');
+                        if (saveBatchText) saveBatchText.innerText = 'Preview & Save Batch';
+                        const batchCurSym = (window.getUserCurrencySymbol ? window.getUserCurrencySymbol() : (window.STORE_CURRENCY_SYMBOL || "{{ user_currency_symbol|default:'₦' }}"));
+                        modalSaveBtn.disabled = true;
+                        modalTotalItems.innerText = '0';
+                        modalTotalValue.innerText = batchCurSym + '0.00';
+                    } else {
+                        const batchCurSym = (window.getUserCurrencySymbol ? window.getUserCurrencySymbol() : (window.STORE_CURRENCY_SYMBOL || "{{ user_currency_symbol|default:'₦' }}"));
+                        const rowsHTML = productsBatch.map(p => {
+                            totalValue += (parseFloat(p.sell) * parseInt(p.stock));
+                            return `
+                            <tr class="group hover:bg-black/5 dark:hover:bg-white/5 transition-all">
+                                <td class="px-6 py-4">
+                                    <p class="text-sm font-bold text-slate-900 dark:text-white">${p.name}</p>
+                                    <p class="text-[10px] text-slate-500">${p.category || 'No Cat.'} | <span class="text-primary/70">${p.department}</span></p>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-slate-400 font-mono hidden md:table-cell">${p.sku}</td>
+                                <td class="px-6 py-4 text-sm text-slate-400">${p.stock}</td>
+                                <td class="px-6 py-4">
+                                    <p class="text-[10px] text-slate-500">Cost: <span class="text-rose-400">${batchCurSym}${parseFloat(p.buy).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>
+                                    <p class="text-[10px] text-slate-500">Sale: <span class="text-emerald-400">${batchCurSym}${parseFloat(p.sell).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span></p>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <button onclick="removeProduct(${p.id})" class="p-2 hover:bg-rose-500/10 rounded-lg text-rose-500 transition-all">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `}).join('');
+                        modalTbody.innerHTML = rowsHTML;
+
+                        if(badge) {
+                            badge.classList.remove('hidden');
+                            badge.classList.add('flex');
+                            badge.innerText = productsBatch.length;
+                        }
+                        const saveBatchText = document.getElementById('save-batch-text');
+                        if (saveBatchText) saveBatchText.innerText = `Preview & Save Batch (${productsBatch.length})`;
+                        saveBtn.disabled = false;
+                        modalSaveBtn.disabled = false;
+                        modalTotalItems.innerText = productsBatch.length;
+                        modalTotalValue.innerText = `${batchCurSym}${totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                    }
+                    if (window.lucide) lucide.createIcons();
+                };
+
+                window.toggleBatchModal = function() {
+                    const modal = document.getElementById('batch-modal');
+                    if (modal.classList.contains('hidden')) {
+                        modal.classList.remove('hidden');
+                        document.body.style.overflow = 'hidden';
+                    } else {
+                        modal.classList.add('hidden');
+                        document.body.style.overflow = '';
+                    }
+                };
+
+                window.saveBatch = async function() {
+                    if (productsBatch.length === 0) return;
+
+                    const saveBtn = document.getElementById('save-batch-btn');
+                    const modalSaveBtn = document.getElementById('modal-save-batch-btn');
+                    const originalHTML = saveBtn.innerHTML;
+                    const originalModalHTML = modalSaveBtn.innerHTML;
+
+                    const result = await Swal.fire({
+                        title: 'Are you sure?',
+                        text: `You are about to add ${productsBatch.length} item(s) to inventory.`,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, Save',
+                        cancelButtonText: 'Cancel',
+                        customClass: {
+                            popup: 'bg-white dark:bg-bg-card rounded-xl border border-gray-100 dark:border-gray-800',
+                            title: 'text-gray-900 dark:text-white',
+                            htmlContainer: 'text-gray-600 dark:text-gray-400',
+                            confirmButton: 'bg-primary text-black rounded-xl px-6 py-3 font-bold',
+                            cancelButton: 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl px-6 py-3 font-bold mr-3'
+                        },
+                        buttonsStyling: false
+                    });
+
+                    if (!result.isConfirmed) return;
+
+                    saveBtn.disabled = true;
+                    modalSaveBtn.disabled = true;
+                    saveBtn.innerHTML = `<span class="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>`;
+                    modalSaveBtn.innerHTML = `<span class="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin"></span> Processing...`;
+
+                    const formData = new FormData();
+                    const payload = productsBatch.map((p, index) => {
+                        if (p.images && p.images.length > 0) {
+                            p.images.forEach((imgObj, i) => {
+                                formData.append(`item_${index}_image_${i}`, imgObj.file);
+                            });
+                        }
+                        if (p.digital_file) {
+                            formData.append(`item_${index}_digital_file`, p.digital_file);
+                            if (index === 0) formData.append('digital_file', p.digital_file);
+                        }
+                        if (p.book_sample_file) {
+                            formData.append(`item_${index}_book_sample_file`, p.book_sample_file);
+                            if (index === 0) formData.append('book_sample_file', p.book_sample_file);
+                        }
+                        
+                        return {
+                            item_name: p.name,
+                            item_serial_number: p.sku === 'N/A' ? '' : p.sku,
+                            item_quantity: parseInt(p.stock),
+                            item_buy_amount: parseFloat(p.buy),
+                            item_amount: parseFloat(p.sell),
+                            item_category: p.category,
+                            item_department: p.department,
+                            item_description: p.description,
+                            item_weight: p.weight ? parseFloat(p.weight) : null,
+                            weight_unit: p.weight_unit || 'g',
+                            in_store: p.add_to_store,
+                            is_featured: p.add_to_store,
+                            is_promo: p.is_promo || false,
+                            promo_amount: p.promo_amount || null,
+                            color_hex: p.color_hex || '',
+                            variants: p.variants || [],
+                            // Digital Product & E-Book metadata
+                            is_digital: p.is_digital || false,
+                            digital_format: p.digital_format || '',
+                            digital_file_name: p.digital_file_name || '',
+                            digital_file_size: p.digital_file_size || '',
+                            book_author: p.book_author || '',
+                            book_publisher: p.book_publisher || '',
+                            book_publication_date: p.book_publication_date || null,
+                            book_isbn: p.book_isbn || '',
+                            book_pages: p.book_pages || null,
+                            book_language: p.book_language || 'English',
+                            book_edition: p.book_edition || '',
+                            book_reading_time: p.book_reading_time || '',
+                            book_sample_text: p.book_sample_text || '',
+                            book_series: p.book_series || ''
+                        };
+                    });
+
+                    formData.append('payload', JSON.stringify(payload));
+
+                    try {
+                        const res = await apiFetch(`${window.CONFIG.API_BASE}/api/user/data/add/items`, {
+                            method: 'POST',
+                            body: formData,
+                            headers: { 'Accept': 'application/json' }
+                        });
+                        const data = await res.json();
+
+                        if (data.status) {
+                            await Swal.fire({
+                                icon: 'success', title: 'Saved!', text: data.message,
+                                background: '#13151a', color: '#fff', confirmButtonColor: '#cfff45'
+                            });
+                            window.productsBatch.length = 0;
+                            if (window.renderBatch) window.renderBatch();
+                            const modal = document.getElementById('batch-modal');
+                            if (!modal.classList.contains('hidden')) {
+                                toggleBatchModal();
+                            }
+                            window.location.href = '/products';
+                        } else {
+                            throw new Error(data.message || 'Failed to save batch');
+                        }
+                    } catch (err) {
+                        Swal.fire({
+                            icon: 'error', title: 'Error', text: err.message,
+                            background: '#13151a', color: '#fff', confirmButtonColor: '#cfff45'
+                        });
+                    } finally {
+                        saveBtn.disabled = false;
+                        modalSaveBtn.disabled = false;
+                        saveBtn.innerHTML = originalHTML;
+                        modalSaveBtn.innerHTML = originalModalHTML;
+                    }
+                };
+
+                var RETAIL_COLORS = {
+                    "Black": "#000000", "White": "#FFFFFF", "Gray": "#808080", "Silver": "#C0C0C0",
+                    "Red": "#FF0000", "Burgundy": "#800020", "Maroon": "#800000", "Pink": "#FFC0CB",
+                    "Rose": "#FF007F", "Orange": "#FFA500", "Peach": "#FFE5B4", "Yellow": "#FFFF00",
+                    "Gold": "#FFD700", "Brown": "#A52A2A", "Beige": "#F5F5DC", "Khaki": "#F0E68C",
+                    "Green": "#008000", "Olive": "#808000", "Lime": "#00FF00", "Mint": "#98FF98",
+                    "Teal": "#008080", "Cyan": "#00FFFF", "Blue": "#0000FF", "Navy": "#000080",
+                    "Sky Blue": "#87CEEB", "Royal Blue": "#4169E1", "Purple": "#800080",
+                    "Violet": "#EE82EE", "Lavender": "#E6E6FA", "Indigo": "#4B0082",
+                    "Cream": "#FFFDD0", "Ivory": "#FFFFF0", "Charcoal": "#36454F"
+                };
+
+                function hexToRgb(hex) {
+                    hex = hex.replace('#', '');
+                    return [
+                        parseInt(hex.substring(0, 2), 16),
+                        parseInt(hex.substring(2, 4), 16),
+                        parseInt(hex.substring(4, 6), 16)
+                    ];
+                }
+
+                function getClosestColorName(hexValue) {
+                    const targetRgb = hexToRgb(hexValue);
+                    let minDistance = Infinity;
+                    let closestName = "Unknown";
+
+                    for (const [name, code] of Object.entries(RETAIL_COLORS)) {
+                        const colorRgb = hexToRgb(code);
+                        const dist = Math.sqrt(
+                            Math.pow(targetRgb[0] - colorRgb[0], 2) +
+                            Math.pow(targetRgb[1] - colorRgb[1], 2) +
+                            Math.pow(targetRgb[2] - colorRgb[2], 2)
+                        );
+                        if (dist < minDistance) {
+                            minDistance = dist;
+                            closestName = name;
+                        }
+                    }
+                    return closestName;
+                }
+
+                var colorInput = document.getElementById('v-color');
+                if (colorInput) {
+                    colorInput.addEventListener('input', (e) => {
+                        const hex = e.target.value;
+                        document.getElementById('v-color-hex').innerText = hex.toUpperCase();
+                        document.getElementById('v-color-name').innerText = getClosestColorName(hex);
+                    });
+                }
+                
+                var stockInput = document.getElementById('p-stock');
+                if (stockInput) {
+                    stockInput.addEventListener('input', (e) => {
+                        if (currentVariants.length === 0) {
+                            document.getElementById('total-variant-stock').innerText = `Total Stock: ${e.target.value || 0}`;
+                        }
+                    });
+                }
+
+                window.openQuickAddCategoryModal = () => {
+                    const modal = document.getElementById('quick-add-category-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    document.getElementById('quick-cat-name').value = '';
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.submitQuickCategory = () => {
+                    const name = document.getElementById('quick-cat-name').value.trim();
+                    if (!name) return;
+                    const btn = document.getElementById('quick-create-cat-btn');
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="animate-spin mr-2">◌</span> Creating...';
+                    apiFetch(`${FLEZ_API_BASE}/api/user/data/add/category`, {
+                        method: 'POST',
+                        body: JSON.stringify({ category_name: name })
+                    })
+                    .then(r => r.json())
+                    .then(async res => {
+                        btn.disabled = false;
+                        btn.innerHTML = 'Create Category';
+                        if (res.status) {
+                            if (typeof showToast === 'function') {
+                                showToast('Category Created', `Category "${name}" has been added and selected.`, 'success');
+                            }
+                            document.getElementById('quick-add-category-modal').classList.add('hidden');
+                            document.getElementById('quick-add-category-modal').classList.remove('flex');
+                            if (window.populateCategories) {
+                                await window.populateCategories('p-category', name);
+                            }
+                            const catSelect = document.getElementById('p-category');
+                            if (catSelect) {
+                                catSelect.value = name;
+                                catSelect.classList.remove('field-error');
+                            }
+                        } else {
+                            if (typeof showToast === 'function') {
+                                showToast('Error', res.message || 'Failed to create category', 'error');
+                            }
+                        }
+                    });
+                };
+
+                window.openQuickAddDepartmentModal = () => {
+                    const modal = document.getElementById('quick-add-department-modal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    document.getElementById('quick-dep-name').value = '';
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.submitQuickDepartment = () => {
+                    const name = document.getElementById('quick-dep-name').value.trim();
+                    if (!name) return;
+                    const btn = document.getElementById('quick-create-dep-btn');
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="animate-spin mr-2">◌</span> Creating...';
+                    apiFetch(`${FLEZ_API_BASE}/api/user/data/add/department`, {
+                        method: 'POST',
+                        body: JSON.stringify({ department_name: name, description: '' })
+                    })
+                    .then(r => r.json())
+                    .then(async res => {
+                        btn.disabled = false;
+                        btn.innerHTML = 'Create Department';
+                        if (res.status) {
+                            if (typeof showToast === 'function') {
+                                showToast('Department Created', `Department "${name}" has been added and selected.`, 'success');
+                            }
+                            document.getElementById('quick-add-department-modal').classList.add('hidden');
+                            document.getElementById('quick-add-department-modal').classList.remove('flex');
+                            if (window.populateDepartments) {
+                                await window.populateDepartments('p-department', name);
+                            }
+                            const depSelect = document.getElementById('p-department');
+                            if (depSelect) {
+                                depSelect.value = name;
+                                depSelect.classList.remove('field-error');
+                            }
+                        } else {
+                            if (typeof showToast === 'function') {
+                                showToast('Error', res.message || 'Failed to create department', 'error');
+                            }
+                        }
+                    });
+                };
+
+                window.loadStoreAuthors = async (selectedVal = '') => {
+                    const select = document.getElementById('p-book-author');
+                    if (!select) return;
+                    try {
+                        const res = await apiFetch(`${FLEZ_API_BASE}/api/user/store/authors`, { method: 'GET' });
+                        const data = await res.json();
+                        if (data.status && Array.isArray(data.authors)) {
+                            select.innerHTML = '<option value="" class="bg-slate-900 text-slate-400">Select an author...</option>';
+                            let matched = false;
+                            data.authors.forEach(a => {
+                                const name = typeof a === 'string' ? a : (a.name || '');
+                                if (!name) return;
+                                const opt = document.createElement('option');
+                                opt.value = name;
+                                opt.textContent = name;
+                                opt.className = 'bg-slate-900 text-white';
+                                if (selectedVal && name.toLowerCase() === selectedVal.toLowerCase()) {
+                                    opt.selected = true;
+                                    matched = true;
+                                }
+                                select.appendChild(opt);
+                            });
+                            if (selectedVal && !matched) {
+                                const opt = document.createElement('option');
+                                opt.value = selectedVal;
+                                opt.textContent = selectedVal;
+                                opt.selected = true;
+                                opt.className = 'bg-slate-900 text-white';
+                                select.appendChild(opt);
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Error loading authors:', e);
+                    }
+                };
+
+                var quickAuthorSelectedFile = null;
+
+                function validateQuickAuthorImage(file) {
+                    if (!file) return { valid: false, message: 'No file selected.' };
+                    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/jpg'];
+                    const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+                    const maxSizeBytes = 5 * 1024 * 1024; // 5MB
+
+                    const ext = file.name ? file.name.split('.').pop().toLowerCase() : '';
+                    const isTypeValid = allowedTypes.includes(file.type);
+                    const isExtValid = allowedExts.includes(ext);
+
+                    if (!isTypeValid && !isExtValid) {
+                        return { valid: false, message: `Invalid format (${ext ? '.' + ext : 'unknown'}). Supported formats are JPG, PNG, WEBP, and GIF.` };
+                    }
+                    if (file.size > maxSizeBytes) {
+                        const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+                        return { valid: false, message: `File is too large (${sizeMb}MB). Maximum allowed size is 5MB.` };
+                    }
+                    return { valid: true };
+                }
+
+                window.handleQuickAuthorFileChange = (source) => {
+                    let file = null;
+                    if (source instanceof File) {
+                        file = source;
+                    } else if (source && source.files && source.files[0]) {
+                        file = source.files[0];
+                    }
+                    if (!file) return;
+
+                    const validation = validateQuickAuthorImage(file);
+                    if (!validation.valid) {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                title: 'Invalid Image Format',
+                                text: validation.message,
+                                icon: 'error',
+                                confirmButtonColor: '#e11d48'
+                            });
+                        } else if (typeof showToast === 'function') {
+                            showToast('Error', validation.message, 'error');
+                        }
+                        window.clearQuickAuthorPhoto();
+                        return;
+                    }
+
+                    quickAuthorSelectedFile = file;
+                    const promptEl = document.getElementById('quick-author-prompt');
+                    const previewBox = document.getElementById('quick-author-preview-box');
+                    const previewImg = document.getElementById('quick-author-preview-img');
+                    const nameEl = document.getElementById('quick-author-file-name');
+                    const sizeEl = document.getElementById('quick-author-file-size');
+
+                    if (nameEl) nameEl.textContent = file.name;
+                    if (sizeEl) {
+                        const kb = Math.round(file.size / 1024);
+                        sizeEl.textContent = kb >= 1024 ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` : `${kb} KB`;
+                    }
+                    if (previewImg) previewImg.src = URL.createObjectURL(file);
+                    if (promptEl) promptEl.classList.add('hidden');
+                    if (previewBox) previewBox.classList.remove('hidden');
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.clearQuickAuthorPhoto = () => {
+                    quickAuthorSelectedFile = null;
+                    const fileInput = document.getElementById('quick-author-file');
+                    if (fileInput) fileInput.value = '';
+                    const promptEl = document.getElementById('quick-author-prompt');
+                    const previewBox = document.getElementById('quick-author-preview-box');
+                    const previewImg = document.getElementById('quick-author-preview-img');
+                    const nameEl = document.getElementById('quick-author-file-name');
+                    const sizeEl = document.getElementById('quick-author-file-size');
+
+                    if (nameEl) nameEl.textContent = '';
+                    if (sizeEl) sizeEl.textContent = '';
+                    if (previewImg) previewImg.src = '';
+                    if (previewBox) previewBox.classList.add('hidden');
+                    if (promptEl) promptEl.classList.remove('hidden');
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                function setupQuickAuthorDropzone() {
+                    const dropzone = document.getElementById('quick-author-dropzone');
+                    if (!dropzone || dropzone._hasDragListeners) return;
+                    dropzone._hasDragListeners = true;
+
+                    ['dragenter', 'dragover'].forEach(eventName => {
+                        dropzone.addEventListener(eventName, (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            dropzone.classList.add('border-primary', 'bg-primary/5');
+                        }, false);
+                    });
+
+                    ['dragleave', 'drop'].forEach(eventName => {
+                        dropzone.addEventListener(eventName, (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            dropzone.classList.remove('border-primary', 'bg-primary/5');
+                        }, false);
+                    });
+
+                    dropzone.addEventListener('drop', (e) => {
+                        const dt = e.dataTransfer;
+                        if (dt && dt.files && dt.files[0]) {
+                            window.handleQuickAuthorFileChange(dt.files[0]);
+                        }
+                    }, false);
+                }
+
+                window.openQuickAddAuthorModal = () => {
+                    const modal = document.getElementById('quick-add-author-modal');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                    }
+                    const input = document.getElementById('quick-author-name');
+                    if (input) {
+                        input.value = '';
+                        setTimeout(() => input.focus(), 50);
+                    }
+                    window.clearQuickAuthorPhoto();
+                    setupQuickAuthorDropzone();
+                    if (window.lucide) window.lucide.createIcons();
+                };
+
+                window.closeQuickAddAuthorModal = () => {
+                    const modal = document.getElementById('quick-add-author-modal');
+                    if (modal) {
+                        modal.classList.add('hidden');
+                        modal.classList.remove('flex');
+                    }
+                    window.clearQuickAuthorPhoto();
+                };
+
+                window.submitQuickAddAuthor = () => {
+                    const input = document.getElementById('quick-author-name');
+                    const name = input ? input.value.trim() : '';
+                    if (!name) {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                title: 'Author Name Required',
+                                text: 'Please enter the author full name.',
+                                icon: 'warning',
+                                confirmButtonColor: '#2563eb'
+                            });
+                        }
+                        return;
+                    }
+
+                    if (quickAuthorSelectedFile) {
+                        const validation = validateQuickAuthorImage(quickAuthorSelectedFile);
+                        if (!validation.valid) {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    title: 'Invalid Image',
+                                    text: validation.message,
+                                    icon: 'error',
+                                    confirmButtonColor: '#e11d48'
+                                });
+                            }
+                            return;
+                        }
+                    }
+
+                    const btn = document.getElementById('quick-create-author-btn');
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="animate-spin mr-2">◌</span> Adding...';
+
+                    const fd = new FormData();
+                    fd.append('action', 'add_author');
+                    fd.append('name', name);
+                    if (quickAuthorSelectedFile) {
+                        fd.append('image', quickAuthorSelectedFile);
+                    }
+
+                    apiFetch(`${FLEZ_API_BASE}/api/user/store/authors`, {
+                        method: 'POST',
+                        body: fd
+                    })
+                    .then(r => r.json())
+                    .then(async res => {
+                        btn.disabled = false;
+                        btn.innerHTML = '<span>Add Author</span>';
+                        if (res.status) {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    title: 'Author Added',
+                                    text: `Author "${name}" added successfully.`,
+                                    icon: 'success',
+                                    timer: 1800,
+                                    showConfirmButton: false
+                                });
+                            } else if (typeof showToast === 'function') {
+                                showToast('Author Added', `Author "${name}" added.`, 'success');
+                            }
+                            window.closeQuickAddAuthorModal();
+                            await window.loadStoreAuthors(name);
+                            const select = document.getElementById('p-book-author');
+                            if (select) select.value = name;
+                        } else {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    title: 'Error',
+                                    text: res.message || 'Failed to add author',
+                                    icon: 'error',
+                                    confirmButtonColor: '#e11d48'
+                                });
+                            } else if (typeof showToast === 'function') {
+                                showToast('Error', res.message || 'Failed to add author', 'error');
+                            }
+                        }
+                    })
+                    .catch(e => {
+                        btn.disabled = false;
+                        btn.innerHTML = '<span>Add Author</span>';
+                    });
+                };
+
+                // Load authors on init
+                window.loadStoreAuthors();
+
+                // Check layout for digital notice
+                window.checkEditorialLayoutNotice = function() {
+                    try {
+                        const notice = document.getElementById('digital-editorial-layout-notice');
+                        if (!notice) return;
+                        const cached = localStorage.getItem('user_data');
+                        if (cached) {
+                            const parsed = JSON.parse(cached);
+                            const biz = Array.isArray(parsed.business_details) ? parsed.business_details[0] : parsed.business_details;
+                            if (biz && biz.store_layout_template === 'premium-commerce-editorial') {
+                                notice.style.display = 'none';
+                            }
+                        }
+                    } catch(e) {}
+                };
+                window.checkEditorialLayoutNotice();
+            </script>
+
+            <!-- Quick Add Modals -->
+            <div id="quick-add-author-modal" class="fixed inset-0 z-[100] bg-slate-900/80 dark:bg-bg-dark/80 backdrop-blur-sm hidden items-center justify-center p-4">
+                <div class="bg-white dark:bg-bg-dark rounded-[32px] w-full max-w-md p-8 border border-slate-200 dark:border-white/10 relative shadow-2xl animate-in zoom-in-95 duration-200">
+                    <button type="button" onclick="closeQuickAddAuthorModal()" class="absolute top-6 right-6 p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-full transition-colors cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h3 class="text-xl font-display font-bold text-slate-900 dark:text-white">Add Author</h3>
+                        <p class="text-xs text-slate-500 mt-1">Create an author profile for your digital product</p>
+                    </div>
+                    <div class="space-y-4 mt-6">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Author Name <span class="text-red-500">*</span></label>
+                            <input id="quick-author-name" type="text" class="w-full !bg-slate-50 dark:!bg-white/5 !border-slate-200 dark:!border-white/10 rounded-2xl px-6 py-4 !text-slate-900 dark:!text-white focus:outline-none focus:!border-primary/50 transition-all font-medium text-sm" placeholder="e.g. Laura Dave, Brandon Sanderson" onkeydown="if(event.key==='Enter'){event.preventDefault();submitQuickAddAuthor();}">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Author Photo <span class="text-slate-400 normal-case font-normal">(Optional)</span></label>
+                            <div
+                                id="quick-author-dropzone"
+                                class="relative border-2 border-dashed border-slate-300 dark:border-white/10 hover:border-primary dark:hover:border-primary rounded-2xl p-4 transition-all text-center cursor-pointer bg-slate-50/50 dark:bg-white/[0.02] group"
+                                onclick="document.getElementById('quick-author-file')?.click()"
+                            >
+                                <input
+                                    type="file"
+                                    id="quick-author-file"
+                                    accept="image/jpeg,image/png,image/webp,image/gif,image/jpg"
+                                    class="hidden"
+                                    onchange="handleQuickAuthorFileChange(this)"
+                                />
+
+                                <!-- State 1: Prompt -->
+                                <div id="quick-author-prompt" class="space-y-1.5 py-2">
+                                    <div class="w-10 h-10 mx-auto rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 group-hover:text-primary group-hover:bg-primary/10 transition-colors flex items-center justify-center">
+                                        <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs font-semibold text-primary group-hover:underline">Click to browse</span>
+                                        <span class="text-xs text-slate-500"> or drag and drop</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400">Supported: JPG, PNG, WEBP, GIF (Max 5MB)</p>
+                                </div>
+
+                                <!-- State 2: Selected Preview -->
+                                <div id="quick-author-preview-box" class="hidden flex items-center justify-between gap-3 text-left">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-12 h-14 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10 overflow-hidden shrink-0 shadow-xs">
+                                            <img id="quick-author-preview-img" src="" alt="Author Preview" class="w-full h-full object-cover">
+                                        </div>
+                                        <div class="min-w-0">
+                                            <span id="quick-author-file-name" class="block text-xs font-semibold text-slate-900 dark:text-white truncate"></span>
+                                            <span id="quick-author-file-size" class="block text-[10px] text-slate-400 mt-0.5"></span>
+                                            <span class="inline-block text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Ready to upload</span>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onclick="event.stopPropagation(); clearQuickAuthorPhoto();"
+                                        class="px-2.5 py-1.5 text-xs text-slate-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors cursor-pointer shrink-0"
+                                        title="Remove photo"
+                                    >
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5 inline mr-1"></i>
+                                        <span>Remove</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="quick-create-author-btn" onclick="submitQuickAddAuthor()" class="w-full py-4 bg-primary text-black dark:text-bg-dark rounded-2xl text-sm font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-primary/20">
+                            <span>Add Author</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quick-add-category-modal" class="fixed inset-0 z-[100] bg-slate-900/80 dark:bg-bg-dark/80 backdrop-blur-sm hidden items-center justify-center p-4">
+                <div class="bg-white dark:bg-bg-dark rounded-[32px] w-full max-w-md p-8 border border-slate-200 dark:border-white/10 relative shadow-2xl animate-in zoom-in-95 duration-200">
+                    <button type="button" onclick="document.getElementById('quick-add-category-modal').classList.add('hidden');document.getElementById('quick-add-category-modal').classList.remove('flex')" class="absolute top-6 right-6 p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-full transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                    <h3 class="text-xl font-display font-bold text-slate-900 dark:text-white mb-6">Add Category</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Category Name</label>
+                            <input id="quick-cat-name" type="text" class="w-full !bg-slate-50 dark:!bg-white/5 !border-slate-200 dark:!border-white/10 rounded-2xl px-6 py-4 !text-slate-900 dark:!text-white focus:outline-none focus:!border-primary/50 transition-all font-medium" placeholder="e.g. Electronics">
+                        </div>
+                        <button id="quick-create-cat-btn" onclick="submitQuickCategory()" class="w-full py-4 bg-primary text-black dark:text-bg-dark rounded-2xl text-sm font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2">
+                            <span>Create Category</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="quick-add-department-modal" class="fixed inset-0 z-[100] bg-slate-900/80 dark:bg-bg-dark/80 backdrop-blur-sm hidden items-center justify-center p-4">
+                <div class="bg-white dark:bg-bg-dark rounded-[32px] w-full max-w-md p-8 border border-slate-200 dark:border-white/10 relative shadow-2xl animate-in zoom-in-95 duration-200">
+                    <button type="button" onclick="document.getElementById('quick-add-department-modal').classList.add('hidden');document.getElementById('quick-add-department-modal').classList.remove('flex')" class="absolute top-6 right-6 p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-full transition-colors">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                    <h3 class="text-xl font-display font-bold text-slate-900 dark:text-white mb-6">Add Department</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-500 font-bold mb-2 tracking-widest">Department Name</label>
+                            <input id="quick-dep-name" type="text" class="w-full !bg-slate-50 dark:!bg-white/5 !border-slate-200 dark:!border-white/10 rounded-2xl px-6 py-4 !text-slate-900 dark:!text-white focus:outline-none focus:!border-primary/50 transition-all font-medium" placeholder="e.g. Men's Clothing">
+                        </div>
+                        <button id="quick-create-dep-btn" onclick="submitQuickDepartment()" class="w-full py-4 bg-primary text-black dark:text-bg-dark rounded-2xl text-sm font-bold hover:bg-primary/90 transition-all flex items-center justify-center gap-2">
+                            <span>Create Department</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    {% include "partials/scripts.html" %}
+  </body>
+</html>

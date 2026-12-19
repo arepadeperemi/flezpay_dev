@@ -1,0 +1,967 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="keywords" content="AI business OS, retail POS, inventory management, unified commerce, online storefronts">
+	<meta name="description" content="FlezPay is an AI-powered Business OS and unified commerce infrastructure for modern retailers.">
+    <meta property="og:site_name" content="FlezPay">
+    <meta property="og:url" content="https://flezpay.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="FlezPay | The Operating System for Your Business">
+	<meta property="og:image" content="https://flezpay.com/static/assets/image/Empowering%20Small%20Business%20Growth.png">
+	<meta property="og:image:width" content="1672">
+	<meta property="og:image:height" content="941">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:image" content="https://flezpay.com/static/assets/image/Empowering%20Small%20Business%20Growth.png">
+	<!-- For IE -->
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<!-- For Resposive Device -->
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<!-- For Window Tab Color -->
+	<!-- Chrome, Firefox OS and Opera -->
+	<meta name="theme-color" content="#1A4137">
+	<!-- Windows Phone -->
+	<meta name="msapplication-navbutton-color" content="#1A4137">
+	<!-- iOS Safari -->
+	<meta name="apple-mobile-web-app-status-bar-style" content="#1A4137">
+	<title>FlezPay | The Operating System for Your Business</title>
+	<!-- Favicon -->
+	<link rel="icon" type="image/png" sizes="56x56" href="/static/images/fav-icon/favicon.ico">
+	<!-- Bootstrap CSS -->
+	<link rel="stylesheet" type="text/css" href="/static/css/bootstrap.min.css" media="all">
+	<!-- Main style sheet -->
+	<link rel="stylesheet" type="text/css" href="/static/css/style.min.css?v=2" media="all">
+	<!-- responsive style sheet -->
+	<link rel="stylesheet" type="text/css" href="/static/css/responsive.css" media="all">
+
+	<!-- Fix Internet Explorer ______________________________________-->
+	<!--[if lt IE 9]>
+			<script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+			<script src="/static/vendor/html5shiv.js"></script>
+			<script src="/static/vendor/respond.js"></script>
+		<![endif]-->
+	<style>
+		.fancy-banner-one .banner-title {
+			font-size: 64px;
+			letter-spacing: -1px;
+			line-height: 1.12;
+			margin: 0;
+			white-space: nowrap;
+		}
+		@media (max-width: 1399px) {
+			.fancy-banner-one .banner-title {
+				font-size: 54px;
+				letter-spacing: -0.5px;
+			}
+		}
+		@media (max-width: 1199px) {
+			.fancy-banner-one .banner-title {
+				font-size: 44px;
+				letter-spacing: -0.5px;
+			}
+		}
+		@media (max-width: 991px) {
+			.fancy-banner-one .banner-title {
+				font-size: 30px;
+				letter-spacing: -0.3px;
+			}
+		}
+		@media (max-width: 767px) {
+			.fancy-banner-one {
+				padding-top: 24px !important;
+				padding-bottom: 24px !important;
+			}
+			.fancy-banner-one:after {
+				display: none;
+			}
+			.fancy-banner-one .banner-title {
+				font-size: clamp(22px, 5.8vw, 28px);
+				letter-spacing: -0.4px;
+				white-space: nowrap;
+				text-align: center !important;
+				padding-left: 0 !important;
+				padding-right: 0 !important;
+				margin-bottom: 16px;
+			}
+			.fancy-banner-one .pillar-col {
+				padding: 0 12px;
+			}
+			.fancy-banner-one .pillar-inner {
+				background: #cfff45;
+				border-radius: 16px;
+				padding: 16px 18px !important;
+			}
+			.fancy-banner-one .pillar-text h3 {
+				font-size: 24px !important;
+				line-height: 1.15;
+				margin-bottom: 2px !important;
+			}
+			.fancy-banner-one .pillar-text p {
+				font-size: 13px !important;
+				margin: 0 !important;
+			}
+		}
+		@media (max-width: 400px) {
+			.fancy-banner-one .banner-title {
+				font-size: 22px;
+			}
+			.fancy-banner-one .pillar-inner {
+				padding: 14px 12px !important;
+			}
+			.fancy-banner-one .pillar-text h3 {
+				font-size: 20px !important;
+			}
+			.fancy-banner-one .pillar-text p {
+				font-size: 11px !important;
+			}
+		}
+
+		.country-flags-pillar {
+			position: relative;
+			flex-shrink: 0;
+		}
+		.country-flags-pillar .flags-overlap {
+			display: inline-flex;
+			align-items: center;
+		}
+		.country-flags-pillar .flag-circle {
+			width: 60px;
+			height: 60px;
+			aspect-ratio: 1 / 1;
+			border-radius: 50%;
+			overflow: hidden;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			background: #ffffff;
+			border: 3.5px solid #ffffff;
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+			position: relative;
+			transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), z-index 0.25s ease, box-shadow 0.25s ease;
+			cursor: pointer;
+			flex-shrink: 0;
+		}
+		.country-flags-pillar .flag-circle:not(:first-child) {
+			margin-left: -18px;
+		}
+		.country-flags-pillar .flag-circle:nth-child(1) { z-index: 5; }
+		.country-flags-pillar .flag-circle:nth-child(2) { z-index: 4; }
+		.country-flags-pillar .flag-circle:nth-child(3) { z-index: 3; }
+		.country-flags-pillar .flag-circle:nth-child(4) { z-index: 2; }
+		.country-flags-pillar .flag-circle:nth-child(5) { z-index: 1; }
+
+		.country-flags-pillar .flag-circle:hover {
+			transform: translateY(-6px) scale(1.15);
+			z-index: 10 !important;
+			box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+		}
+		.country-flags-pillar .flag-circle img {
+			width: 100%;
+			height: 100%;
+			border-radius: 50%;
+			object-fit: cover;
+			display: block;
+			pointer-events: none;
+		}
+
+		@media (max-width: 1399px) {
+			.country-flags-pillar .flag-circle {
+				width: 52px;
+				height: 52px;
+				border-width: 3px;
+			}
+			.country-flags-pillar .flag-circle:not(:first-child) {
+				margin-left: -16px;
+			}
+		}
+		@media (max-width: 1199px) {
+			.country-flags-pillar .flag-circle {
+				width: 46px;
+				height: 46px;
+				border-width: 2.5px;
+			}
+			.country-flags-pillar .flag-circle:not(:first-child) {
+				margin-left: -14px;
+			}
+		}
+		@media (max-width: 991px) {
+			.country-flags-pillar .flag-circle {
+				width: 38px;
+				height: 38px;
+				border-width: 2px;
+			}
+			.country-flags-pillar .flag-circle:not(:first-child) {
+				margin-left: -11px;
+			}
+		}
+		@media (max-width: 575px) {
+			.country-flags-pillar .flag-circle {
+				width: 34px;
+				height: 34px;
+				border-width: 2px;
+			}
+			.country-flags-pillar .flag-circle:not(:first-child) {
+				margin-left: -10px;
+			}
+		}
+		@media (max-width: 380px) {
+			.country-flags-pillar .flag-circle {
+				width: 30px;
+				height: 30px;
+				border-width: 1.5px;
+			}
+			.country-flags-pillar .flag-circle:not(:first-child) {
+				margin-left: -9px;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<div class="main-page-wrapper">
+		<!-- ===================================================
+				Loading Transition
+			==================================================== -->
+		<div id="preloader">
+			<div id="ctn-preloader" class="ctn-preloader">
+				<div class="icon"><img src="/static/images/loader.svg" alt="" class="m-auto d-block" width="60"></div>
+				<div class="txt-loading">
+					<span data-text-preloader="F" class="letters-loading">F</span>
+					<span data-text-preloader="l" class="letters-loading">l</span>
+					<span data-text-preloader="e" class="letters-loading">e</span>
+					<span data-text-preloader="z" class="letters-loading">z</span>
+					<span data-text-preloader="P" class="letters-loading">P</span>
+					<span data-text-preloader="a" class="letters-loading">a</span>
+					<span data-text-preloader="y" class="letters-loading">y</span>
+				</div>
+			</div>
+		</div>
+
+		
+		<!-- 
+		=============================================
+				Theme Main Menu
+		============================================== 
+		-->
+		{% include "partials/public_header.html" %} 
+		<!-- /.theme-main-menu -->
+
+
+
+		<!-- 
+		=============================================
+			Hero Banner
+		============================================== 
+		-->
+		<div class="hero-banner-one pt-225 xl-pt-200 lg-pt-150 pb-150 lg-pb-100 position-relative">
+			<div class="hero-slider-one m0">
+				<div class="item m0"><div class="hero-img" style="background-image: url(/static/images/media/img_01.jpg);"></div></div>
+				<div class="item m0"><div class="hero-img" style="background-image: url(/static/images/media/shopping_img.jpg);"></div></div>
+				<div class="item m0"><div class="hero-img" style="background-image: url(/static/images/media/img_woman2.jpg);"></div></div>
+			</div>
+			<!-- /.hero-slider-one -->
+			<div class="container position-relative">
+				<div class="row">
+					<div class="col-xl-6 col-lg-7 ms-auto">
+						<h1 class="hero-heading d-inline-block position-relative wow fadeInUp">The Unified <br>Commerce & <br>Retail OS.</h1>
+						<p class="text-xl text-white pt-35 pb-25 wow fadeInUp" data-wow-delay="0.1s">Run physical stores, instant online shops, inventory, and AI workflows together.</p>
+						<a href="/signup" class="btn-two icon-link wow fadeInUp" data-wow-delay="0.2s">
+							<span>Get Started</span>
+							<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_02.svg" alt="" class="lazy-img icon ms-2">
+						</a>
+					</div>
+				</div>
+			</div>
+			<a href="/public/contact" class="more-btn rounded-circle d-flex align-items-center justify-content-center tran3s wow fadeInLeft" target="_blank"><i class="bi bi-arrow-up-right"></i></a>
+		</div>
+		<!-- /.hero-banner-one -->
+
+
+		<!-- 
+		=============================================
+			Fancy Banner One
+		============================================== 
+		-->
+		<div class="fancy-banner-one position-relative pt-30 md-pt-20 pb-40 md-pb-20 bg-white">
+			<div class="row align-items-center">
+				<div class="col-md-6 text-center text-md-end">
+					<h2 class="banner-title pe-xl-5 pe-md-4 sm-pb-20">One <span>Connected Platform</span></h2>
+				</div>
+				<div class="col-md-6 pillar-col">
+					<div class="pillar-inner ps-xl-5 ps-md-4 pe-xxl-5 d-flex align-items-center justify-content-between">
+						<div class="pillar-text">
+							<h3 class="fw-bold">Unified OS</h3>
+							<p class="text-md m0">For Modern Retailers</p>
+						</div>
+						<div class="country-flags-pillar d-flex align-items-center me-xxl-5" title="Supported across Nigeria, Ghana, Kenya, Cameroon, and South Africa">
+							<div class="flags-overlap d-flex align-items-center">
+								<span class="flag-circle" title="Nigeria"><img src="/static/images/flags/ng.svg" alt="Nigeria"></span>
+								<span class="flag-circle" title="Ghana"><img src="/static/images/flags/gh.svg" alt="Ghana"></span>
+								<span class="flag-circle" title="Kenya"><img src="/static/images/flags/ke.svg" alt="Kenya"></span>
+								<span class="flag-circle" title="Cameroon"><img src="/static/images/flags/cm.svg" alt="Cameroon"></span>
+								<span class="flag-circle" title="South Africa"><img src="/static/images/flags/za.svg" alt="South Africa"></span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.fancy-banner-one -->
+
+
+		<!-- 
+		=============================================
+			BLock Feature One
+		============================================== 
+		-->
+		<div class="block-feature-one position-relative pt-75">
+			<div class="upper-wrapper mb-110 lg-mb-80">
+				<div class="container">
+					<div class="row">
+						<div class="col-lg-4 wow fadeInUp">
+							<div class="card-style-one d-flex w-100 mb-35">
+								<div class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_03.svg" alt="" class="lazy-img"></div>
+								<div class="text ps-4">
+									<h4 class="fw-bold">Smart POS</h4>
+									<p class="pe-xl-4">Fast in-store checkout, barcode scanning, and cash drawer sync</p>
+								</div>
+							</div>
+							<!-- /.card-style-one -->
+						</div>
+						<div class="col-lg-4 wow fadeInUp" data-wow-delay="0.1s">
+							<div class="card-style-one d-flex w-100 mb-35">
+								<div class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_04.svg" alt="" class="lazy-img"></div>
+								<div class="text ps-4">
+									<h4 class="fw-bold">Instant Store</h4>
+									<p class="pe-xl-4">Launch a web shop from in-store stock in five minutes</p>
+								</div>
+							</div>
+							<!-- /.card-style-one -->
+						</div>
+						<div class="col-lg-4 wow fadeInUp" data-wow-delay="0.2s">
+							<div class="card-style-one d-flex w-100 mb-35">
+								<div class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_05.svg" alt="" class="lazy-img"></div>
+								<div class="text ps-4">
+									<h4 class="fw-bold">Live Inventory</h4>
+									<p class="pe-xl-4">Real-time sync of stock and pricing across all channels</p>
+								</div>
+							</div>
+							<!-- /.card-style-one -->
+						</div>
+					</div>
+				</div>
+			</div>
+			<!-- /.upper-wrapper -->
+
+			<div class="container">
+				<div class="position-relative">
+					<div class="row">
+						<div class="col-md-6">
+							<div class="title-one text-center text-md-start mb-30 sm-mb-10">
+								<h2>Unified Retail Platform.</h2>
+							</div>
+							<!-- /.title-one -->
+						</div>
+					</div>
+					<div class="row justify-content-center">
+						<div class="col-lg-4 col-md-6 d-flex wow fadeInUp">
+							<div class="card-style-two vstack tran3s w-100 mt-30">
+								<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_06.svg" alt="" class="lazy-img icon me-auto">
+								<h4 class="fw-bold mt-30 mb-25">Store POS & Checkout</h4>
+								<p class="mb-20">Accept payments in person, print receipts, and manage cashier shifts in one interface.</p>
+								<a href="/public/pos-system" class="arrow-btn tran3s mt-auto stretched-link"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_09.svg" alt="" class="lazy-img"></a>
+							</div>
+							<!-- /.card-style-two -->
+						</div>
+						<div class="col-lg-4 col-md-6 d-flex wow fadeInUp" data-wow-delay="0.1s">
+							<div class="card-style-two vstack tran3s w-100 mt-30">
+								<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_07.svg" alt="" class="lazy-img icon me-auto">
+								<h4 class="fw-bold mt-30 mb-25">Inventory Sync</h4>
+								<p class="mb-20">Sync product quantities and prices across physical counters and web stores in real time.</p>
+								<a href="/public/online-store" class="arrow-btn tran3s mt-auto stretched-link"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_09.svg" alt="" class="lazy-img"></a>
+							</div>
+							<!-- /.card-style-two -->
+						</div>
+						<div class="col-lg-4 col-md-6 d-flex wow fadeInUp" data-wow-delay="0.2s">
+							<div class="card-style-two vstack tran3s w-100 mt-30">
+								<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_08.svg" alt="" class="lazy-img icon me-auto">
+								<h4 class="fw-bold mt-30 mb-25">AI Insights</h4>
+								<p class="mb-20">Track profit margins, identify dead stock, and get actionable operational guidance.</p>
+								<a href="/public/ai-manager" class="arrow-btn tran3s mt-auto stretched-link"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_09.svg" alt="" class="lazy-img"></a>
+							</div>
+							<!-- /.card-style-two -->
+						</div>
+					</div>
+
+					<div class="section-subheading sm-mt-40">
+						<p class="text-lg">Connect checkout, digital storefronts, and intelligent business workflows.</p>
+						<a href="/public/features" class="btn-three icon-link">
+							<span>See All Features</span>
+							<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_09.svg" alt="" class="lazy-img icon ms-1">
+						</a>
+					</div>
+					<!-- /.section-subheading -->
+				</div>
+			</div>
+		</div>
+		<!-- /.block-feature-one -->
+		
+
+
+		<!--
+		=====================================================
+			Text Feature One
+		=====================================================
+		-->
+		<div class="text-feature-one mt-150 lg-mt-100">
+			<div class="container">
+				<div class="row align-items-center">
+					<div class="col-xl-5 col-lg-6 wow fadeInLeft">
+						<div class="title-one">
+							<div class="upper-title">About us</div>
+							<h2>Unified Retail Commerce for Growth.</h2>
+						</div>
+						<!-- /.title-one -->
+						<p class="text-lg mt-45 lg-mt-30 mb-35 lg-mb-20">FlezPay connects physical stores, online sales, and automated workflows into one operating system designed for ambitious retailers.</p>
+						<div class="d-inline-flex flex-wrap align-items-center">
+							<a href="/public/about-us" class="btn-four mt-15 me-4">More About Us</a>
+							<a href="/public/contact" class="btn-three icon-link mt-15">
+								<span>Talk to an Expert</span>
+								<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_09.svg" alt="" class="lazy-img icon ms-1">
+							</a>
+						</div>
+					</div>
+					<div class="col-xl-7 col-lg-6 wow fadeInRight">
+						<div class="media-list-item ms-auto pe-xxl-5 pe-4 ps-xxl-5 ps-4 pb-35 md-mt-60 d-flex align-items-end">
+							<ul class="style-none">
+								<li>Fast counter checkout & inventory sync</li>
+								<li>Instant storefront setup in five minutes</li>
+								<li>Actionable AI margin insights.</li>
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.text-feature-one -->
+
+
+		<!--
+		=====================================================
+			BLock Feature Two
+		=====================================================
+		-->
+		<div class="block-feature-two mt-80">
+			<div class="container">
+				<div class="wrapper">
+					<div class="row align-items-center">
+						<div class="col-md-4">
+							<div class="card-style-three pt-45 md-pt-30 pb-35 sm-pb-30">
+								<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_10.svg" alt="" class="lazy-img icon">
+								<h4 class="fw-bold mt-40 sm-mt-20 mb-20">Our Mission</h4>
+								<p>Help retailers sell more products, operate smoothly, and expand their reach.</p>
+							</div>
+							<!-- /.card-style-three -->
+						</div>
+						<div class="col-md-5">
+							<div class="border-line h-100 ps-lg-5 pe-lg-5 ps-md-3 pe-md-3">
+								<div class="card-style-three pt-45 md-pt-30 pb-35 sm-pb-30">
+									<img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_11.svg" alt="" class="lazy-img icon">
+									<h4 class="fw-bold mt-40 sm-mt-20 mb-20">Our Company Vision.</h4>
+									<p>Power connected commerce across Africa and beyond with practical retail AI.</p>
+								</div>
+								<!-- /.card-style-three -->
+							</div>
+						</div>
+						<div class="col-md-3">
+							<div class="ps-lg-5 sm-pb-30 sm-pt-30">
+								<div class="numb fw-500"><span class="counter">24</span>/7</div>
+								<p class="m0">Connected Retail <br> Infrastructure.</p>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.block-feature-two -->
+		
+
+
+		<!--
+		=====================================================
+			BLock Feature Three
+		=====================================================
+		-->
+		<div class="block-feature-three position-relative mt-150 lg-mt-80 pb-150 lg-pb-80 sm-pb-60">
+			<div class="container">
+				<div class="position-relative">
+					<div class="row">
+						<div class="col-md-6 wow fadeInLeft">
+							<div class="title-one mb-90 lg-mb-50">
+								<h2>Connected Retail Workflows.</h2>
+							</div>
+							<!-- /.title-one -->
+						</div>
+					</div>
+
+					<div class="row gx-xxl-5">
+						<div class="col-lg-8">
+							<div class="block-one pt-45 lg-pt-30 pb-20 ps-3 ps-xl-5 pe-xl-5 pe-3 position-relative border-30 wow fadeInUp" style="background-image: url(/static/images/media/synced_stock.jpg);">
+								<div class="row">
+									<div class="col-lg-5">
+										<div class="tag d-inline-block border-30 fw-500 text-uppercase mb-15">POINT OF SALE</div>
+										<div class="date text-dark"><span class="fw-500">Core Flow -</span> In Store</div>
+									</div>
+									<div class="col-lg-7">
+										<h3 class="block-title d-inline-block position-relative"><a href="/public/pos-system">Fast counter checkout with synced stock levels</a></h3>
+									</div>
+								</div>
+							</div>
+							<!-- /.block-one -->
+
+							<div class="block-two border-30 d-flex mt-45 lg-mt-30 wow fadeInUp">
+								<div class="img-wrapper" style="background-image: url(/static/images/media/store_front.jpg);"></div>
+								<div class="text-wrapper bg-white">
+									<div class="date">Storefront</div>
+									<h3 class="block-title d-inline-block position-relative mt-5 mb-40 lg-mb-30"><a href="/public/online-store">Launch an online store from physical stock <br class="d-none d-lg-block"> in five minutes.</a></h3>
+									<div class="d-flex align-items-center justify-content-between">
+										<div class="tag text-uppercase fw-500">Storefronts</div>
+										<a href="/public/online-store" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"><i class="bi bi-arrow-up-right"></i></a>
+									</div>
+								</div>
+								<!-- /.text-wrapper -->
+							</div>
+							<!-- /.block-two -->
+						</div>
+
+						<div class="col-lg-4">
+							<div class="block-three border-30 ps-lg-4 ps-3 pe-lg-4 pe-3 pt-40 lg-pt-30 pb-30 md-mt-30 wow fadeInUp" data-wow-delay="0.2s">
+								<div class="date">Cross-Border</div>
+								<h3 class="block-title d-inline-block position-relative mt-20 mb-80 lg-mb-50"><a href="/public/features">Accept stablecoin payments with local settlement.</a></h3>
+								<div class="d-flex align-items-center justify-content-between">
+									<div class="tag text-uppercase fw-500">Payments</div>
+									<a href="/public/features" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"><i class="bi bi-arrow-up-right"></i></a>
+								</div>
+							</div>
+							<!-- /.block-three -->
+							<div class="block-four border-30 ps-lg-4 ps-3 pe-lg-4 pe-3 pt-15 pb-30 mt-45 lg-mt-30 wow fadeInUp" data-wow-delay="0.2s" style="background-image: url(/static/images/media/ai_insights.jpg);">
+								<h3 class="block-title d-inline-block position-relative mt-20 mb-250 lg-mb-150 sm-mb-100"><a href="/public/ai-manager">Actionable AI Insights <br class="d-none d-xl-block">on Margins.</a></h3>
+								<div class="d-flex align-items-center justify-content-between">
+									<div class="tag text-uppercase fw-500">Intelligence</div>
+									<a href="/public/ai-manager" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s"><i class="bi bi-arrow-up-right"></i></a>
+								</div>
+							</div>
+							<!-- /.block-four -->
+						</div>
+					</div>
+
+					<div class="section-btn sm-mt-40">
+						<a href="/public/features" class="btn-five icon-link">
+							<span class="text">Explore Platform</span>
+							<div class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-right"></i></div>
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.block-feature-three -->
+
+
+
+		<!-- 
+		=============================================
+			Feedback Section One
+		============================================== 
+		-->
+		<div class="feedback-section-one mt-150 lg-mt-80 pb-80">
+			<div class="container">
+				<div class="position-relative">
+					<div class="title-one sm-mb-40">
+						<h2>Merchant <br> Reviews.</h2>
+					</div>
+					<!-- /.title-one -->
+					<div class="feedback-slider-one">
+						<div class="item">
+							<div class="feedback-block-one">
+								<div class="row align-items-end">
+									<div class="col-md-7 ms-auto order-md-last">
+										<blockquote>"FlezPay connected our retail counters and web shop instantly. Our inventory stays synchronized, checkout is faster, and stockouts are down."</blockquote>
+										<div class="d-flex align-items-center">
+											<img src="/static/images/testimonial/nigeria_woman.jpg" alt="" class="avatar rounded-circle">
+											<div class="ps-4">
+												<div class="name fw-bold text-dark">Amina Bello</div>
+												<p class="fs-6 m0">Retail Store Owner, Lagos</p>
+											</div>
+										</div>
+									</div>
+									<div class="col-md-4 order-md-first">
+										<div class="d-flex align-items-center justify-content-between sm-mt-40">
+											<div class="line"></div>
+											<div class="count fw-500"><span class="text-dark">01</span>  /  03</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="item">
+							<div class="feedback-block-one">
+								<div class="row align-items-end">
+									<div class="col-md-7 ms-auto order-md-last">
+										<blockquote>"The AI business manager flagged our slow-moving items before they expired, helping us protect margins and make smarter stock orders."</blockquote>
+										<div class="d-flex align-items-center">
+											<img src="/static/images/testimonial/ghana_man.jpg" alt="" class="avatar rounded-circle">
+											<div class="ps-4">
+												<div class="name fw-bold text-dark">David Mensah</div>
+												<p class="fs-6 m0">Supermarket Operator, Accra</p>
+											</div>
+										</div>
+									</div>
+									<div class="col-md-4 order-md-first">
+										<div class="d-flex align-items-center justify-content-between sm-mt-40">
+											<div class="line"></div>
+											<div class="count fw-500"><span class="text-dark">02</span>  /  03</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="item">
+							<div class="feedback-block-one">
+								<div class="row align-items-end">
+									<div class="col-md-7 ms-auto order-md-last">
+										<blockquote>"Setting up our digital storefront from physical stock took under ten minutes. Customers abroad now pay easily with local settlement."</blockquote>
+										<div class="d-flex align-items-center">
+											<img src="/static/images/testimonial/kenya_woman.jpg" alt="" class="avatar rounded-circle">
+											<div class="ps-4">
+												<div class="name fw-bold text-dark">Sarah Keita</div>
+												<p class="fs-6 m0">Fashion Boutique Founder, Nairobi</p>
+											</div>
+										</div>
+									</div>
+									<div class="col-md-4 order-md-first">
+										<div class="d-flex align-items-center justify-content-between sm-mt-40">
+											<div class="line"></div>
+											<div class="count fw-500"><span class="text-dark">03</span>  /  03</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="icon d-flex align-items-center justify-content-center rounded-circle"><img src="/static/images/lazy.svg" data-src="/static/images/icon/icon_12.svg" alt="" class="lazy-img"></div>
+				</div>
+			</div>
+		</div>
+		<!-- /.feedback-section-one -->
+
+
+
+		<!--
+		=====================================================
+			Customer Stores Carousel (Portfolio Two)
+		=====================================================
+		-->
+		<div class="portfolio-two position-relative mt-150 lg-mt-80" style="overflow: hidden;">
+			<div class="container">
+				<div class="position-relative mb-60 lg-mb-40">
+					<div class="d-flex justify-content-between align-items-center">
+						<div class="title-one wow fadeInUp">
+							<h2 class="m0">Customer Stores.</h2>
+						</div>
+						<!-- /.title-one -->
+						<ul class="slider-arrows slick-arrow-one d-flex justify-content-center style-none wow fadeInUp">
+							<li class="prev_b slick-arrow" title="Previous Store" style="border: 1px solid rgba(26,65,55,0.25);"><i class="bi bi-arrow-left"></i></li>
+							<li class="next_b slick-arrow" title="Next Store" style="border: 1px solid rgba(26,65,55,0.25);"><i class="bi bi-arrow-right"></i></li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<div class="slider-wrapper">
+				<div class="project-slider-one">
+					<div class="item">
+						<div class="portfolio-block-two">
+							<div class="img-wrapper shadow-sm border" style="background: #f7f9f8;">
+								<a href="https://read.flezpay.com/" target="_blank" rel="noopener noreferrer" class="d-block" title="Visit read.flezpay.com">
+									<img src="/static/stores/store_1.png" alt="Read Store" class="w-100 d-block" style="border-radius: 30px;">
+								</a>
+							</div>
+							<!-- /.img-wrapper -->
+							<div class="caption d-flex align-items-center justify-content-between flex-wrap">
+								<div>
+									<span class="fw-bold" style="letter-spacing: 0.5px; color: #6c757d; font-size: 13px;">read.flezpay.com</span>
+									<h3><a href="https://read.flezpay.com/" target="_blank" rel="noopener noreferrer">Read Store</a></h3>
+								</div>
+								<a href="https://read.flezpay.com/" target="_blank" rel="noopener noreferrer" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s" title="Visit Store"><i class="bi bi-arrow-up-right"></i></a>
+							</div>
+							<!-- /.caption -->
+						</div>
+						<!-- /.portfolio-block-two -->
+					</div>
+
+					<div class="item">
+						<div class="portfolio-block-two">
+							<div class="img-wrapper shadow-sm border" style="background: #f7f9f8;">
+								<a href="https://slimbeesfoodsandconfectioneries.flezpay.com/" target="_blank" rel="noopener noreferrer" class="d-block" title="Visit slimbeesfoodsandconfectioneries.flezpay.com">
+									<img src="/static/stores/store_2.png" alt="Slim bee's" class="w-100 d-block" style="border-radius: 30px;">
+								</a>
+							</div>
+							<!-- /.img-wrapper -->
+							<div class="caption d-flex align-items-center justify-content-between flex-wrap">
+								<div>
+									<span class="fw-bold" style="letter-spacing: 0.5px; color: #6c757d; font-size: 13px;">slimbeesfoodsandconfectioneries.flezpay.com</span>
+									<h3><a href="https://slimbeesfoodsandconfectioneries.flezpay.com/" target="_blank" rel="noopener noreferrer">Slim bee's</a></h3>
+								</div>
+								<a href="https://slimbeesfoodsandconfectioneries.flezpay.com/" target="_blank" rel="noopener noreferrer" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s" title="Visit Store"><i class="bi bi-arrow-up-right"></i></a>
+							</div>
+							<!-- /.caption -->
+						</div>
+						<!-- /.portfolio-block-two -->
+					</div>
+
+					<div class="item">
+						<div class="portfolio-block-two">
+							<div class="img-wrapper shadow-sm border" style="background: #f7f9f8;">
+								<a href="https://dessestore.flezpay.com/" target="_blank" rel="noopener noreferrer" class="d-block" title="Visit dessestore.flezpay.com">
+									<img src="/static/stores/store_3.png" alt="Desse Store" class="w-100 d-block" style="border-radius: 30px;">
+								</a>
+							</div>
+							<!-- /.img-wrapper -->
+							<div class="caption d-flex align-items-center justify-content-between flex-wrap">
+								<div>
+									<span class="fw-bold" style="letter-spacing: 0.5px; color: #6c757d; font-size: 13px;">dessestore.flezpay.com</span>
+									<h3><a href="https://dessestore.flezpay.com/" target="_blank" rel="noopener noreferrer">Desse Store</a></h3>
+								</div>
+								<a href="https://dessestore.flezpay.com/" target="_blank" rel="noopener noreferrer" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s" title="Visit Store"><i class="bi bi-arrow-up-right"></i></a>
+							</div>
+							<!-- /.caption -->
+						</div>
+						<!-- /.portfolio-block-two -->
+					</div>
+
+					<div class="item">
+						<div class="portfolio-block-two">
+							<div class="img-wrapper shadow-sm border" style="background: #f7f9f8;">
+								<a href="https://aliesfashionaccessories.flezpay.com/" target="_blank" rel="noopener noreferrer" class="d-block" title="Visit aliesfashionaccessories.flezpay.com">
+									<img src="/static/stores/store_4.png" alt="Alie's Fashion Accessories" class="w-100 d-block" style="border-radius: 30px;">
+								</a>
+							</div>
+							<!-- /.img-wrapper -->
+							<div class="caption d-flex align-items-center justify-content-between flex-wrap">
+								<div>
+									<span class="fw-bold" style="letter-spacing: 0.5px; color: #6c757d; font-size: 13px;">aliesfashionaccessories.flezpay.com</span>
+									<h3><a href="https://aliesfashionaccessories.flezpay.com/" target="_blank" rel="noopener noreferrer">Alie's Fashion</a></h3>
+								</div>
+								<a href="https://aliesfashionaccessories.flezpay.com/" target="_blank" rel="noopener noreferrer" class="round-btn rounded-circle d-flex align-items-center justify-content-center tran3s" title="Visit Store"><i class="bi bi-arrow-up-right"></i></a>
+							</div>
+							<!-- /.caption -->
+						</div>
+						<!-- /.portfolio-block-two -->
+					</div>
+				</div>
+			</div>
+			<!-- /.slider-wrapper -->
+		</div>
+		<!-- /.portfolio-two -->
+		
+
+		<!--
+		=====================================================
+			FAQ Section One
+		=====================================================
+		-->
+		<div class="faq-section-one mt-150 lg-mt-120 md-mt-80">
+			<div class="container">
+				<div class="row">
+					<div class="col-lg-5 wow fadeInLeft">
+						<div class="title-one mb-40 lg-mb-20">
+							<h2>Questions & Answers</h2>
+						</div>
+						<!-- /.title-one -->
+						<p class="text-lg mb-40 lg-mb-20">Don’t find the answer? We can help</p>
+						<a href="/public/contact" class="btn-four">Contact us</a>
+					</div>
+
+					<div class="col-lg-7">
+						<div class="accordion accordion-style-one mt-15 md-mt-50" id="accordionOne">
+							<div class="accordion-item">
+								<h2 class="accordion-header">
+									<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+										How does FlezPay connect physical and online sales?
+									</button>
+							  	</h2>
+							  	<div id="collapseOne" class="accordion-collapse collapse" data-bs-parent="#accordionOne">
+									<div class="accordion-body">
+										<p>FlezPay automatically synchronizes products, pricing, and stock levels between your in-store POS and your digital storefront in real time.</p>
+									</div>
+							  	</div>
+							</div>
+							<div class="accordion-item">
+								<h2 class="accordion-header">
+									<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+										How quickly can I set up an online storefront?
+									</button>
+								</h2>
+								<div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#accordionOne">
+									<div class="accordion-body">
+										<p>You can launch a dedicated online storefront using items already cataloged in your physical store in approximately five minutes.</p>
+									</div>
+								</div>
+							</div>
+							<div class="accordion-item">
+								<h2 class="accordion-header">
+									<button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="true" aria-controls="collapseThree">
+										What business insights does the AI manager provide?
+									</button>
+								</h2>
+								<div id="collapseThree" class="accordion-collapse collapse show" data-bs-parent="#accordionOne">
+									<div class="accordion-body">
+										<p>FlezPay analyzes margins, top-selling items, underperforming products, expiring inventory, and revenue forecasts with clear next steps.</p>
+									</div>
+								</div>
+							</div>
+							<div class="accordion-item">
+								<h2 class="accordion-header">
+									<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+										How do cross-border stablecoin payments work?
+									</button>
+								</h2>
+								<div id="collapseFour" class="accordion-collapse collapse" data-bs-parent="#accordionOne">
+									<div class="accordion-body">
+										<p>International shoppers pay through supported Stellar stablecoins, while merchants receive settlement directly in their local currency.</p>
+									</div>
+								</div>
+							</div>
+							<div class="accordion-item">
+								<h2 class="accordion-header">
+									<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive">
+										Can I manage staff roles and payroll on FlezPay?
+									</button>
+								</h2>
+								<div id="collapseFive" class="accordion-collapse collapse" data-bs-parent="#accordionOne">
+									<div class="accordion-body">
+										<p>Yes. FlezPay includes cashier role permissions, shift tracking, automated payroll runs, and digital employee payslips.</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.faq-section-one -->
+
+
+		<!--
+		=====================================================
+			Blog Section One
+		=====================================================
+		-->
+		<div class="blog-section-one position-relative mt-150 lg-mt-80 pt-120 lg-pt-80">
+			<div class="container">
+				<div class="position-relative">
+					<div class="title-one mb-20 lg-mb-10">
+						<h2>Latest News.</h2>
+					</div>
+					<!-- /.title-one -->
+					<p class="text-lg mb-40 lg-mb-10">Get the latest update, trips & tricks from our expert.</p>
+
+					<div class="row gx-xxl-5 g-4">
+						{% if blogs %}
+							{% for blog in blogs %}
+							<div class="col-md-6 d-flex">
+								<article class="blog-meta-one mt-35 sm-mt-30 wow fadeInUp w-100 d-flex flex-column justify-content-between overflow-hidden">
+									<div class="post-data d-flex flex-column flex-grow-1">
+										<div class="post-info"><span class="fw-500 text-dark">{{ blog.author.get_full_name|default:"FlezPay Team" }} -</span> {{ blog.timestamp|date:"d M Y" }}</div>
+										<a href="{% url 'blog_details' slug=blog.slug %}" class="mt-15 mb-2"><h4 class="tran3s blog-title" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3em;">{{ blog.title|truncatechars:55 }}</h4></a>
+									</div>
+									<figure class="post-img position-relative d-flex justify-content-end align-items-end m0 mt-auto" style="background-image: url({% if blog.image %}{{ blog.image.url }}{% else %}/static/images/blog/blog_img_01.jpg{% endif %});">
+										<a href="{% url 'blog_details' slug=blog.slug %}" class="round-btn stretched-link rounded-circle d-flex align-items-center justify-content-center tran3s"><i class="bi bi-arrow-up-right"></i></a>
+									</figure>
+								</article>
+								<!-- /.blog-meta-one -->
+							</div>
+							{% endfor %}
+						{% else %}
+						<div class="col-md-6 d-flex">
+							<article class="blog-meta-one mt-35 sm-mt-30 wow fadeInUp w-100 d-flex flex-column justify-content-between overflow-hidden">
+								<div class="post-data d-flex flex-column flex-grow-1">
+									<div class="post-info"><span class="fw-500 text-dark">FlezPay Team -</span> 18 Jul 2026</div>
+									<a href="/blog" class="mt-15 mb-2"><h4 class="tran3s blog-title" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3em;">Omnichannel Retail: Strategies for Scaling Revenue</h4></a>
+								</div>
+								<figure class="post-img position-relative d-flex justify-content-end align-items-end m0 mt-auto" style="background-image: url(/static/images/blog/blog_img_01.jpg);">
+									<a href="/blog" class="round-btn stretched-link rounded-circle d-flex align-items-center justify-content-center tran3s"><i class="bi bi-arrow-up-right"></i></a>
+								</figure>
+							</article>
+							<!-- /.blog-meta-one -->
+						</div>
+						<div class="col-md-6 d-flex">
+							<article class="blog-meta-one mt-35 sm-mt-30 wow fadeInUp w-100 d-flex flex-column justify-content-between overflow-hidden" data-wow-delay="0.1s">
+								<div class="post-data d-flex flex-column flex-grow-1">
+									<div class="post-info"><span class="fw-500 text-dark">FlezPay Insights -</span> 09 Feb 2026</div>
+									<a href="/blog" class="mt-15 mb-2"><h4 class="tran3s blog-title" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; line-height: 1.3em;">Real-time Inventory Sync to Prevent Store Stockouts</h4></a>
+								</div>
+								<figure class="post-img position-relative d-flex justify-content-end align-items-end m0 mt-auto" style="background-image: url(/static/images/blog/blog_img_02.jpg);">
+									<a href="/blog" class="round-btn stretched-link rounded-circle d-flex align-items-center justify-content-center tran3s"><i class="bi bi-arrow-up-right"></i></a>
+								</figure>
+							</article>
+							<!-- /.blog-meta-one -->
+						</div>
+						{% endif %}
+					</div>
+
+					<div class="section-btn sm-mt-40">
+						<a href="/blog" class="btn-five icon-link">
+							<span class="text">See all blogs</span>
+							<div class="icon tran3s rounded-circle d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-right"></i></div>
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.blog-section-one -->
+
+
+		<!--
+		=====================================================
+			Fancy Banner Two
+		=====================================================
+		-->
+		<div class="fancy-banner-two mt-150 lg-mt-80 mb-150 lg-mb-60">
+			<div class="container">
+				<div class="text-center wow fadeInUp">
+					<div class="row">
+						<div class="col-lg-8 m-auto">
+							<div class="title-one">
+								<h2>Want to chat? Feel free to contact our team.</h2>
+							</div>
+							<!-- /.title-one -->
+							<p class="text-lg mt-40 lg-mt-30 mb-30">Contact our friendly team for quick and helpful answers.</p>
+							<div class="d-inline-flex flex-wrap justify-content-center">
+								<a href="/signup" class="btn-four mt-10 me-2">Get Started</a>
+								<a href="/public/contact" class="btn-six mt-10 ms-2">Contact Us</a>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- /.fancy-banner-two -->
+
+
+
+
+		{% include "partials/public_footer.html" %}
+
+
+
+
+		{% include "partials/public_scripts.html" %}
+	</div> <!-- /.main-page-wrapper -->
+</body>
+
+
+</html>

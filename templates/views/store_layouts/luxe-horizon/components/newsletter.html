@@ -1,0 +1,15 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="newsletter" class="py-16 px-8 md:px-16 max-w-5xl mx-auto w-full border-t border-amber-500/10 dark:border-amber-500/15 transition-all text-center" style="{% if not sec.visible %}display: none !important;            {% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    <div class="p-8 sm:p-12 rounded-2xl border border-amber-500/10 dark:border-amber-500/20 bg-white/60 dark:bg-stone-900/60 backdrop-blur-xl shadow-xl space-y-4">
+                        <h2 data-field="headline" class="text-2xl sm:text-3xl font-display font-extrabold text-stone-900 dark:text-white uppercase">{{ sec.settings.headline|default:'Join the Horizon Salon' }}</h2>
+                        <p data-field="subtext" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-lg mx-auto">{{ sec.settings.subtext|default:'Private invitations to seasonal salon previews, bespoke drops, and priority acquisitions.' }}</p>
+                        <div class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto pt-2">
+                            <input type="email" placeholder="patron@domain.com" class="flex-1 bg-stone-50 dark:bg-stone-950 border border-amber-500/10 dark:border-amber-500/20 rounded-xl px-4 py-3 text-xs text-stone-900 dark:text-white focus:outline-none focus:border-amber-400">
+                            <button data-field="button_text" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs uppercase tracking-wider transition-all whitespace-nowrap">{{ sec.settings.button_text|default:'Request Invitation' }}</button>
+                        </div>
+                        <p data-field="incentive_note" class="text-[11px] text-amber-300/80 font-serif italic mt-2" style="{% if not sec.settings.show_incentive_note %}display: none !important;{% endif %}">{{ sec.settings.incentive_note|default:'Privilege members enjoy complimentary priority curation concierge.' }}</p>
+                    </div>
+                </section>
+

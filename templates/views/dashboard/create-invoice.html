@@ -1,0 +1,364 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+    <script>
+      checkAuth();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Create Invoice | FlezPay Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body
+    class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden"
+  >
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+          }
+          input:focus,
+          select:focus {
+            border-color: #cfff45;
+            outline: none;
+          }
+          .tab-btn.active {
+            @apply bg-primary text-black;
+          }
+        </style>
+        <header
+          class="h-20 border-b border-white/5 flex items-center justify-between px-8 bg-bg-dark/50 backdrop-blur-md z-50 sticky top-0 relative"
+        >
+          <div class="flex items-center gap-4">
+            <a href="/invoices" class="p-2 hover:bg-white/5 rounded-lg">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <h2 class="text-xl font-display font-bold text-white">
+              New Invoice
+            </h2>
+          </div>
+          <div class="flex items-center gap-6">
+            <button
+              id="theme-toggle"
+              class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0"
+            >
+              <i data-lucide="sun" class="w-5 h-5"></i>
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+            <div
+              class="h-10 w-10 rounded-xl bg-bg-card border border-white/10 flex items-center justify-center font-bold text-primary"
+            >
+              JF
+            </div>
+          </div>
+        </header>
+
+        <div
+          class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left: Invoice Builder -->
+            <div class="lg:col-span-2 space-y-6">
+              <!-- Customer Details -->
+              <div class="glass-card rounded-3xl p-6 border-white/5 space-y-4">
+                <button
+                  onclick="
+                    const content = this.nextElementSibling;
+                    content.classList.toggle('hidden');
+                    this.querySelector('.chevron').classList.toggle(
+                      'rotate-180',
+                    );
+                  "
+                  class="w-full flex items-center justify-between text-lg font-bold text-white focus:outline-none"
+                >
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-primary"></i>
+                    <span>Customer Details (Optional)</span>
+                  </div>
+                  <i
+                    data-lucide="chevron-down"
+                    class="chevron w-5 h-5 transition-transform duration-300"
+                  ></i>
+                </button>
+                <div class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Customer Name</label
+                    >
+                    <input
+                      type="text"
+                      id="customer-name"
+                      placeholder="John Doe"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Customer Email</label
+                    >
+                    <input
+                      type="email"
+                      id="customer-email"
+                      placeholder="john@example.com"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Customer Phone</label
+                    >
+                    <input
+                      type="tel"
+                      id="customer-phone"
+                      placeholder="+234..."
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Invoice Note (Optional)</label
+                    >
+                    <input
+                      type="text"
+                      id="invoice-note"
+                      placeholder="Special instructions..."
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Inventory Search & Barcode -->
+              <div
+                class="glass-card rounded-3xl p-6 border-white/5 space-y-4 relative z-[20]"
+              >
+                <div class="space-y-2">
+                  <label
+                    class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                    >Find Items</label
+                  >
+                  <div class="relative">
+                    <input
+                      type="text"
+                      id="inventory-search"
+                      placeholder="Search inventory by name, SKU or category..."
+                      class="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                    <i
+                      data-lucide="search"
+                      class="absolute left-3 top-3.5 w-4 h-4 text-slate-500"
+                    ></i>
+
+                    <!-- Search Results Dropdown -->
+                    <div
+                      id="search-results-dropdown"
+                      class="absolute top-full left-0 right-0 mt-2 bg-bg-card border border-white/10 rounded-2xl shadow-2xl hidden z-[100] max-h-[300px] overflow-y-auto backdrop-blur-xl"
+                    >
+                      <!-- Placeholder items will appear here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card rounded-3xl p-6 border-white/5">
+                <h3 class="text-lg font-bold text-white mb-6">Line Items</h3>
+                <div id="items-container" class="space-y-4">
+                  <!-- Dynamic Items will be added here via search -->
+                  <div
+                    id="items-empty-state"
+                    class="text-center py-10 border-2 border-dashed border-white/5 rounded-2xl text-slate-500 text-sm"
+                  >
+                    No items added yet. Search above to add items.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Payment Options -->
+              <div class="glass-card rounded-3xl p-6 border-white/5">
+                <h3 class="text-lg font-bold text-white mb-6">Payment Terms</h3>
+                <div class="grid grid-cols-2 gap-4">
+                  <button
+                    class="payment-type-btn active flex items-center gap-4 p-4 rounded-2xl bg-primary text-black font-bold transition-all shadow-lg shadow-primary/20"
+                    data-type="instant"
+                  >
+                    <div
+                      class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"
+                    >
+                      <i data-lucide="zap"></i>
+                    </div>
+                    <div>
+                      <p>Instant Payment</p>
+                      <p class="text-[10px] font-medium opacity-70">
+                        Payment link generated
+                      </p>
+                    </div>
+                  </button>
+                  <button
+                    class="payment-type-btn flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 text-slate-400 font-bold transition-all hover:bg-white/10"
+                    data-type="installment"
+                  >
+                    <div
+                      class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center"
+                    >
+                      <i data-lucide="calendar-clock"></i>
+                    </div>
+                    <div>
+                      <p>Installments</p>
+                      <p class="text-[10px] font-medium opacity-70">
+                        Pay in parts
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                <div
+                  id="installment-notice"
+                  class="mt-6 p-4 rounded-2xl bg-primary/5 border border-primary/10 hidden animate-in slide-in-from-top-4 duration-300"
+                >
+                  <div class="flex gap-3">
+                    <i
+                      data-lucide="info"
+                      class="w-5 h-5 text-primary shrink-0"
+                    ></i>
+                    <div>
+                      <p class="text-sm font-bold text-white">
+                        Unique Account Auto-Generator
+                      </p>
+                      <p class="text-xs text-slate-400 mt-1">
+                        For installment payments, a unique Wema Bank account
+                        will be created specifically for this invoice. Funds
+                        will be tracked and allocated automatically as they
+                        arrive.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Summary -->
+            <div class="space-y-6">
+              <div
+                class="glass-card rounded-3xl p-6 border-white/5 sticky top-8"
+              >
+                <h3 class="text-lg font-bold text-white mb-6">
+                  Invoice Summary
+                </h3>
+
+                <div class="space-y-4 mb-6 border-b border-white/5 pb-6">
+                  <div class="space-y-2">
+                    <label
+                      class="text-[10px] text-slate-500 font-bold uppercase ml-1"
+                      >Validity Date (Due Date)</label
+                    >
+                    <input
+                      type="date"
+                      id="due-date"
+                      class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-primary/50 transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div class="space-y-4 text-sm">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">Subtotal</span>
+                    <span id="subtotal-display" class="text-white font-bold"
+                      >{{ user_currency_symbol|default:'₦' }}0.00</span
+                    >
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">VAT (0%)</span>
+                    <span id="vat-display" class="text-white font-bold"
+                      >{{ user_currency_symbol|default:'₦' }}0.00</span
+                    >
+                  </div>
+                  <div
+                    class="border-t border-white/5 pt-4 flex justify-between"
+                  >
+                    <span class="text-base font-bold text-white">Total</span>
+                    <span
+                      id="total-display"
+                      class="text-xl font-bold text-primary"
+                      >{{ user_currency_symbol|default:'₦' }}0.00</span
+                    >
+                  </div>
+                </div>
+
+                <div class="mt-8 space-y-3">
+                  <button
+                    id="create-btn"
+                    class="w-full py-4 bg-primary text-black rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all"
+                  >
+                    Create Invoice
+                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                  </button>
+                  <button
+                    class="w-full py-4 bg-white/5 text-slate-400 rounded-2xl font-bold hover:text-white transition-all"
+                  >
+                    Save as Draft
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    {% include 'partials/scripts.html' %}
+  </body>
+</html>

@@ -1,0 +1,767 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="keywords"
+      content="Retail Business OS, Point of Sale, Omnichannel Commerce, Retail AI Insights"
+    />
+    <meta
+      name="description"
+      content="FlezPay is the operating system for modern retail and commerce."
+    />
+    <meta property="og:site_name" content="FlezPay" />
+    <meta property="og:url" content="https://flezpay.com/" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="FlezPay | The Operating System for Your Business"
+    />
+    <meta name="og:image" content="images/assets/ogg.png" />
+    <!-- For IE -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- For Resposive Device -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- For Window Tab Color -->
+    <!-- Chrome, Firefox OS and Opera -->
+    <meta name="theme-color" content="#1A4137" />
+    <!-- Windows Phone -->
+    <meta name="msapplication-navbutton-color" content="#1A4137" />
+    <!-- iOS Safari -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="#1A4137" />
+    <title>Blog Details | FlezPay</title>
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="56x56"
+      href="/static/images/fav-icon/favicon.ico"
+    />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/bootstrap.min.css"
+      media="all"
+    />
+    <!-- Main style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/style.min.css?v=2"
+      media="all"
+    />
+    <!-- responsive style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/responsive.css"
+      media="all"
+    />
+
+    <!-- Fix Internet Explorer ______________________________________-->
+    <!--[if lt IE 9]>
+      <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+      <script src="/static/vendor/html5shiv.js"></script>
+      <script src="/static/vendor/respond.js"></script>
+    <![endif]-->
+  </head>
+
+  <body>
+    <div class="main-page-wrapper">
+      <!-- ===================================================
+				Loading Transition
+			==================================================== -->
+      <div id="preloader">
+        <div id="ctn-preloader" class="ctn-preloader">
+          <div class="icon">
+            <img
+              src="/static/images/loader.svg"
+              alt=""
+              class="m-auto d-block"
+              width="60"
+            />
+          </div>
+          <div class="txt-loading">
+            <span data-text-preloader="F" class="letters-loading">F</span>
+            <span data-text-preloader="l" class="letters-loading">l</span>
+            <span data-text-preloader="e" class="letters-loading">e</span>
+            <span data-text-preloader="z" class="letters-loading">z</span>
+            <span data-text-preloader="P" class="letters-loading">P</span>
+            <span data-text-preloader="a" class="letters-loading">a</span>
+            <span data-text-preloader="y" class="letters-loading">y</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 
+		=============================================
+				Theme Main Menu
+		============================================== 
+		-->
+      {% include "partials/public_header.html" %}
+      <!-- /.theme-main-menu -->
+
+      <!-- 
+		=============================================
+			Inner Banner
+		============================================== 
+		-->
+      <div
+        class="inner-banner-one pt-225 lg-pt-200 md-pt-150 pb-100 lg-pb-70 md-pb-40 position-relative"
+        style="background-image: url({% if post and post.image %}{{ post.image.url }}{% else %}/static/images/media/img_32.jpg{% endif %});"
+      >
+        <div class="container position-relative">
+          <div class="row align-items-center">
+            <div class="col-xl-9 col-lg-10 m-auto text-center">
+              <div class="tag mb-25">
+                {% if post and post.category %}{{ post.category.name }}{% else %}Retail Insights{% endif %}
+              </div>
+              <h1
+                class="hero-heading no-bg text-white mb-25"
+                style="
+                  font-size: clamp(30px, 4.2vw, 56px);
+                  line-height: 1.18;
+                  word-break: break-word;
+                "
+              >
+                {% if post %}{{ post.title }}{% else %}Omnichannel Commerce and
+                Operations Guide{% endif %}
+              </h1>
+              <p class="text-white text-lg opacity-75 mb-30">
+                {% if post %}FlezPay Editorial Team &bull; {{ post.timestamp|date:"M d, Y" }}{% else %}FlezPay Editorial Team
+                &bull; Published Article{% endif %}
+              </p>
+              <ul class="style-none d-inline-flex pager justify-content-center">
+                <li><a href="/">Home</a></li>
+                <li>/</li>
+                <li><a href="/blog">Blog</a></li>
+                <li>/</li>
+                <li>Article</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.inner-banner-one -->
+
+      <!--
+		=====================================================
+			Blog Details
+		=====================================================
+		-->
+      <div
+        class="blog-details position-relative mt-150 lg-mt-80 mb-150 lg-mb-80"
+      >
+        <div class="container">
+          <div class="row gx-xl-5">
+            <div class="col-lg-8">
+              {% if post %}
+              <article class="blog-meta-two style-two">
+                {% if post.image %}
+                <figure
+                  class="post-img position-relative m0 mb-4"
+                  style="background-image: url({{ post.image.url }}); min-height: 440px; background-size: cover; background-position: center; border-radius: 20px;"
+                ></figure>
+                {% endif %}
+                <div class="post-data">
+                  <div
+                    class="post-details-meta fs-5 text-secondary lh-lg pt-20"
+                  >
+                    {{ post.content|safe }}
+                  </div>
+                  {% endif %}
+                  <div
+                    class="bottom-widget d-sm-flex align-items-center justify-content-between"
+                  >
+                    <ul
+                      class="d-flex align-items-center tags style-none pt-20 flex-wrap"
+                    >
+                      <li class="me-2 fw-500 text-dark">Tag:</li>
+                      {% if post.category %}
+                      <li>
+                        <a
+                          href="/blog?category={{ post.category.name|urlencode }}"
+                          >{{ post.category.name }}</a
+                        >
+                      </li>
+                      {% endif %}
+                      <li><a href="/blog?q=Retail%20POS">Retail POS</a></li>
+                      <li><a href="/blog?q=Omnichannel">Omnichannel</a></li>
+                    </ul>
+                    <ul
+                      class="d-flex share-icon align-items-center style-none pt-20"
+                    >
+                      <li class="me-2 fw-500 text-dark">Share:</li>
+                      <li>
+                        <a
+                          href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ request.build_absolute_uri|urlencode }}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Share on Twitter / X"
+                          class="d-inline-flex align-items-center justify-content-center rounded-circle border me-2"
+                          style="width: 36px; height: 36px; color: #1a4137"
+                          ><i class="bi bi-twitter"></i
+                        ></a>
+                      </li>
+                      <li>
+                        <a
+                          href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Share on Facebook"
+                          class="d-inline-flex align-items-center justify-content-center rounded-circle border me-2"
+                          style="width: 36px; height: 36px; color: #1a4137"
+                          ><i class="bi bi-facebook"></i
+                        ></a>
+                      </li>
+                      <li>
+                        <a
+                          href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri|urlencode }}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Share on LinkedIn"
+                          class="d-inline-flex align-items-center justify-content-center rounded-circle border me-2"
+                          style="width: 36px; height: 36px; color: #1a4137"
+                          ><i class="bi bi-linkedin"></i
+                        ></a>
+                      </li>
+                      <li>
+                        <a
+                          href="https://api.whatsapp.com/send?text={{ post.title|urlencode }}%20{{ request.build_absolute_uri|urlencode }}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Share on WhatsApp"
+                          class="d-inline-flex align-items-center justify-content-center rounded-circle border me-2"
+                          style="width: 36px; height: 36px; color: #1a4137"
+                          ><i class="bi bi-whatsapp"></i
+                        ></a>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          onclick="copyArticleUrl(this)"
+                          title="Copy Link"
+                          id="btn-copy-url"
+                          class="btn btn-sm d-inline-flex align-items-center justify-content-center rounded-circle border"
+                          style="
+                            width: 36px;
+                            height: 36px;
+                            color: #1a4137;
+                            background: #fff;
+                          "
+                        >
+                          <i class="bi bi-link-45deg fs-6"></i>
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <!-- /.post-data -->
+              </article>
+              <!-- /.blog-meta-two -->
+              <!-- Comments Section -->
+              <div class="blog-comment-area grey-bg" id="comments">
+                <h3 class="blog-inner-title pb-15">
+                  Comments ({{ comments_count }})
+                </h3>
+                {% if comments %} {% for comment in comments %}
+                <div
+                  class="comment d-flex mb-30"
+                  id="comment-{{ comment.uniq_id }}"
+                >
+                  <img
+                    src="https://ui-avatars.com/api/?name={{ comment.name|urlencode }}&background=1A4137&color=ffffff&size=100&bold=true"
+                    alt="{{ comment.name }}"
+                    class="user-avatar rounded-circle flex-shrink-0"
+                    width="60"
+                    height="60"
+                  />
+                  <div class="comment-text flex-grow-1 ps-3">
+                    <div
+                      class="d-md-flex align-items-center justify-content-between"
+                    >
+                      <div class="name fw-500 text-dark fs-5">
+                        {{ comment.name }}
+                      </div>
+                      <div class="date text-muted small">
+                        {{ comment.timestamp|date:"d M, Y \a\t g:ia" }}
+                      </div>
+                    </div>
+                    <p class="mt-2 mb-2 text-secondary">
+                      {{ comment.comment|linebreaksbr }}
+                    </p>
+                    <a
+                      href="#comment-form"
+                      onclick="setReplyParent('{{ comment.uniq_id }}', '{{ comment.name|escapejs }}')"
+                      class="reply-btn fw-500 tran3s"
+                      ><i class="bi bi-reply-fill me-1"></i>Reply</a
+                    >
+
+                    {% for reply in comment.replies.all %} {% if reply.is_approved %}
+                    <div
+                      class="comment reply-comment d-flex mt-20 pt-20 border-top"
+                      id="comment-{{ reply.uniq_id }}"
+                    >
+                      <img
+                        src="https://ui-avatars.com/api/?name={{ reply.name|urlencode }}&background=2C6E59&color=ffffff&size=100&bold=true"
+                        alt="{{ reply.name }}"
+                        class="user-avatar rounded-circle flex-shrink-0"
+                        width="50"
+                        height="50"
+                      />
+                      <div class="comment-text flex-grow-1 ps-3">
+                        <div
+                          class="d-md-flex align-items-center justify-content-between"
+                        >
+                          <div class="name fw-500 text-dark">
+                            {{ reply.name }}
+                          </div>
+                          <div class="date text-muted small">
+                            {{ reply.timestamp|date:"d M, Y \a\t g:ia" }}
+                          </div>
+                        </div>
+                        <p class="mt-1 mb-0 text-secondary">
+                          {{ reply.comment|linebreaksbr }}
+                        </p>
+                      </div>
+                    </div>
+                    {% endif %} {% endfor %}
+                  </div>
+                </div>
+                {% endfor %} {% else %}
+                <div
+                  class="p-4 text-center text-muted bg-white rounded-3 border"
+                >
+                  <i
+                    class="bi bi-chat-left-dots fs-1 d-block text-secondary opacity-50 mb-2"
+                  ></i>
+                  <p class="m0">
+                    No comments yet. Be the first to share your thoughts!
+                  </p>
+                </div>
+                {% endif %}
+              </div>
+              <!-- /.blog-comment-area -->
+
+              <!-- Add Comment Form -->
+              <div class="blog-comment-form grey-bg mt-40" id="comment-form">
+                <h3 class="blog-inner-title">Add Your Comments</h3>
+                <p class="text-muted">
+                  {% if not request.user.is_authenticated %}<a
+                    href="/login"
+                    class="text-decoration-underline fw-500 text-dark"
+                    >Sign in</a
+                  >
+                  to FlezPay or post as a guest. {% endif %}Your email address
+                  will not be published.
+                </p>
+
+                <div
+                  id="reply-box"
+                  class="alert alert-secondary py-2 px-3 d-none align-items-center justify-content-between mb-20"
+                >
+                  <span
+                    ><i class="bi bi-reply-fill text-success me-1"></i> Replying
+                    to <strong id="replying-to-name"></strong
+                  ></span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-link text-decoration-none text-danger p-0 fw-bold"
+                    onclick="cancelReply()"
+                  >
+                    &times; Cancel Reply
+                  </button>
+                </div>
+
+                <div class="comment-messages">
+                  {% if comment_posted %}
+                  <div
+                    class="alert alert-success alert-dismissible fade show"
+                    role="alert"
+                  >
+                    <i class="bi bi-check-circle-fill me-2"></i>Thank you! Your
+                    comment has been posted successfully.
+                    <button
+                      type="button"
+                      class="btn-close"
+                      data-bs-dismiss="alert"
+                    ></button>
+                  </div>
+                  {% elif comment_error %}
+                  <div
+                    class="alert alert-danger alert-dismissible fade show"
+                    role="alert"
+                  >
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Please
+                    fill in all required fields (Name, Email, and Comment).
+                    <button
+                      type="button"
+                      class="btn-close"
+                      data-bs-dismiss="alert"
+                    ></button>
+                  </div>
+                  {% endif %}
+                </div>
+
+                <form
+                  id="blog-comment-form"
+                  method="POST"
+                  action="{% url 'blog_details' slug=post.slug %}"
+                  class="mt-20"
+                >
+                  {% csrf_token %}
+                  <input
+                    type="hidden"
+                    name="parent_id"
+                    id="comment-parent-id"
+                    value=""
+                  />
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="input-wrapper mb-25">
+                        <label class="form-label fw-500 text-dark">Name*</label>
+                        <input
+                          type="text"
+                          name="name"
+                          class="form-control"
+                          placeholder="Your Full Name"
+                          required
+                          value="{% if request.user.is_authenticated %}{{ request.user.get_full_name }}{% endif %}"
+                        />
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="input-wrapper mb-25">
+                        <label class="form-label fw-500 text-dark"
+                          >Email*</label
+                        >
+                        <input
+                          type="email"
+                          name="email"
+                          class="form-control"
+                          placeholder="your@email.com"
+                          required
+                          value="{% if request.user.is_authenticated %}{{ request.user.user_email }}{% endif %}"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div class="input-wrapper mb-30">
+                    <label class="form-label fw-500 text-dark">Comment*</label>
+                    <textarea
+                      name="comment"
+                      class="form-control"
+                      rows="5"
+                      placeholder="Share your insights, questions, or feedback on this article..."
+                      required
+                    ></textarea>
+                  </div>
+                  <button
+                    type="submit"
+                    id="submit-comment-btn"
+                    class="btn-four tran3s rounded-2"
+                  >
+                    Post Comment
+                  </button>
+                </form>
+              </div>
+              <!-- /.blog-comment-form -->
+            </div>
+
+            <div class="col-lg-4 col-md-8">
+              <div class="blog-sidebar md-mt-80 ps-xxl-4">
+                <form action="/blog" method="GET" class="sidebar-search mb-4">
+                  <input
+                    type="text"
+                    name="q"
+                    placeholder="Search articles..."
+                  />
+                  <button type="submit" class="tran3s">
+                    <i class="bi bi-search"></i>
+                  </button>
+                </form>
+                {% if categories %}
+                <div class="blog-category mt-50 lg-mt-40">
+                  <h3 class="sidebar-title">Category</h3>
+                  <ul class="style-none">
+                    <li><a href="/blog">All Categories</a></li>
+                    {% for cat in categories %}
+                    <li>
+                      <a
+                        href="/blog?category={{ cat }}"
+                        class="{% if post.category.name == cat %}fw-bold text-dark{% endif %}"
+                        >{{ cat }}</a
+                      >
+                    </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                <!-- /.blog-category -->
+                {% endif %} {% if recent_posts %}
+                <div class="blog-recent-news mt-60 lg-mt-40">
+                  <h3 class="sidebar-title">Recent News</h3>
+                  {% for rpost in recent_posts %}
+                  <article class="recent-news">
+                    <figure
+                      class="post-img"
+                      style="background-image: url({% if rpost.image %}{{ rpost.image.url }}{% else %}/static/images/blog/blog_img_10.jpg{% endif %});"
+                    ></figure>
+                    <div class="post-data">
+                      <div class="date">{{ rpost.timestamp|date:"d M Y" }}</div>
+                      <a
+                        href="{% url 'blog_details' slug=rpost.slug %}"
+                        class="blog-title"
+                        ><h3>{{ rpost.title|truncatechars:45 }}</h3></a
+                      >
+                    </div>
+                  </article>
+                  {% endfor %}
+                </div>
+                <!-- /.blog-recent-news -->
+                {% endif %}
+
+                <div class="blog-keyword mt-60 lg-mt-40">
+                  <h3 class="sidebar-title">Keywords</h3>
+                  <ul class="style-none d-flex flex-wrap">
+                    {% for kw in keywords %}
+                    <li><a href="/blog?q={{ kw|urlencode }}">{{ kw }}</a></li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                <!-- /.blog-keyword -->
+                <div class="contact-banner text-center mt-50 lg-mt-30">
+                  <h3 class="mb-20">Any Questions? <br />Let’s talk</h3>
+                  <a href="/public/contact" class="tran3s fw-500">Let’s Talk</a>
+                </div>
+                <!-- /.contact-banner -->
+              </div>
+              <!-- /.blog-sidebar -->
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.blog-details -->
+
+      <!--
+		=====================================================
+			Fancy Banner Three
+		=====================================================
+		-->
+      <div class="fancy-banner-three position-relative wow fadeInUp">
+        <div class="container">
+          <div class="row align-content-center">
+            <div class="col-lg-8 col-md-9">
+              <div class="title-one mb-20 lg-mb-10">
+                <h2 class="text-white">
+                  Ready to connect your retail operations with FlezPay?
+                </h2>
+              </div>
+              <!-- /.title-one -->
+              <p class="text-lg m0 text-white opacity-75">
+                Speak with our retail solutions team to get started in minutes.
+              </p>
+            </div>
+            <div class="col-lg-4 col-md-3">
+              <a
+                href="/public/contact"
+                class="quote-btn color-two tran5s rounded-circle d-flex align-items-center justify-content-center ms-auto"
+              >
+                <img
+                  src="/static/images/lazy.svg"
+                  data-src="/static/images/icon/icon_30.svg"
+                  alt=""
+                  class="lazy-img"
+                />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.fancy-banner-three -->
+
+      <!--
+		=====================================================
+			Newsletter Banner
+		=====================================================
+		-->
+      <div class="newsletter-banner">
+        <div class="container">
+          <div class="main-wrapper bottom-border">
+            <div class="row">
+              <div class="col-lg-6">
+                <h2 class="fw-bold">Our Newsletter.</h2>
+                <p class="text-lg md-pb-20">
+                  Get retail updates and product insights directly to your inbox
+                </p>
+              </div>
+              <div class="col-lg-6">
+                <form action="#" class="me-auto ms-auto me-lg-0">
+                  <div
+                    class="d-flex align-items-center justify-content-between"
+                  >
+                    <input
+                      type="email"
+                      placeholder="Enter your email address"
+                    />
+                    <button class="rounded-circle tran3s">
+                      <i class="bi bi-arrow-right"></i>
+                    </button>
+                  </div>
+                  <p class="text-center text-lg-end m0 pt-5">
+                    Already subscribed?
+                    <a href="#" class="text-dark fw-500">Unsubscribe</a>
+                  </p>
+                </form>
+              </div>
+            </div>
+          </div>
+          <!-- /.main-wrapper -->
+        </div>
+      </div>
+
+      {% include "partials/public_footer.html" %} {% include "partials/public_scripts.html" %}
+
+      <script>
+        function setReplyParent(commentId, authorName) {
+          document.getElementById("comment-parent-id").value = commentId;
+          document.getElementById("replying-to-name").innerText = authorName;
+          var box = document.getElementById("reply-box");
+          if (box) {
+            box.classList.remove("d-none");
+            box.classList.add("d-flex");
+          }
+          var formEl = document.getElementById("comment-form");
+          if (formEl) {
+            formEl.scrollIntoView({ behavior: "smooth" });
+            var textarea = formEl.querySelector('textarea[name="comment"]');
+            if (textarea) textarea.focus();
+          }
+        }
+
+        function cancelReply() {
+          document.getElementById("comment-parent-id").value = "";
+          var box = document.getElementById("reply-box");
+          if (box) {
+            box.classList.add("d-none");
+            box.classList.remove("d-flex");
+          }
+        }
+
+        function copyArticleUrl(btn) {
+          var currentUrl = window.location.href;
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard
+              .writeText(currentUrl)
+              .then(function () {
+                showCopyFeedback(btn);
+              })
+              .catch(function () {
+                fallbackCopy(currentUrl, btn);
+              });
+          } else {
+            fallbackCopy(currentUrl, btn);
+          }
+        }
+
+        function showCopyFeedback(btn) {
+          var originalHtml = btn.innerHTML;
+          btn.innerHTML = '<i class="bi bi-check2 text-success fs-6"></i>';
+          btn.setAttribute("title", "Copied to clipboard!");
+          setTimeout(function () {
+            btn.innerHTML = originalHtml;
+            btn.setAttribute("title", "Copy Link");
+          }, 2000);
+        }
+
+        function fallbackCopy(text, btn) {
+          var temp = document.createElement("input");
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            document.execCommand("copy");
+            showCopyFeedback(btn);
+          } catch (err) {
+            prompt("Copy article link:", text);
+          }
+          document.body.removeChild(temp);
+        }
+
+        $(document).ready(function () {
+          var $form = $("#blog-comment-form");
+          if ($form.length) {
+            $form.on("submit", function (e) {
+              e.preventDefault();
+              var $btn = $("#submit-comment-btn");
+              var originalBtnText = $btn.text();
+              var $msg = $(".comment-messages");
+
+              $btn
+                .prop("disabled", true)
+                .html(
+                  '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Posting...',
+                );
+              $msg.empty();
+
+              $.ajax({
+                url: $form.attr("action"),
+                type: "POST",
+                data: $form.serialize(),
+                headers: {
+                  "X-Requested-With": "XMLHttpRequest",
+                },
+                success: function (res) {
+                  $btn.prop("disabled", false).text(originalBtnText);
+                  if (res.status) {
+                    $form.find('textarea[name="comment"]').val("");
+                    cancelReply();
+                    $msg.html(
+                      '<div class="alert alert-success alert-dismissible fade show" role="alert">' +
+                        '<i class="bi bi-check-circle-fill me-2"></i>' +
+                        res.message +
+                        '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                        "</div>",
+                    );
+
+                    // Smoothly reload the comments area or page
+                    setTimeout(function () {
+                      window.location.href =
+                        window.location.pathname + "#comments";
+                      window.location.reload();
+                    }, 900);
+                  } else {
+                    $msg.html(
+                      '<div class="alert alert-danger alert-dismissible fade show" role="alert">' +
+                        '<i class="bi bi-exclamation-triangle-fill me-2"></i>' +
+                        (res.message || "Error posting comment.") +
+                        '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                        "</div>",
+                    );
+                  }
+                },
+                error: function (xhr) {
+                  $btn.prop("disabled", false).text(originalBtnText);
+                  var errText =
+                    "Unable to post comment. Please check your fields and try again.";
+                  if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errText = xhr.responseJSON.message;
+                  }
+                  $msg.html(
+                    '<div class="alert alert-danger alert-dismissible fade show" role="alert">' +
+                      '<i class="bi bi-exclamation-triangle-fill me-2"></i>' +
+                      errText +
+                      '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                      "</div>",
+                  );
+                },
+              });
+            });
+          }
+        });
+      </script>
+    </div>
+    <!-- /.main-page-wrapper -->
+  </body>
+</html>

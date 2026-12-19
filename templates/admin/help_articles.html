@@ -1,0 +1,190 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Admin Dashboard - Help Articles</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdn.quilljs.com/1.3.6/quill.snow.css"
+      rel="stylesheet"
+    />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .ql-editor {
+        min-height: 250px;
+        font-size: 16px;
+      }
+      .ql-container {
+        border-bottom-left-radius: 0.5rem;
+        border-bottom-right-radius: 0.5rem;
+        background: white;
+      }
+      .ql-toolbar {
+        border-top-left-radius: 0.5rem;
+        border-top-right-radius: 0.5rem;
+        background: #f9fafb;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">Help Articles</h1>
+          <p class="text-gray-600">
+            Manage support center articles and tutorials
+          </p>
+        </div>
+        <a
+          href="{% url 'admin_help_article_add' %}"
+          class="px-5 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center space-x-2"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 4v16m8-8H4"
+            ></path>
+          </svg>
+          <span>Add Article</span>
+        </a>
+      </div>
+
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left text-gray-500">
+            <thead
+              class="text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-100"
+            >
+              <tr>
+                <th class="px-6 py-4 font-semibold text-gray-900">
+                  Title & Slug
+                </th>
+                <th class="px-6 py-4 font-semibold text-gray-900">Category</th>
+                <th class="px-6 py-4 font-semibold text-gray-900">
+                  Date Added
+                </th>
+                <th class="px-6 py-4 font-semibold text-gray-900 text-right">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for article in articles %}
+              <tr
+                class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors"
+              >
+                <td class="px-6 py-4">
+                  <div class="font-medium text-gray-900">
+                    {{ article.title }}
+                  </div>
+                  <div class="text-xs text-gray-400 mt-1">
+                    /help-center/{{ article.slug }}
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <span
+                    class="px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 rounded-full border border-blue-100"
+                    >{{ article.category.name|default:"Uncategorized" }}</span
+                  >
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-gray-500">
+                  {{ article.timestamp|date:"M d, Y" }}
+                </td>
+                <td
+                  class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium"
+                >
+                  <a
+                    href="{% url 'admin_help_article_edit' article.uniq_id %}"
+                    class="text-indigo-600 hover:text-indigo-900 mr-4 font-semibold"
+                    >Edit</a
+                  >
+                  <form
+                    method="POST"
+                    class="inline"
+                    onsubmit="
+                      confirmDelete(event, 'Delete this article?', this)
+                    "
+                  >
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete" />
+                    <input
+                      type="hidden"
+                      name="id"
+                      value="{{ article.uniq_id }}"
+                    />
+                    <button
+                      type="submit"
+                      class="text-red-600 hover:text-red-900 font-semibold"
+                    >
+                      Delete
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="px-6 py-12 text-center text-gray-500">
+                  <svg
+                    class="mx-auto h-12 w-12 text-gray-300 mb-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.5"
+                      d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"
+                    ></path>
+                  </svg>
+                  No help articles found. Add your first article to get started.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+      function confirmDelete(e, message, form) {
+        e.preventDefault();
+        Swal.fire({
+          title: "Are you sure?",
+          text: message,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, delete it!",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            form.submit();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

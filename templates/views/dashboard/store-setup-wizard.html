@@ -1,0 +1,1615 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+
+<head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <script>
+    checkAuth();
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Store Setup | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+
+<body class="bg-bg-dark text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-[100dvh] w-full">
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content -->
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      {% if not is_online_store_supported %}
+      {% include 'views/dashboard/partials/subscription_overlay.html' %}
+      {% endif %}
+      <!-- Top bar: Logo + Progress -->
+      <div
+        class="w-full z-50 bg-white/80 dark:bg-bg-dark/80 backdrop-blur border-b border-slate-200 dark:border-white/5 relative">
+        <div class="absolute bottom-0 left-0 w-full h-[3px] bg-slate-200 dark:bg-white/10 z-50">
+          <div id="progress-line"
+            class="h-full transition-[width] duration-700 ease-out shadow-[0_0_15px_rgba(16,185,129,0.4)]" style="
+                width: 0%;
+                background: linear-gradient(
+                  90deg,
+                  #b8ee30,
+                  #cfff45
+                );
+              "></div>
+        </div>
+        <div class="px-8 py-4">
+          <div class="w-full flex items-center justify-between">
+            <span class="text-xl font-display font-bold text-slate-900 dark:text-white">Store setup</span>
+            <div class="flex items-center gap-2">
+              <span id="progress-step-label"
+                class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Step 1 of
+                4</span>
+              <span class="text-[11px] font-bold text-primary tabular-nums" id="progress-pct">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <style>
+        .swup-transition-main {
+          transition-duration: 400ms;
+          transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+          transition-property: opacity, transform;
+          opacity: 1;
+          transform: translate3d(0, 0, 0);
+        }
+
+        html.is-animating .swup-transition-main {
+          opacity: 0;
+          transform: translate3d(0, 20px, 0);
+        }
+
+        .glass-card {
+          background: rgba(255, 255, 255, 0.03);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .step-square.active {
+          background-color: #cfff45;
+          border-color: white;
+          transform: scale(1.1);
+          box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .step-square.completed {
+          background-color: rgba(16, 185, 129, 0.2);
+          border-color: rgba(16, 185, 129, 0.4);
+        }
+
+        .step-square.active+.step-tooltip {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        .setup-step {
+          display: none;
+        }
+
+        .setup-step.active {
+          display: block;
+          animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      </style>
+      <div class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-12 flex-1 max-w-7xl w-full mx-auto space-y-8">
+        <div class="max-w-3xl mx-auto py-12">
+          <!-- Header -->
+
+          <!-- Removed Old Progress Bar in favor of header bar -->
+
+          <!-- Setup Form -->
+          <form id="store-setup-form" class="glass-card rounded-[2.5rem] p-10 space-y-8 relative overflow-visible">
+            <!-- Step 1: Allowed Countries -->
+            <div class="setup-step active mb-12" data-step="1">
+              <div class="space-y-8">
+                <div class="border-b border-white/5 pb-6">
+                  <h3 class="text-2xl font-bold text-white mb-2">
+                    Regional Availability
+                  </h3>
+                  <p class="text-sm text-slate-400 font-light">
+                    Define the geographical boundaries where your store will
+                    operate. Customers outside these regions will see a "Not
+                    Available" message.
+                  </p>
+                </div>
+                <div class="relative w-full z-50" id="region-dropdown-container">
+                  <div class="relative">
+                    <input type="text" id="region-search-input" placeholder="Search and select regions..."
+                      autocomplete="new-password"
+                      class="w-full bg-slate-50 dark:bg-white/[0.02] border-2 border-slate-200 dark:border-white/10 rounded-[1.5rem] py-4 px-6 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-primary focus:ring-0 transition-colors" />
+                    <i data-lucide="search"
+                      class="w-5 h-5 text-slate-500 absolute right-6 top-1/2 -translate-y-1/2"></i>
+                  </div>
+                  <div id="region-dropdown"
+                    class="absolute left-0 right-0 mt-2 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-white/10 rounded-[1.5rem] shadow-xl max-h-60 overflow-y-auto hidden">
+                    {% for country in allowed_countries %}
+                    <div
+                      class="region-option p-4 hover:bg-slate-50 dark:hover:bg-white/[0.05] cursor-pointer flex items-center justify-between transition-colors"
+                      data-code="{{ country.code }}" data-name="{{ country.name }}">
+                      <div class="flex items-center gap-3">
+                        <div
+                          class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-500 pointer-events-none">
+                          <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        </div>
+                        <div class="pointer-events-none">
+                          <span class="text-sm font-bold text-slate-900 dark:text-white block">{{ country.name }}</span>
+                          <span class="text-[10px] text-slate-500 uppercase tracking-widest font-medium">{{ country.code }}</span>
+                        </div>
+                      </div>
+                      <i data-lucide="check"
+                        class="w-4 h-4 text-primary opacity-0 selected-check transition-opacity pointer-events-none"></i>
+                    </div>
+                    {% empty %}
+                    <div class="p-4 text-center text-slate-500 text-sm font-bold">
+                      No regions available
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div id="selected-regions-container" class="flex flex-wrap gap-2 mt-4">
+                  <!-- Pills go here -->
+                </div>
+                <div id="hidden-region-inputs"></div>
+              </div>
+            </div>
+
+            <!-- Step 2: Store Identity -->
+            <div class="setup-step mb-12" data-step="2">
+              <div class="space-y-8">
+                <div class="border-b border-white/5 pb-6">
+                  <h3 class="text-2xl font-bold text-white mb-2">
+                    Store Identity
+                  </h3>
+                  <p class="text-sm text-slate-400 font-light">
+                    Define your brand's digital presence. Your store name and
+                    logo will be visible to all customers.
+                  </p>
+                </div>
+                <div class="space-y-6">
+                  <!-- Brand Assets Section -->
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-3">
+                      <label class="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Store Display
+                        Name</label>
+                      <div
+                        class="flex items-center bg-slate-50 dark:bg-black/40 rounded-2xl border-2 border-slate-200 dark:border-white/5 focus-within:border-primary/40 transition-all duration-300 h-[64px]">
+                        <div
+                          class="px-5 text-slate-500 border-r border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-transparent h-full flex items-center">
+                          <i data-lucide="tag" class="w-5 h-5"></i>
+                        </div>
+                        <input type="text" name="business_name" placeholder="e.g. Apex Electronics"
+                          class="bg-transparent border-none focus:ring-0 text-base text-slate-900 dark:text-white w-full px-5 py-4 placeholder:text-slate-400 dark:placeholder:text-slate-800 font-display font-bold tracking-tight" />
+                      </div>
+                    </div>
+                    <div class="space-y-3">
+                      <label class="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Store Logo</label>
+                      <div class="relative group">
+                        <input type="file" name="business_image" id="store-logo-upload" class="hidden" accept="image/*"
+                          onchange="previewStoreLogo(this)" />
+                        <label for="store-logo-upload"
+                          class="flex items-center gap-4 px-6 h-[64px] border-2 border-white/5 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] hover:border-primary/30 transition-all cursor-pointer group">
+                          <div id="logo-preview-container"
+                            class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-slate-500 group-hover:text-primary transition-all overflow-hidden shrink-0">
+                            <i data-lucide="image" class="w-5 h-5"></i>
+                          </div>
+                          <div class="flex-1 overflow-hidden">
+                            <p class="text-xs font-bold text-white truncate">
+                              Upload Asset
+                            </p>
+                            <p class="text-[8px] text-slate-500 uppercase tracking-wider">
+                              Max 2MB
+                            </p>
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Default Domain Section -->
+                  <div
+                    class="p-8 bg-white/[0.02] border border-white/5 rounded-[2.5rem] relative overflow-hidden group hover:border-primary/30 transition-all duration-300">
+                    <div class="flex items-center justify-between mb-6">
+                      <div class="flex items-center gap-4">
+                        <div
+                          class="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                          <i data-lucide="globe" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                          <h4 class="text-base font-bold text-white">
+                            Default Store Domain
+                          </h4>
+                          <p class="text-[10px] text-primary uppercase tracking-widest font-bold">
+                            Standard Inclusion
+                          </p>
+                        </div>
+                      </div>
+                      <div
+                        class="w-6 h-6 rounded-full border-2 border-primary bg-primary flex items-center justify-center">
+                        <div class="w-2 h-2 rounded-full bg-white"></div>
+                      </div>
+                    </div>
+                    <div class="space-y-4">
+                      <div id="slug-input-container"
+                        class="flex items-stretch bg-slate-50 dark:bg-black/40 rounded-[1.5rem] border-2 border-slate-200 dark:border-white/5 overflow-hidden focus-within:border-primary/40 transition-all duration-300">
+                        <input type="text" name="store_slug" placeholder="your-business"
+                          class="bg-transparent border-none focus:ring-0 text-base text-slate-900 dark:text-white w-full pl-6 pr-4 py-5 placeholder:text-slate-400 dark:placeholder:text-slate-800 font-display font-bold tracking-tight text-right" />
+                        <div
+                          class="flex items-center pr-6 bg-slate-100 dark:bg-white/[0.03] border-l border-slate-200 dark:border-white/10 text-slate-500 text-sm font-medium base-domain-display">
+                          .flezpay.com
+                        </div>
+                        <div id="slug-status"
+                          class="flex items-center pr-4 bg-slate-100 dark:bg-white/[0.03] opacity-0 transition-opacity">
+                          <i data-lucide="check-circle-2" class="w-5 h-5 text-primary hidden"></i>
+                          <i data-lucide="x-circle" class="w-5 h-5 text-red-500 hidden"></i>
+                          <div
+                            class="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin hidden">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 px-2">
+                        <div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></div>
+                        <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
+                          URL Discovery:
+                          <span class="text-primary" id="slug-preview">your-business</span><span
+                            class="text-primary base-domain-display">.flezpay.com</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Delivery & Fulfillment -->
+            <div class="setup-step mb-12" data-step="3">
+              <div class="space-y-8">
+                <div class="border-b border-slate-200 dark:border-white/5 pb-6">
+                  <h3 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+                    Logistics & Delivery
+                  </h3>
+                  <p class="text-sm text-slate-500 font-light">
+                    FlezPay delivery network handles shipping and order fulfillment. Configure your regional store pickup locations below.
+                  </p>
+                </div>
+
+                <input type="hidden" name="delivery_type" value="system" />
+
+                <!-- System-Managed Delivery Settings -->
+                <div id="wizard-system-delivery-settings"
+                  class="p-8 bg-slate-50 dark:bg-white/[0.02] border-2 border-slate-200 dark:border-white/5 rounded-[2.5rem]">
+                  <div class="flex items-center gap-3.5 mb-6">
+                    <div class="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
+                      <i data-lucide="zap" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <h4 class="text-base font-bold text-slate-900 dark:text-white leading-tight">
+                        Store Pickup Locations
+                      </h4>
+                      <p class="text-xs text-slate-500 font-light mt-0.5">
+                        Where should our delivery partners pick up your items in each selected region?
+                      </p>
+                    </div>
+                  </div>
+                  <div id="pickup-locations-accordion" class="space-y-4">
+                    <!-- Accordions will be injected here via JS -->
+                  </div>
+                  <input type="hidden" name="store_pickup_locations" id="store_pickup_locations_hidden">
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 7: Brand Accent Color -->
+            <div class="setup-step mb-12" data-step="4">
+              <div class="space-y-8">
+                <div class="border-b border-white/5 pb-6">
+                  <h3 class="text-2xl font-bold text-white mb-2">
+                    Signature Palette
+                  </h3>
+                  <p class="text-sm text-slate-400 font-light">
+                    Your accent color is applied to critical UI elements like
+                    buttons, badges, and progress indicators.
+                  </p>
+                </div>
+                <div class="grid grid-cols-5 gap-6">
+                  <button type="button" class="color-opt group relative" data-color="#10b981">
+                    <div
+                      class="w-full aspect-square rounded-2xl bg-[#10b981] shadow-lg shadow-[#10b981]/20 transition-all duration-300 group-hover:scale-110 group-active:scale-95 ring-4 ring-white/5 active-ring ring-white">
+                    </div>
+                  </button>
+                  <button type="button" class="color-opt group relative" data-color="#3b82f6">
+                    <div
+                      class="w-full aspect-square rounded-2xl bg-[#3b82f6] shadow-lg shadow-[#3b82f6]/20 transition-all duration-300 group-hover:scale-110 group-active:scale-95 ring-4 ring-transparent">
+                    </div>
+                  </button>
+                  <button type="button" class="color-opt group relative" data-color="#ef4444">
+                    <div
+                      class="w-full aspect-square rounded-2xl bg-[#ef4444] shadow-lg shadow-[#ef4444]/20 transition-all duration-300 group-hover:scale-110 group-active:scale-95 ring-4 ring-transparent">
+                    </div>
+                  </button>
+                  <button type="button" class="color-opt group relative" data-color="#f59e0b">
+                    <div
+                      class="w-full aspect-square rounded-2xl bg-[#f59e0b] shadow-lg shadow-[#f59e0b]/20 transition-all duration-300 group-hover:scale-110 group-active:scale-95 ring-4 ring-transparent">
+                    </div>
+                  </button>
+                  <button type="button" class="color-opt group relative" data-color="#8b5cf6">
+                    <div
+                      class="w-full aspect-square rounded-2xl bg-[#8b5cf6] shadow-lg shadow-[#8b5cf6]/20 transition-all duration-300 group-hover:scale-110 group-active:scale-95 ring-4 ring-transparent">
+                    </div>
+                  </button>
+                </div>
+                <input type="hidden" name="accent_color" value="#10b981" />
+                <div
+                  class="p-8 bg-white/[0.02] rounded-[2.5rem] border border-white/5 flex items-center justify-between">
+                  <div class="flex items-center gap-6">
+                    <div id="color-preview"
+                      class="w-16 h-16 rounded-[1.5rem] bg-[#10b981] shadow-inner shadow-black/20"></div>
+                    <div>
+                      <p class="text-sm font-bold text-white">
+                        Visual Preview
+                      </p>
+                      <p class="text-[10px] text-slate-500 font-medium uppercase tracking-widest">
+                        Global Accent Application
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    class="px-6 py-3 rounded-2xl border border-white/10 text-[10px] font-bold text-slate-400 uppercase tracking-tighter bg-white/5">
+                    Active Selection
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Fixed Footer Controls -->
+      <div
+        class="w-full bg-white/80 dark:bg-bg-dark/80 backdrop-blur border-t border-slate-200 dark:border-white/5 px-4 sm:px-8 py-4 sm:py-6 z-40 relative shrink-0 mt-auto">
+        <div class="max-w-3xl mx-auto flex items-center justify-between px-2 sm:px-10">
+          <button type="button" id="prev-btn"
+            class="px-8 py-3 rounded-2xl font-bold text-slate-500 hover:text-white transition-all opacity-0 pointer-events-none">
+            Back
+          </button>
+          <button type="button" id="next-btn"
+            class="px-10 py-4 bg-primary text-black rounded-2xl font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all">
+            Next
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Account Modal -->
+      <div id="addAccountModal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeAddAccountModal()"></div>
+        <div
+          class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md p-8 bg-[#0f172a] border border-white/10 rounded-[3rem] shadow-2xl overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-8">
+              <h3 class="text-2xl font-bold text-white">Link Account</h3>
+              <button onclick="closeAddAccountModal()"
+                class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-slate-500 hover:text-white transition-all">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <form id="add-account-form" class="space-y-6">
+              <div class="space-y-2">
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-2">Select Bank</label>
+                <select name="bank_code" id="modal-bank-select"
+                  class="w-full bg-slate-50 dark:bg-black/40 border-2 border-slate-200 dark:border-white/5 rounded-2xl px-6 py-4 text-slate-900 dark:text-white text-sm focus:border-primary/50 outline-none transition-all appearance-none">
+                  <option value="">Choose your bank...</option>
+                </select>
+              </div>
+
+              <div class="space-y-2">
+                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-2">Account
+                  Number</label>
+                <input type="text" name="account_number" placeholder="0000000000"
+                  class="w-full bg-slate-50 dark:bg-black/40 border-2 border-slate-200 dark:border-white/5 rounded-2xl px-6 py-4 text-slate-900 dark:text-white text-sm focus:border-primary/50 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-800 font-bold tracking-widest" />
+              </div>
+
+              <div id="acc-verification-status" class="hidden p-4 rounded-2xl bg-primary/5 border border-primary/20">
+                <div class="flex items-center gap-3">
+                  <i data-lucide="check-circle" class="w-5 h-5 text-primary"></i>
+                  <span id="verified-acc-name" class="text-xs font-bold text-white">---</span>
+                </div>
+              </div>
+
+              <button type="button" id="verify-acc-btn" onclick="handleAccountVerification()"
+                class="w-full py-5 bg-white/5 border border-white/10 text-white rounded-2xl text-xs font-bold hover:bg-white/10 transition-all uppercase tracking-widest">
+                Verify Details
+              </button>
+
+              <button type="submit" id="save-acc-btn"
+                class="w-full py-5 bg-primary text-black rounded-2xl text-xs font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all uppercase tracking-widest hidden">
+                Link Account
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        function initStoreWizard() {
+          console.log("Initializing Store Wizard...");
+          if (
+            window.tailwind &&
+            typeof window.tailwind.reprocess === "function"
+          ) {
+            tailwind.reprocess();
+          }
+          let currentStep = 1;
+          const totalSteps = 4;
+          const form = document.getElementById("store-setup-form");
+          if (!form) return;
+          if (form.dataset.initialized) return;
+          form.dataset.initialized = "true";
+
+          const nextBtn = document.getElementById("next-btn");
+          const prevBtn = document.getElementById("prev-btn");
+          const progressLine = document.getElementById("progress-line");
+
+          // Removed toggleDayInputs and wizard-operating-mode listeners
+
+          // Brand Accent Color Selection
+          const colorOpts = document.querySelectorAll(".color-opt");
+          const accentColorInput = document.querySelector(
+            'input[name="accent_color"]',
+          );
+          const colorPreview = document.getElementById("color-preview");
+
+          if (colorOpts.length > 0) {
+            colorOpts.forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const color = btn.dataset.color;
+                if (accentColorInput) accentColorInput.value = color;
+                if (colorPreview) {
+                  colorPreview.style.backgroundColor = color;
+                  colorPreview.style.boxShadow = `inset 0 2px 4px 0 rgba(0,0,0,0.2), 0 0 20px ${color}40`;
+                }
+
+                colorOpts.forEach((b) => {
+                  b.firstElementChild.classList.replace(
+                    "ring-white",
+                    "ring-transparent",
+                  );
+                  b.firstElementChild.classList.remove("active-ring");
+                });
+                btn.firstElementChild.classList.replace(
+                  "ring-transparent",
+                  "ring-white",
+                );
+                btn.firstElementChild.classList.add("active-ring");
+              });
+            });
+          }
+
+          let currentBiz = null;
+          let currentCountriesStr = "";
+
+          const COUNTRY_NAMES = {
+            "NG": "Nigeria",
+            "KE": "Kenya",
+            "GH": "Ghana",
+            "ZA": "South Africa"
+          };
+
+          // Expose globally so inline onclick can use it
+          window.removeWizardRegion = (e, countryCode) => {
+            if (e) e.stopPropagation(); // Prevent toggling the accordion
+
+            // Remove region pill from step 1
+            if (typeof window.removeRegionPill === "function") {
+              window.removeRegionPill(countryCode);
+            } else {
+              const hidden = form.querySelector(`input[name="countries"][value="${countryCode}"]`);
+              if (hidden) hidden.remove();
+            }
+
+            // Re-generate accordions
+            generatePickupAccordions(true);
+          };
+
+          function generatePickupAccordions(force = false) {
+            const accordionContainer = document.getElementById("pickup-locations-accordion");
+            if (!accordionContainer) return;
+
+            const selectedCountries = Array.from(new FormData(form).getAll("countries"));
+            let countries = selectedCountries;
+            if (countries.length === 0 && currentBiz?.store_countries) {
+              let sc = currentBiz.store_countries;
+              if (typeof sc === "string") {
+                try { sc = JSON.parse(sc); } catch (e) { sc = []; }
+              }
+              if (Array.isArray(sc)) countries = sc;
+            }
+
+            const newCountriesStr = [...countries].sort().join(",");
+            if (!force && newCountriesStr === currentCountriesStr && accordionContainer.children.length > 0) return;
+            currentCountriesStr = newCountriesStr;
+
+            // Preserve any values user already entered in the form
+            const currentData = {};
+            accordionContainer.querySelectorAll(".pickup-accordion-item").forEach((acc) => {
+              const cCode = acc.dataset.country;
+              currentData[cCode] = {
+                state: acc.querySelector(".wizard-pickup-state")?.value || "",
+                lga: acc.querySelector(".wizard-pickup-lga")?.value || "",
+                address: acc.querySelector(".wizard-pickup-address")?.value?.trim() || "",
+                phone: acc.querySelector(".wizard-pickup-phone")?.value?.trim() || "",
+                email: acc.querySelector(".wizard-pickup-email")?.value?.trim() || "",
+                name: acc.querySelector(".wizard-pickup-name")?.value?.trim() || "",
+              };
+            });
+
+            accordionContainer.innerHTML = "";
+
+            if (countries.length === 0) {
+              accordionContainer.innerHTML = `<div class="p-4 text-center text-slate-500 text-sm">No regions selected. Go back to step 1 to select regions.</div>`;
+              return;
+            }
+
+            let savedLocations = currentBiz?.store_pickup_locations || {};
+            if (typeof savedLocations === "string") {
+              try { savedLocations = JSON.parse(savedLocations); } catch (e) { savedLocations = {}; }
+            }
+
+            countries.forEach((countryCode, idx) => {
+              const countryOpt = document.querySelector(`.region-option[data-code="${countryCode}"]`);
+              const countryName = countryOpt?.dataset.name || COUNTRY_NAMES[countryCode] || countryCode;
+              const existingInput = currentData[countryCode];
+              const savedLoc = (existingInput && (existingInput.state || existingInput.address))
+                ? existingInput
+                : ((savedLocations && savedLocations[countryCode]) || {});
+              const isFirst = idx === 0;
+
+              const accHtml = `
+                  <div class="border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden bg-white dark:bg-white/5 pickup-accordion-item" data-country="${countryCode}">
+                    <button type="button" class="w-full px-6 py-4 flex items-center justify-between bg-slate-50 dark:bg-white/[0.02] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors" onclick="this.nextElementSibling.classList.toggle('hidden')">
+                      <span class="font-bold text-slate-900 dark:text-white">${countryName} Pickup Location</span>
+                      <div class="flex items-center gap-3">
+                        <div class="p-1.5 hover:bg-slate-200 dark:hover:bg-white/10 rounded transition-colors text-red-500 z-10" onclick="window.removeWizardRegion(event, '${countryCode}')" title="Remove Region">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 pointer-events-none"></i>
+                      </div>
+                    </button>
+                    <div class="p-6 border-t border-slate-200 dark:border-white/10 ${isFirst ? "" : "hidden"}">
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                          <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">State</label>
+                          <select class="wizard-pickup-state block w-full bg-white dark:bg-white/5 border-2 border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium text-slate-900 dark:text-white focus:border-primary focus:ring-0 transition-colors">
+                            <option value="">Select State</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">LGA / Province</label>
+                          <select class="wizard-pickup-lga block w-full bg-white dark:bg-white/5 border-2 border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium text-slate-900 dark:text-white focus:border-primary focus:ring-0 transition-colors" disabled>
+                            <option value="">Select LGA / Province</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                          <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">Street Address</label>
+                          <input type="text" class="wizard-pickup-address block w-full bg-white dark:bg-white/5 border-2 border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-primary focus:ring-0 transition-colors" placeholder="E.g., 123 Main Street" value="${savedLoc.address || ""}">
+                        </div>
+                        <div>
+                          <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">Pickup Contact Phone</label>
+                          <input type="text" class="wizard-pickup-phone block w-full bg-white dark:bg-white/5 border-2 border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-primary focus:ring-0 transition-colors" placeholder="E.g., 09011111111" value="${savedLoc.phone || currentBiz?.store_pickup_phone || window.userData?.user_phone || ""}">
+                        </div>
+                        <div>
+                          <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">Pickup Contact Email</label>
+                          <input type="email" class="wizard-pickup-email block w-full bg-white dark:bg-white/5 border-2 border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-primary focus:ring-0 transition-colors" placeholder="E.g., teststore@gmail.com" value="${savedLoc.email || currentBiz?.store_pickup_email || window.userData?.user_email || ""}">
+                        </div>
+                        <div>
+                          <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">Pickup Shop Name</label>
+                          <input type="text" class="wizard-pickup-name block w-full bg-white dark:bg-white/5 border-2 border-slate-200 dark:border-white/10 rounded-2xl py-3 px-4 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-primary focus:ring-0 transition-colors" placeholder="E.g., Test Shop" value="${savedLoc.name || currentBiz?.store_pickup_name || currentBiz?.store_name || ""}">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              accordionContainer.insertAdjacentHTML("beforeend", accHtml);
+
+              const currentAcc = accordionContainer.lastElementChild;
+              const stateSelect = currentAcc.querySelector(".wizard-pickup-state");
+              const lgaSelect = currentAcc.querySelector(".wizard-pickup-lga");
+
+              loadDeliveryStates(countryCode, stateSelect, savedLoc.state, lgaSelect, savedLoc.lga);
+
+              stateSelect.addEventListener("change", (e) => {
+                loadDeliveryLgas(countryCode, e.target.value, lgaSelect);
+              });
+            });
+
+            if (window.lucide) lucide.createIcons();
+          }
+
+          async function loadDeliveryStates(countryCode, stateSelect, selectedState, lgaSelect, selectedLga) {
+            try {
+              const res = await fetch(`/api/delivery/states?country=${countryCode}`);
+              const data = await res.json();
+              if (data && data.status && data.data) {
+                data.data.forEach((st) => {
+                  const opt = document.createElement("option");
+                  opt.value = st.id;
+                  opt.textContent = st.name;
+                  if (selectedState && selectedState == st.id) {
+                    opt.selected = true;
+                  }
+                  stateSelect.appendChild(opt);
+                });
+                if (selectedState) {
+                  stateSelect.value = selectedState;
+                  loadDeliveryLgas(countryCode, selectedState, lgaSelect, selectedLga);
+                }
+              }
+            } catch (e) {
+              console.error("Error loading states for", countryCode, e);
+            }
+          }
+
+          async function loadDeliveryLgas(countryCode, stateId, lgaSelect, selectedLga = null) {
+            lgaSelect.innerHTML = '<option value="">Select LGA / Province</option>';
+            lgaSelect.disabled = true;
+            if (!stateId) return;
+
+            try {
+              const res = await fetch(`/api/delivery/lgas?country=${countryCode}&state_id=${stateId}`);
+              const data = await res.json();
+              if (data && data.status && data.data) {
+                data.data.forEach((lga) => {
+                  const opt = document.createElement("option");
+                  opt.value = lga.id;
+                  opt.textContent = lga.name;
+                  if (selectedLga && selectedLga == lga.id) {
+                    opt.selected = true;
+                  }
+                  lgaSelect.appendChild(opt);
+                });
+                if (selectedLga) {
+                  lgaSelect.value = selectedLga;
+                }
+                lgaSelect.disabled = false;
+              }
+            } catch (e) {
+              console.error("Error loading lgas for", countryCode, e);
+            }
+          }
+
+          function updateStep() {
+            // Update steps visibility
+            document.querySelectorAll(".setup-step").forEach((step) => {
+              step.classList.toggle(
+                "active",
+                parseInt(step.dataset.step) === currentStep,
+              );
+            });
+
+            // Update dots
+            document
+              .querySelectorAll(".step-container")
+              .forEach((container) => {
+                const step = parseInt(container.dataset.step);
+                const square = container.querySelector(".step-square");
+                const tooltip = container.querySelector(".step-tooltip");
+
+                square.classList.toggle("active", step === currentStep);
+                square.classList.toggle("completed", step < currentStep);
+
+                // Show tooltip for current step
+                if (step === currentStep) {
+                  tooltip.classList.remove(
+                    "opacity-0",
+                    "translate-y-2",
+                    "pointer-events-none",
+                  );
+                  tooltip.classList.add("opacity-100", "translate-y-0");
+                } else {
+                  tooltip.classList.add(
+                    "opacity-0",
+                    "translate-y-2",
+                    "pointer-events-none",
+                  );
+                  tooltip.classList.remove("opacity-100", "translate-y-0");
+                }
+              });
+
+            // Update progress line
+            if (progressLine) {
+              const pct = ((currentStep - 1) / (totalSteps - 1)) * 100;
+              progressLine.style.width = `${pct}%`;
+              const pctEl = document.getElementById("progress-pct");
+              if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+              const labelEl = document.getElementById("progress-step-label");
+              if (labelEl)
+                labelEl.textContent = `Step ${currentStep} of ${totalSteps}`;
+            }
+
+            // Update buttons
+            if (prevBtn) {
+              prevBtn.style.opacity = currentStep === 1 ? "0" : "1";
+              prevBtn.style.pointerEvents =
+                currentStep === 1 ? "none" : "auto";
+            }
+            if (nextBtn) {
+              nextBtn.textContent =
+                currentStep === totalSteps ? "Complete Setup" : "Next";
+            }
+
+            // Force refresh delivery settings when arriving at step 3
+            if (currentStep === 3) {
+              generatePickupAccordions();
+            }
+          }
+
+          if (nextBtn) {
+            nextBtn.onclick = async () => {
+              if (currentStep === 1) {
+                const countries = Array.from(
+                  new FormData(form).getAll("countries"),
+                );
+                if (countries.length === 0) {
+                  showToast(
+                    "Selection Required",
+                    "Please select at least one country to proceed.",
+                    "error",
+                  );
+                  return;
+                }
+              }
+              if (currentStep === 3) {
+                let hasError = false;
+                const locations = {};
+
+                const accordionItems = document.querySelectorAll(".pickup-accordion-item");
+                if (accordionItems.length === 0) {
+                  showToast(
+                    "Pickup Information Required",
+                    "Please go back to Step 1 and select at least one region.",
+                    "error"
+                  );
+                  return;
+                }
+
+                accordionItems.forEach(acc => {
+                  const countryCode = acc.dataset.country;
+                  const state = acc.querySelector(".wizard-pickup-state")?.value;
+                  const lga = acc.querySelector(".wizard-pickup-lga")?.value;
+                  const address = acc.querySelector(".wizard-pickup-address")?.value.trim();
+                  const phone = acc.querySelector(".wizard-pickup-phone")?.value.trim();
+                  const email = acc.querySelector(".wizard-pickup-email")?.value.trim();
+                  const name = acc.querySelector(".wizard-pickup-name")?.value.trim();
+
+                  if (!state || !lga || !address || !phone || !email || !name) {
+                    hasError = true;
+                  } else {
+                    locations[countryCode] = { state, lga, address, phone, email, name };
+                  }
+                });
+
+                if (hasError) {
+                  showToast(
+                    "Pickup Information Required",
+                    "Please fill in all store pickup location fields for each region to proceed.",
+                    "error"
+                  );
+                  return;
+                }
+
+                document.getElementById("store_pickup_locations_hidden").value = JSON.stringify(locations);
+              }
+              if (currentStep === 2) {
+                const storeSlug = document
+                  .querySelector('input[name="store_slug"]')
+                  ?.value.trim();
+                if (!storeSlug) {
+                  showToast(
+                    "Domain Required",
+                    "Please enter a default store domain (slug) to proceed.",
+                    "error",
+                  );
+                  return;
+                }
+
+                try {
+                  const res = await apiFetch("/api/user/store/check-slug", {
+                    method: "POST",
+                    body: JSON.stringify({ slug: storeSlug }),
+                  });
+                  const data = await res.json();
+                  if (!data.available) {
+                    showToast(
+                      "Domain Unavailable",
+                      "This store domain is already in use. Please choose another one.",
+                      "error"
+                    );
+                    return;
+                  }
+                } catch (err) {
+                  console.error("Slug validation failed", err);
+                  showToast("Error", "Could not verify domain availability.", "error");
+                  return;
+                }
+              }
+              if (currentStep < totalSteps) {
+                currentStep++;
+                updateStep();
+              } else {
+                await finishSetup();
+              }
+            };
+          }
+
+          if (prevBtn) {
+            prevBtn.onclick = () => {
+              if (currentStep > 1) {
+                currentStep--;
+                updateStep();
+              }
+            };
+          }
+
+          window.previewStoreLogo = (input) => {
+            const container = document.getElementById(
+              "logo-preview-container",
+            );
+            if (input.files && input.files[0]) {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                container.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover">`;
+              };
+              reader.readAsDataURL(input.files[0]);
+            }
+          };
+
+          // Withdrawal & Payout Management
+
+          async function loadWithdrawalAccounts() {
+            const list = document.getElementById("payout-list-items");
+            if (!list) return;
+
+            try {
+              const res = await apiFetch("/api/user/data", {
+                method: "POST",
+              });
+              const data = await res.json();
+              if (data.status && data.data && data.data.withdrawal_accounts) {
+                const accounts = data.data.withdrawal_accounts;
+                if (accounts.length === 0) {
+                  list.innerHTML = `
+                                    <div class="text-center py-8">
+                                        <p class="text-xs text-slate-500 mb-4 font-light">No payout accounts linked to your profile yet.</p>
+                                        <button type="button" onclick="openAddAccountModal()" class="text-[10px] font-bold text-primary uppercase tracking-widest border border-primary/20 px-6 py-2.5 rounded-xl hover:bg-primary/5 transition-all">Link New Account</button>
+                                    </div>
+                                `;
+                } else {
+                  list.innerHTML = accounts
+                    .map(
+                      (acc) => `
+                                    <div data-account-id="${acc.uniq_id}" onclick="selectPayoutAccount('${acc.uniq_id}', this)" class="payout-acc-item flex items-center justify-between p-5 rounded-[2rem] bg-white/[0.02] border border-white/5 hover:border-primary/20 transition-all group cursor-pointer">
+                                        <div class="flex items-center gap-5">
+                                            <div class="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+                                                <i data-lucide="building-2" class="w-6 h-6"></i>
+                                            </div>
+                                            <div>
+                                                <p class="text-sm font-bold text-white">${acc.bank_name}</p>
+                                                <p class="text-[10px] text-slate-500 font-medium tracking-widest uppercase mt-0.5">${acc.account_number} • ${acc.account_name}</p>
+                                            </div>
+                                        </div>
+                                        <div class="indicator w-6 h-6 rounded-full border-2 border-white/10 flex items-center justify-center group-hover:border-primary/50 transition-all">
+                                            <div class="dot w-3 h-3 rounded-full bg-primary opacity-0 transition-all"></div>
+                                        </div>
+                                    </div>
+                                `,
+                    )
+                    .join("");
+                  if (window.lucide) lucide.createIcons();
+                  const selectedId =
+                    document.getElementById("selected-payout-id")?.value;
+                  if (selectedId) {
+                    const selectedEl = list.querySelector(
+                      `.payout-acc-item[data-account-id="${selectedId}"]`,
+                    );
+                    if (selectedEl)
+                      selectPayoutAccount(selectedId, selectedEl);
+                  }
+                }
+              }
+            } catch (err) {
+              console.error("Failed to load accounts:", err);
+              list.innerHTML =
+                '<p class="text-xs text-rose-500 text-center py-4 font-bold uppercase tracking-widest">Synchronization Failed</p>';
+            }
+          }
+
+          window.selectPayoutAccount = (id, el) => {
+            document.getElementById("selected-payout-id").value = id;
+            document.querySelectorAll(".payout-acc-item").forEach((item) => {
+              item.classList.remove("border-primary", "bg-primary/5");
+              item.classList.add("border-white/5", "bg-white/[0.02]");
+              const dot = item.querySelector(".dot");
+              if (dot) dot.classList.replace("opacity-100", "opacity-0");
+              const ind = item.querySelector(".indicator");
+              if (ind) ind.classList.remove("border-primary");
+            });
+
+            el.classList.remove("border-white/5", "bg-white/[0.02]");
+            el.classList.add("border-primary", "bg-primary/5");
+            const dot = el.querySelector(".dot");
+            if (dot) dot.classList.replace("opacity-0", "opacity-100");
+            const ind = el.querySelector(".indicator");
+            if (ind) ind.classList.add("border-primary");
+          };
+
+          window.openAddAccountModal = () => {
+            document
+              .getElementById("addAccountModal")
+              .classList.remove("hidden");
+            loadBanks();
+          };
+
+          window.closeAddAccountModal = () => {
+            document
+              .getElementById("addAccountModal")
+              .classList.add("hidden");
+          };
+
+          async function loadBanks() {
+            const select = document.getElementById("modal-bank-select");
+            if (select.options.length > 1) return;
+
+            try {
+              const res = await apiFetch("/api/data/banks");
+              const data = await res.json();
+              if (data.status) {
+                data.data.forEach((bank) => {
+                  const opt = document.createElement("option");
+                  opt.value = bank.code;
+                  opt.textContent = bank.name;
+                  select.appendChild(opt);
+                });
+              }
+            } catch (err) {
+              console.error("Failed to load banks:", err);
+            }
+          }
+
+          window.handleAccountVerification = async () => {
+            const btn = document.getElementById("verify-acc-btn");
+            const form = document.getElementById("add-account-form");
+            const bankCode = form.bank_code.value;
+            const accNum = form.account_number.value;
+
+            if (!bankCode || accNum.length !== 10) {
+              showToast(
+                "Invalid Input",
+                "Please select a bank and enter a valid 10-digit account number",
+                "error",
+              );
+              return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Verifying...";
+
+            try {
+              const res = await apiFetch("/api/data/account/validate", {
+                method: "POST",
+                body: JSON.stringify({
+                  bank_code: bankCode,
+                  account_number: accNum,
+                }),
+              });
+              const data = await res.json();
+              if (data.status) {
+                document
+                  .getElementById("acc-verification-status")
+                  .classList.remove("hidden");
+                document.getElementById("verified-acc-name").textContent =
+                  data.account_name;
+                document
+                  .getElementById("save-acc-btn")
+                  .classList.remove("hidden");
+                btn.classList.add("hidden");
+                if (window.lucide) lucide.createIcons();
+              } else {
+                throw new Error(data.message);
+              }
+            } catch (err) {
+              showToast("Verification Failed", err.message, "error");
+            } finally {
+              btn.disabled = false;
+              btn.textContent = "Verify Details";
+            }
+          };
+
+          document.getElementById("add-account-form").onsubmit = async (
+            e,
+          ) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const payload = Object.fromEntries(formData.entries());
+            payload.account_name =
+              document.getElementById("verified-acc-name").textContent;
+
+            try {
+              const res = await apiFetch(
+                "/api/user/data/add/withdrawalAccount",
+                {
+                  method: "POST",
+                  body: JSON.stringify(payload),
+                },
+              );
+              const data = await res.json();
+              if (data.status) {
+                showToast(
+                  "Success",
+                  "Payout account linked successfully",
+                  "success",
+                );
+                closeAddAccountModal();
+                loadWithdrawalAccounts();
+              } else {
+                throw new Error(data.message);
+              }
+            } catch (err) {
+              showToast("Error", err.message, "error");
+            }
+          };
+
+          // Slug Preview & Validation
+          const slugInput = document.querySelector(
+            'input[name="store_slug"]',
+          );
+          const slugPreview = document.getElementById("slug-preview");
+          const slugStatus = document.getElementById("slug-status");
+          const slugContainer = document.getElementById(
+            "slug-input-container",
+          );
+          let slugTimeout;
+
+          if (slugInput && slugPreview) {
+            slugInput.oninput = (e) => {
+              const val = e.target.value
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "");
+              e.target.value = val;
+              slugPreview.textContent = val || "your-business";
+
+              if (val.length < 3) {
+                slugStatus.classList.add("opacity-0");
+                slugContainer.classList.replace(
+                  "border-primary/40",
+                  "border-white/5",
+                );
+                slugContainer.classList.replace(
+                  "border-red-500/40",
+                  "border-white/5",
+                );
+                return;
+              }
+
+              // Debounced validation
+              slugStatus.classList.remove("opacity-0");
+              slugStatus
+                .querySelector(".animate-spin")
+                .classList.remove("hidden");
+              slugStatus
+                .querySelector('[data-lucide="check-circle-2"]')
+                .classList.add("hidden");
+              slugStatus
+                .querySelector('[data-lucide="x-circle"]')
+                .classList.add("hidden");
+
+              clearTimeout(slugTimeout);
+              slugTimeout = setTimeout(async () => {
+                try {
+                  const res = await apiFetch("/api/user/store/check-slug", {
+                    method: "POST",
+                    body: JSON.stringify({ slug: val }),
+                  });
+                  const data = await res.json();
+
+                  slugStatus
+                    .querySelector(".animate-spin")
+                    .classList.add("hidden");
+                  if (data.available) {
+                    slugStatus
+                      .querySelector('[data-lucide="check-circle-2"]')
+                      .classList.remove("hidden");
+                    slugContainer.classList.replace(
+                      "border-white/5",
+                      "border-primary/40",
+                    );
+                    slugContainer.classList.replace(
+                      "border-red-500/40",
+                      "border-primary/40",
+                    );
+                  } else {
+                    slugStatus
+                      .querySelector('[data-lucide="x-circle"]')
+                      .classList.remove("hidden");
+                    slugContainer.classList.replace(
+                      "border-white/5",
+                      "border-red-500/40",
+                    );
+                    slugContainer.classList.replace(
+                      "border-primary/40",
+                      "border-red-500/40",
+                    );
+                  }
+                  if (window.lucide) lucide.createIcons();
+                } catch (err) {
+                  console.error("Slug validation error:", err);
+                }
+              }, 500);
+            };
+          }
+
+          async function syncAndPopulate() {
+            const populate = (data) => {
+              const biz = data.business_details?.[0];
+              if (!biz) return;
+
+              currentBiz = biz;
+
+              if (biz.business_name)
+                form.business_name.value = biz.business_name;
+              else if (biz.store_name)
+                form.business_name.value = biz.store_name;
+
+              if (biz.store_slug && slugInput) {
+                form.store_slug.value = biz.store_slug;
+                if (slugPreview) slugPreview.textContent = biz.store_slug;
+                slugInput.dispatchEvent(new Event("input"));
+              }
+
+              if (biz.business_image) {
+                const logoContainer = document.getElementById(
+                  "logo-preview-container",
+                );
+                if (logoContainer) {
+                  logoContainer.innerHTML = `<img src="${biz.business_image}" alt="Store logo" class="w-full h-full object-cover">`;
+                }
+              }
+
+              if (biz.store_payment_collection) {
+                const payoutInput =
+                  document.getElementById("selected-payout-id");
+                if (payoutInput)
+                  payoutInput.value = biz.store_payment_collection;
+              }
+
+              const settlementInput = document.querySelector('input[name="instant_settlement"]');
+              const settlementToggle = document.getElementById("settlement-toggle");
+              const onLabel = document.getElementById("settlement-on-label");
+              const offLabel = document.getElementById("settlement-off-label");
+              if (
+                biz.store_instant_settlement &&
+                settlementInput &&
+                settlementToggle
+              ) {
+                settlementInput.value = "true";
+                settlementToggle.classList.add(
+                  "bg-primary/20",
+                  "border-primary/50",
+                );
+                const dot = settlementToggle.querySelector("span");
+                if (dot) {
+                  dot.classList.add("translate-x-8", "bg-primary");
+                  dot.classList.remove("translate-x-1", "bg-slate-600");
+                }
+                if (onLabel)
+                  onLabel.classList.replace("text-slate-500", "text-primary");
+                if (offLabel) offLabel.classList.add("text-slate-500");
+              }
+
+              if (currentStep === 3) {
+                generatePickupAccordions(true);
+              }
+
+              if (biz.store_layout_template) {
+                const layoutRadio = form.querySelector(
+                  `input[name="store_layout"][value="${biz.store_layout_template}"]`,
+                );
+                if (layoutRadio) layoutRadio.checked = true;
+              }
+
+              if (biz.store_accent_color && accentColorInput) {
+                accentColorInput.value = biz.store_accent_color;
+                if (colorPreview) {
+                  colorPreview.style.backgroundColor = biz.store_accent_color;
+                }
+                colorOpts.forEach((btn) => {
+                  const ring = btn.firstElementChild;
+                  if (btn.dataset.color === biz.store_accent_color) {
+                    ring?.classList.replace("ring-transparent", "ring-white");
+                    ring?.classList.add("active-ring");
+                  } else {
+                    ring?.classList.replace("ring-white", "ring-transparent");
+                    ring?.classList.remove("active-ring");
+                  }
+                });
+              }
+
+              if (biz.store_operating_hours) {
+                try {
+                  const hours =
+                    typeof biz.store_operating_hours === "string"
+                      ? JSON.parse(biz.store_operating_hours)
+                      : biz.store_operating_hours;
+                  const opMode = document.getElementById(
+                    "wizard-operating-mode",
+                  );
+                  if (opMode) {
+                    opMode.value = hours.always_open
+                      ? "always_open"
+                      : "custom";
+                    opMode.dispatchEvent(new Event("change"));
+                  }
+                } catch (e) { }
+              }
+
+              let countries = biz.store_countries;
+              if (typeof countries === "string" && countries.trim()) {
+                try {
+                  countries = JSON.parse(countries);
+                } catch (e) {
+                  countries = [];
+                }
+              }
+              // Removing auto-selection per request
+              // if (Array.isArray(countries)) {
+              //     if (window.clearRegionPills) window.clearRegionPills();
+              //     countries.forEach(code => {
+              //         const opt = document.querySelector(`.region-option[data-code="${code}"]`);
+              //         if (opt) {
+              //             window.addRegionPill(code, opt.dataset.name);
+              //         } else {
+              //             window.addRegionPill(code, code);
+              //         }
+              //     });
+              // }
+            };
+
+            // Try local first for instant feel
+            const localData = JSON.parse(
+              localStorage.getItem("user_data") || "{}",
+            );
+            if (localData.business_details) populate(localData);
+
+            // Fetch fresh data
+            try {
+              const res = await apiFetch("/api/user/data", {
+                method: "POST",
+              });
+              const result = await res.json();
+              if (result.status) {
+                localStorage.setItem(
+                  "user_data",
+                  JSON.stringify(result.data),
+                );
+                populate(result.data);
+                // Refresh header branding
+                if (typeof renderUserData === "function") renderUserData();
+              }
+            } catch (err) {
+              console.error("Wizard sync error:", err);
+            }
+          }
+
+          syncAndPopulate();
+
+          async function finishSetup() {
+            const raw = new FormData(form);
+            const payload = new FormData();
+
+            const businessName = raw.get("business_name");
+            if (businessName) {
+              payload.append("business_name", businessName);
+              payload.append("store_name", businessName);
+            }
+
+            const slug = raw.get("store_slug");
+            if (slug) payload.append("store_slug", slug);
+
+            const logoFile = raw.get("business_image");
+            if (logoFile && logoFile.size > 0) {
+              payload.append("business_image", logoFile);
+            }
+
+            payload.append(
+              "store_countries",
+              JSON.stringify(raw.getAll("countries")),
+            );
+            payload.append("store_delivery_type", "system");
+            const pickupLocations = document.getElementById("store_pickup_locations_hidden")?.value || "{}";
+            payload.append("store_pickup_locations", pickupLocations);
+
+            const payoutId = raw.get("withdrawal_account_id");
+            if (payoutId)
+              payload.append("store_payment_collection", payoutId);
+
+            const instantVal = raw.get("instant_settlement");
+            payload.append(
+              "store_instant_settlement",
+              instantVal === "true" ? "true" : "false",
+            );
+            payload.append(
+              "store_layout_template",
+              raw.get("store_layout") || "bold",
+            );
+            payload.append(
+              "store_category_layout",
+              "categorized"
+            );
+            payload.append(
+              "enable_livechat",
+              "true"
+            );
+            payload.append(
+              "store_accent_color",
+              raw.get("accent_color") || "#10b981",
+            );
+
+            const hours = { always_open: true };
+            payload.append("store_operating_hours", JSON.stringify(hours));
+            payload.append("is_published", "true");
+            payload.append("store_setup", "true");
+
+            try {
+              Swal.fire({
+                title: "Finishing Setup...",
+                didOpen: () => Swal.showLoading(),
+                background: "#111827",
+                color: "#fff",
+              });
+
+              const res = await apiFetch("/api/user/store/setup", {
+                method: "POST",
+                body: payload,
+              });
+
+              const result = await res.json();
+              if (result.status) {
+                const freshRes = await apiFetch("/api/user/data", {
+                  method: "POST",
+                });
+                const freshData = await freshRes.json();
+                if (freshData.status) {
+                  localStorage.setItem(
+                    "user_data",
+                    JSON.stringify(freshData.data),
+                  );
+                  if (typeof renderUserData === "function") renderUserData();
+                }
+                Swal.fire({
+                  icon: "success",
+                  title: "Setup Complete!",
+                  text: "Your store is now ready.",
+                  confirmButtonColor: "#10b981",
+                  background: "#111827",
+                  color: "#fff",
+                }).then(() => {
+                  localStorage.setItem('show_store_tutorial', 'true');
+                  window.location.href = "/store";
+                });
+              } else {
+                const msg = result.message;
+                throw new Error(
+                  typeof msg === "string" ? msg : JSON.stringify(msg),
+                );
+              }
+            } catch (err) {
+              Swal.fire({
+                icon: "error",
+                title: "Setup Failed",
+                text: err.message || "Unable to save store configuration",
+                confirmButtonColor: "#10b981",
+                background: "#111827",
+                color: "#fff",
+              });
+            }
+          }
+
+          // --- Region Dropdown Logic ---
+          const searchInput = document.getElementById("region-search-input");
+          const dropdown = document.getElementById("region-dropdown");
+          const container = document.getElementById(
+            "region-dropdown-container",
+          );
+          const options = document.querySelectorAll(".region-option");
+          const pillsContainer = document.getElementById(
+            "selected-regions-container",
+          );
+          const hiddenInputsContainer = document.getElementById(
+            "hidden-region-inputs",
+          );
+
+          const selectedRegions = new Set();
+
+          window.clearRegionPills = () => {
+            selectedRegions.clear();
+            pillsContainer.innerHTML = "";
+            hiddenInputsContainer.innerHTML = "";
+            options.forEach((opt) =>
+              opt
+                .querySelector(".selected-check")
+                ?.classList.remove("opacity-100"),
+            );
+          };
+
+          window.addRegionPill = (code, name) => {
+            if (selectedRegions.has(code)) return;
+            selectedRegions.add(code);
+
+            const opt = document.querySelector(
+              `.region-option[data-code="${code}"]`,
+            );
+            if (opt)
+              opt
+                .querySelector(".selected-check")
+                ?.classList.add("opacity-100");
+
+            const pill = document.createElement("div");
+            pill.className =
+              "flex items-center gap-2 bg-primary/10 border border-primary/20 text-primary px-3 py-1.5 rounded-xl text-sm font-bold";
+            pill.innerHTML = `
+                        ${name}
+                        <button type="button" class="hover:text-primary-dark remove-region-btn transition-colors" data-code="${code}">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    `;
+            pillsContainer.appendChild(pill);
+
+            const hiddenInput = document.createElement("input");
+            hiddenInput.type = "hidden";
+            hiddenInput.name = "countries";
+            hiddenInput.value = code;
+            hiddenInput.dataset.code = code;
+            hiddenInputsContainer.appendChild(hiddenInput);
+
+            if (window.lucide) lucide.createIcons({ root: pill });
+          };
+
+          window.removeRegionPill = (code) => {
+            selectedRegions.delete(code);
+            const opt = document.querySelector(
+              `.region-option[data-code="${code}"]`,
+            );
+            if (opt)
+              opt
+                .querySelector(".selected-check")
+                ?.classList.remove("opacity-100");
+
+            const btn = pillsContainer.querySelector(
+              `button[data-code="${code}"]`,
+            );
+            if (btn) btn.closest("div").remove();
+
+            const hidden = hiddenInputsContainer.querySelector(
+              `input[data-code="${code}"]`,
+            );
+            if (hidden) hidden.remove();
+          };
+
+          if (searchInput && dropdown) {
+            searchInput.addEventListener("focus", () => {
+              dropdown.classList.remove("hidden");
+            });
+
+            document.addEventListener("click", (e) => {
+              if (container && !container.contains(e.target)) {
+                dropdown.classList.add("hidden");
+              }
+            });
+
+            searchInput.addEventListener("input", (e) => {
+              const val = e.target.value.toLowerCase();
+              options.forEach((opt) => {
+                const name = opt.dataset.name.toLowerCase();
+                const code = opt.dataset.code.toLowerCase();
+                if (name.includes(val) || code.includes(val)) {
+                  opt.style.display = "flex";
+                } else {
+                  opt.style.display = "none";
+                }
+              });
+            });
+
+            options.forEach((opt) => {
+              opt.addEventListener("click", () => {
+                const code = opt.dataset.code;
+                const name = opt.dataset.name;
+                if (selectedRegions.has(code)) {
+                  window.removeRegionPill(code);
+                } else {
+                  window.addRegionPill(code, name);
+                }
+                searchInput.value = "";
+                options.forEach((o) => (o.style.display = "flex"));
+                dropdown.classList.add("hidden");
+              });
+            });
+
+            pillsContainer.addEventListener("click", (e) => {
+              const btn = e.target.closest(".remove-region-btn");
+              if (btn) {
+                window.removeRegionPill(btn.dataset.code);
+              }
+            });
+          }
+
+          if (window.lucide) lucide.createIcons();
+          updateStep();
+        }
+
+        // Expose for dashboard.js initApp()
+        window.initStoreWizard = initStoreWizard;
+      </script>
+    </main>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container"></div>
+
+  {% include "partials/scripts.html" %}
+</body>
+
+</html>

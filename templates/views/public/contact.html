@@ -1,0 +1,458 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="keywords"
+      content="retail OS, contact, merchant support, retail commerce"
+    />
+    <meta
+      name="description"
+      content="FlezPay is the operating system for modern retail and commerce."
+    />
+    <meta property="og:site_name" content="FlezPay" />
+    <meta property="og:url" content="https://flezpay.com/" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="FlezPay | The Operating System for Your Business"
+    />
+    <meta name="og:image" content="images/assets/ogg.png" />
+    <!-- For IE -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- For Resposive Device -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- For Window Tab Color -->
+    <!-- Chrome, Firefox OS and Opera -->
+    <meta name="theme-color" content="#1A4137" />
+    <!-- Windows Phone -->
+    <meta name="msapplication-navbutton-color" content="#1A4137" />
+    <!-- iOS Safari -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="#1A4137" />
+    <title>Contact | FlezPay</title>
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="56x56"
+      href="/static/images/fav-icon/favicon.ico"
+    />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/bootstrap.min.css"
+      media="all"
+    />
+    <!-- Main style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/style.min.css?v=2"
+      media="all"
+    />
+    <!-- responsive style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/responsive.css"
+      media="all"
+    />
+
+    <!-- Fix Internet Explorer ______________________________________-->
+    <!--[if lt IE 9]>
+      <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+      <script src="/static/vendor/html5shiv.js"></script>
+      <script src="/static/vendor/respond.js"></script>
+    <![endif]-->
+  </head>
+
+  <body>
+    <div class="main-page-wrapper">
+      <!-- ===================================================
+				Loading Transition
+			==================================================== -->
+      <div id="preloader">
+        <div id="ctn-preloader" class="ctn-preloader">
+          <div class="icon">
+            <img
+              src="/static/images/loader.svg"
+              alt=""
+              class="m-auto d-block"
+              width="60"
+            />
+          </div>
+          <div class="txt-loading">
+            <span data-text-preloader="F" class="letters-loading">F</span>
+            <span data-text-preloader="l" class="letters-loading">l</span>
+            <span data-text-preloader="e" class="letters-loading">e</span>
+            <span data-text-preloader="z" class="letters-loading">z</span>
+            <span data-text-preloader="P" class="letters-loading">P</span>
+            <span data-text-preloader="a" class="letters-loading">a</span>
+            <span data-text-preloader="y" class="letters-loading">y</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 
+		=============================================
+				Theme Main Menu
+		============================================== 
+		-->
+      {% include "partials/public_header.html" %}
+      <!-- /.theme-main-menu -->
+
+      <!-- 
+		=============================================
+			Inner Banner
+		============================================== 
+		-->
+      <div
+        class="inner-banner-one pt-225 lg-pt-200 md-pt-150 pb-100 md-pb-70 position-relative"
+        style="background-image: url(/static/images/media/help_img.jpg)"
+      >
+        <div class="container position-relative">
+          <div class="row align-items-center">
+            <div class="col-lg-7">
+              <h1 class="hero-heading d-inline-block position-relative">
+                Contact us for inquiries
+                <img src="/static/images/shape/shape_33.svg" alt="" />
+              </h1>
+            </div>
+            <div class="col-xl-4 col-lg-5 ms-auto">
+              <p class="text-white text-lg mb-70 lg-mb-40">
+                Connect with our retail team for questions, demos, or support.
+              </p>
+              <ul class="style-none d-inline-flex pager">
+                <li><a href="/">Home</a></li>
+                <li>/</li>
+                <li>Contact</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.inner-banner-one -->
+
+      <!-- 
+		=============================================
+			Contact Us
+		============================================== 
+		-->
+      <div class="contact-us-section pt-150 lg-pt-80">
+        <div class="container">
+          <div class="position-relative">
+            <div class="row">
+              <div class="col-12 m-auto">
+                <div class="row">
+                  <div class="col-md-4">
+                    <div
+                      class="address-block-one text-center mb-40 wow fadeInUp"
+                    >
+                      <div
+                        class="icon rounded-circle d-flex align-items-center justify-content-center m-auto"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_90.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                      </div>
+                      <h5 class="title">Our Address</h5>
+                      <p>{{ site.address|default:"Lagos, Nigeria" }}</p>
+                    </div>
+                    <!-- /.address-block-one -->
+                  </div>
+                  <div class="col-md-4">
+                    <div
+                      class="address-block-one text-center mb-40 wow fadeInUp"
+                    >
+                      <div
+                        class="icon rounded-circle d-flex align-items-center justify-content-center m-auto"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_91.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                      </div>
+                      <h5 class="title">Contact Info</h5>
+                      <p>
+                        Reach us directly at <br /><a
+                          href="tel:{{ site.phone|default:'+18003539729' }}"
+                          class="call text-lg fw-500"
+                          >{{ site.phone|default:"+1 (800) 353-9729" }}</a
+                        >
+                      </p>
+                    </div>
+                    <!-- /.address-block-one -->
+                  </div>
+                  <div class="col-md-4">
+                    <div
+                      class="address-block-one text-center mb-40 wow fadeInUp"
+                    >
+                      <div
+                        class="icon rounded-circle d-flex align-items-center justify-content-center m-auto"
+                      >
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/icon/icon_92.svg"
+                          alt=""
+                          class="lazy-img"
+                        />
+                      </div>
+                      <h5 class="title">Support & Email</h5>
+                      <p>
+                        Merchant support & inquiries <br /><a
+                          href="mailto:{{ site.email|default:'support@flezpay.com' }}"
+                          class="webaddress"
+                          >{{ site.email|default:"support@flezpay.com" }}</a
+                        >
+                      </p>
+                    </div>
+                    <!-- /.address-block-one -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% if messages %}
+            <div class="mb-4">
+              {% for message in messages %}
+              <div
+                class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-3"
+                role="alert"
+              >
+                {{ message }}
+                <button
+                  type="button"
+                  class="btn-close"
+                  data-bs-dismiss="alert"
+                  aria-label="Close"
+                ></button>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="bg-wrapper light-bg mt-80 lg-mt-40">
+              <div class="row">
+                <div class="col-lg-5">
+                  <div class="d-flex flex-column flex-lg-column-reverse">
+                    <div class="row">
+                      <div class="col-md-8 col-6 me-auto ms-auto">
+                        <img
+                          src="/static/images/lazy.svg"
+                          data-src="/static/images/assets/ils_07.svg"
+                          alt=""
+                          class="lazy-img me-auto ms-auto"
+                        />
+                      </div>
+                    </div>
+                    <div
+                      class="title-one text-center text-lg-start md-mt-20 mb-70 md-mb-30"
+                    >
+                      <h2>Have questions? Reach out via message</h2>
+                    </div>
+                    <!-- /.title-one -->
+                  </div>
+                </div>
+                <div class="col-lg-7">
+                  <div class="form-style-one ps-xl-5">
+                    <form
+                      action="/api/public/contact-submit"
+                      method="POST"
+                      id="contact-form"
+                    >
+                      {% csrf_token %}
+                      <div class="messages"></div>
+                      <div class="row controls">
+                        <div class="col-md-6">
+                          <div class="input-group-meta form-group mb-30">
+                            <label for="">Name*</label>
+                            <input
+                              type="text"
+                              placeholder="Your Name*"
+                              name="name"
+                              required="required"
+                              data-error="Name is required."
+                            />
+                            <div class="help-block with-errors"></div>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="input-group-meta form-group mb-30">
+                            <label for="">Phone</label>
+                            <input
+                              type="tel"
+                              placeholder="Phone Number"
+                              name="phone"
+                            />
+                            <div class="help-block with-errors"></div>
+                          </div>
+                        </div>
+                        <div class="col-12">
+                          <div class="input-group-meta form-group mb-40">
+                            <label for="">Email*</label>
+                            <input
+                              type="email"
+                              placeholder="Email Address*"
+                              name="email"
+                              required="required"
+                              data-error="Valid email is required."
+                            />
+                            <div class="help-block with-errors"></div>
+                          </div>
+                        </div>
+                        <div class="col-12">
+                          <div class="input-group-meta form-group mb-35">
+                            <textarea
+                              placeholder="Your message*"
+                              name="message"
+                              required="required"
+                              data-error="Please, leave us a message."
+                            ></textarea>
+                            <div class="help-block with-errors"></div>
+                          </div>
+                        </div>
+                        <div class="col-12">
+                          <button
+                            type="submit"
+                            class="btn-four tran3s w-100 d-block"
+                          >
+                            Send Message
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                  <!-- /.form-style-one -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="map-banner mt-120 lg-mt-80">
+          <div class="gmap_canvas h-100 w-100">
+            {% if site.map_embed_url %}
+            <iframe
+              class="gmap_iframe h-100 w-100"
+              src="{{ site.map_embed_url }}"
+              style="min-height: 400px; border: 0"
+              allowfullscreen=""
+              loading="lazy"
+            ></iframe>
+            {% else %}
+            <iframe
+              class="gmap_iframe h-100 w-100"
+              src="https://maps.google.com/maps?width=600&amp;height=400&amp;hl=en&amp;q=Silicon%20Valley&amp;t=&amp;z=12&amp;ie=UTF8&amp;iwloc=B&amp;output=embed"
+              style="min-height: 400px; border: 0"
+            ></iframe>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <!-- ./contact-us-section -->
+
+      <!--
+		=====================================================
+			Newsletter Banner
+		=====================================================
+		-->
+      <div class="newsletter-banner mt-40">
+        <div class="container">
+          <div class="main-wrapper bottom-border">
+            <div class="row">
+              <div class="col-lg-6">
+                <h2 class="fw-bold">Our Newsletter.</h2>
+                <p class="text-lg md-pb-20">
+                  Get retail insights, product updates, and commerce news.
+                </p>
+              </div>
+              <div class="col-lg-6">
+                <form action="#" class="me-auto ms-auto me-lg-0">
+                  <div
+                    class="d-flex align-items-center justify-content-between"
+                  >
+                    <input
+                      type="email"
+                      placeholder="Enter your email address"
+                    />
+                    <button class="rounded-circle tran3s">
+                      <i class="bi bi-arrow-right"></i>
+                    </button>
+                  </div>
+                  <p class="text-center text-lg-end m0 pt-5">
+                    Already subscribed?
+                    <a href="#" class="text-dark fw-500">Unsubscribe</a>
+                  </p>
+                </form>
+              </div>
+            </div>
+          </div>
+          <!-- /.main-wrapper -->
+        </div>
+      </div>
+
+      {% include "partials/public_footer.html" %} {% include "partials/public_scripts.html" %}
+
+      <script>
+        $(function () {
+          $("#contact-form").on("submit", function (e) {
+            e.preventDefault();
+            var form = $(this);
+            var submitBtn = form.find('button[type="submit"]');
+            var originalBtnText = submitBtn.text();
+            submitBtn.prop("disabled", true).text("Sending...");
+
+            var data = {
+              name: form.find('[name="name"]').val(),
+              email: form.find('[name="email"]').val(),
+              phone: form.find('[name="phone"]').val() || "",
+              position: form.find('[name="position"]').val() || "",
+              message: form.find('[name="message"]').val(),
+            };
+
+            $.ajax({
+              url: "/api/public/contact-submit",
+              type: "POST",
+              contentType: "application/json",
+              data: JSON.stringify(data),
+              success: function (res) {
+                submitBtn.prop("disabled", false).text(originalBtnText);
+                if (res.status) {
+                  form[0].reset();
+                  form
+                    .find(".messages")
+                    .html(
+                      '<div class="alert alert-success mt-2 mb-3">Thank you! Your message has been sent successfully.</div>',
+                    );
+                } else {
+                  form
+                    .find(".messages")
+                    .html(
+                      '<div class="alert alert-danger mt-2 mb-3">' +
+                        (res.message || "Error sending message.") +
+                        "</div>",
+                    );
+                }
+              },
+              error: function (err) {
+                submitBtn.prop("disabled", false).text(originalBtnText);
+                form
+                  .find(".messages")
+                  .html(
+                    '<div class="alert alert-danger mt-2 mb-3">Connection error. Please try again later.</div>',
+                  );
+              },
+            });
+          });
+        });
+      </script>
+    </div>
+    <!-- /.main-page-wrapper -->
+  </body>
+</html>

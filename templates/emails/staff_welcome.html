@@ -1,0 +1,25 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Welcome to Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">Welcome, {% if first_name %}{{ first_name }}{% else %}there{% endif %}!</h1>
+<p class="body-text">You have been invited to join <strong>{{ business_name }}</strong> on Flezpay.</p>
+<p class="body-text">You can log in using your email address and the temporary password below:</p>
+
+<div class="info-card">
+  <p style="margin-top:0; text-transform: uppercase; font-size: 12px; font-weight: 700; color: #10b981; letter-spacing: 0.5px;">Staff Account Credentials</p>
+  <p>Email: <strong>{{ email }}</strong></p>
+  <p style="margin-bottom:0;">Temporary Password: <strong>{{ password }}</strong></p>
+</div>
+
+<a href="https://flezpay.com/login" target="_blank" class="btn-primary">Log In to Flezpay</a>
+
+<p class="body-text" style="font-size: 13px; color: #6b7280;">Please update your password after logging in for the first time.</p>
+
+<p class="body-text" style="margin-bottom: 0;">Warm regards,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">This invitation was sent from Flezpay on behalf of {{ business_name }}.</p>
+{% endblock %}

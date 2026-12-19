@@ -1,12 +1,9 @@
-"""USDT wallet generation for Solana, BNB Smart Chain, Arbitrum, and Tron."""
-
-import base64
+"""USDT wallet generation across EVM, Solana SPL, and TRON networks."""
 
 from Crypto.Hash import keccak
 from django.db import transaction
 from eth_account import Account
 from eth_keys import keys
-from nacl.signing import SigningKey
 
 from api.crypto.wallet_generation import (
     _base58_encode,
@@ -19,12 +16,24 @@ from api.external.encryption import Encryption
 from api.models import CryptoLedger, UserSecure
 
 
-def generate_solana_wallet():
-    """Create an Ed25519 keypair for a Solana USDT wallet."""
-    keypair = SigningKey.generate()
-    private_key = base64.b64encode(keypair.encode()).decode("ascii")
-    address = _base58_encode(keypair.verify_key.encode())
+def generate_solana_wallet(chain="SOL"):
+    """Create a Solana keypair and its USDT-associated token account."""
+    from api.crypto.solana import generate_keypair
+
+    private_key, address, _owner = generate_keypair(testnet=chain == "SOL-DEVNET")
     return private_key, address
+
+
+def _generate_base_wallet():
+    from api.crypto.base import generate_keypair
+
+    return generate_keypair()
+
+
+def _generate_polygon_wallet():
+    from api.crypto.polygon import generate_keypair
+
+    return generate_keypair()
 
 
 def generate_tron_wallet():
@@ -39,6 +48,11 @@ def generate_tron_wallet():
 
 _CHAIN_GENERATORS = {
     "SOL": generate_solana_wallet,
+    "SOL-DEVNET": generate_solana_wallet,
+    "BASE": _generate_base_wallet,
+    "BASE-SEPOLIA": _generate_base_wallet,
+    "MATIC": _generate_polygon_wallet,
+    "MATIC-AMOY": _generate_polygon_wallet,
     "BSC": _generate_evm_keypair,
     "ARB": _generate_evm_keypair,
     "TRON": generate_tron_wallet,
@@ -66,7 +80,10 @@ def generate_wallet(user_id, chain: str) -> dict:
             _decrypt_field(cipher, wallet.private_key)
             address = _decrypt_field(cipher, wallet.public_key)
         else:
-            secret, address = generator()
+            if normalized_chain in {"SOL", "SOL-DEVNET"}:
+                secret, address = generator(normalized_chain)
+            else:
+                secret, address = generator()
             CryptoLedger.objects.create(
                 user=user,
                 asset="USDT",

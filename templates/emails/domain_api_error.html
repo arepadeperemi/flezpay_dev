@@ -1,0 +1,23 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Openprovider API Alert - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1" style="color: #dc2626;">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+  Openprovider API Alert
+</h1>
+<p class="body-text">An error occurred while attempting to process a custom domain transaction for a user.</p>
+
+<div class="info-card" style="background-color: #fef2f2; border-color: #fecaca;">
+  <p style="margin-top:0; color: #991b1b;">Action: <strong>{{ action }}</strong></p>
+  <p style="color: #991b1b;">Domain: <strong>{{ domain_name }}.{{ extension }}</strong></p>
+  <p style="margin-bottom:0; color: #991b1b;">Error Response:<br><code style="font-family: monospace; font-size: 13px; color: #7f1d1d;">{{ api_message }}</code></p>
+</div>
+
+<p class="body-text" style="font-size: 14px; color: #475467;">The user's transaction was successfully rolled back and their wallet was not charged.</p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">This is an automated system alert sent from the Flezpay backend infrastructure.</p>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}Terms & Conditions | FlezPay{% endblock %}
+
+{% block extra_head %}
+<style>
+    .main-page-wrapper {
+        overflow: visible !important;
+        overflow-x: clip !important;
+    }
+    .policy-toc-card {
+        position: -webkit-sticky !important;
+        position: sticky !important;
+        top: 110px !important;
+        z-index: 10 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inner-banner-two light-bg text-center pt-200 md-pt-150 pb-85 lg-pb-50 position-relative">
+    <div class="container position-relative">
+        <div class="row">
+            <div class="col-xl-8 col-lg-9 m-auto">
+                <ul class="style-none d-inline-flex justify-content-center pager">
+                    <li><a href="/">Home</a></li>
+                    <li>/</li>
+                    <li>Terms & Conditions</li>
+                </ul>
+                <h1 class="hero-heading">Terms & Conditions</h1>
+                <p class="text-lg">Please read these terms and conditions carefully before using the FlezPay platform.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="pt-80 pb-120 bg-white">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4 mb-40">
+                <div class="p-4 rounded-4 bg-light border policy-toc-card">
+                    <h5 class="fw-bold mb-3">Quick Navigation</h5>
+                    <ul class="style-none footer-nav-link" style="line-height: 2;">
+                        <li><a href="#intro" class="text-dark">1. Introduction</a></li>
+                        <li><a href="#acceptance" class="text-dark">2. Acceptance of Terms</a></li>
+                        <li><a href="#services" class="text-dark">3. Services Provided</a></li>
+                        <li><a href="#eligibility" class="text-dark">4. User Eligibility</a></li>
+                        <li><a href="#fees" class="text-dark">5. Fees & Charges</a></li>
+                        <li><a href="#compliance" class="text-dark">6. Compliance & Use</a></li>
+                        <li><a href="#security" class="text-dark">7. Account Security</a></li>
+                        <li><a href="#termination" class="text-dark">8. Termination</a></li>
+                        <li><a href="#liability" class="text-dark">9. Liability</a></li>
+                        <li><a href="#governing" class="text-dark">10. Governing Law</a></li>
+                    </ul>
+                    <p class="text-muted mt-3 mb-0 small">Last updated: 15/12/2025</p>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="ps-lg-4">
+                    <section id="intro" class="mb-5">
+                        <h3 class="fw-bold mb-3">1. Introduction</h3>
+                        <p class="text-muted">Welcome to FlezPay, a commerce operating system designed to facilitate seamless transactions, inventory synchronization, POS operations, payroll, and digital business tools for businesses and individuals.</p>
+                    </section>
+
+                    <section id="acceptance" class="mb-5">
+                        <h3 class="fw-bold mb-3">2. Acceptance of Terms</h3>
+                        <p class="text-muted">By creating an account, accessing, or using FlezPay, you agree to be bound by these Terms and Conditions and all applicable regulations.</p>
+                    </section>
+
+                    <section id="services" class="mb-5">
+                        <h3 class="fw-bold mb-3">3. Services Provided</h3>
+                        <p class="text-muted mb-3">FlezPay delivers a cloud-based business management platform, which encompasses:</p>
+                        <ul class="text-muted ps-4">
+                            <li class="mb-2">Point of Sale (POS) terminals & digital cashier interfaces.</li>
+                            <li class="mb-2">Omnichannel inventory sync and catalog management.</li>
+                            <li class="mb-2">Online storefront hosting and digital checkout.</li>
+                            <li class="mb-2">Automated employee payroll computation and disbursements.</li>
+                            <li class="mb-2">AI-driven financial management and business intelligence analytics.</li>
+                        </ul>
+                    </section>
+
+                    <section id="eligibility" class="mb-5">
+                        <h3 class="fw-bold mb-3">4. User Eligibility & Responsibilities</h3>
+                        <p class="text-muted">You must be at least 18 years of age or legally registered as a commercial enterprise in your jurisdiction to open a merchant account on FlezPay.</p>
+                    </section>
+
+                    <section id="fees" class="mb-5">
+                        <h3 class="fw-bold mb-3">5. Fees, Charges, and Transaction Policies</h3>
+                        <p class="text-muted">Applicable platform subscription tiers and payment processing interchange fees are published transparently in our pricing schedules.</p>
+                    </section>
+
+                    <section id="compliance" class="mb-5">
+                        <h3 class="fw-bold mb-3">6. Compliance & Prohibited Uses</h3>
+                        <p class="text-muted">Users must strictly refrain from using FlezPay for prohibited activities, including money laundering, fraud, illegal product distribution, or unauthorized third-party processing.</p>
+                    </section>
+
+                    <section id="security" class="mb-5">
+                        <h3 class="fw-bold mb-3">7. Account Security</h3>
+                        <p class="text-muted">Merchants and users are responsible for keeping account credentials confidential and for all actions taken under their authorized credentials.</p>
+                    </section>
+
+                    <section id="termination" class="mb-5">
+                        <h3 class="fw-bold mb-3">8. Termination & Suspension</h3>
+                        <p class="text-muted">FlezPay reserves the right to suspend or terminate accounts that breach these Terms or exhibit abnormal fraudulent patterns.</p>
+                    </section>
+
+                    <section id="liability" class="mb-5">
+                        <h3 class="fw-bold mb-3">9. Liability & Indemnification</h3>
+                        <p class="text-muted">FlezPay is provided "as is" and shall not be held liable for indirect, incidental, or punitive damages arising from platform disruptions beyond reasonable control.</p>
+                    </section>
+
+                    <section id="governing" class="mb-5">
+                        <h3 class="fw-bold mb-3">10. Governing Law</h3>
+                        <p class="text-muted">These terms are governed by and construed in accordance with the statutory laws of the relevant operating jurisdiction.</p>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

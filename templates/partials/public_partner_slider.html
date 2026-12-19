@@ -1,0 +1,28 @@
+<div class="partner-slider-one">
+    {% if backers %}
+        {% for b in backers %}
+        <div class="item">
+            <div class="logo d-flex align-items-center justify-content-center">
+                {% if b.url %}<a href="{{ b.url }}" target="_blank" rel="noopener noreferrer">{% endif %}
+                <img src="{% if b.logo %}{{ b.logo.url }}{% else %}/static/images/logo/media_01.png{% endif %}" alt="{{ b.name|default:'Partner' }}" style="max-height: 42px; width: auto; max-width: 140px; object-fit: contain;">
+                {% if b.url %}</a>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% for b in backers %}
+        <div class="item">
+            <div class="logo d-flex align-items-center justify-content-center">
+                {% if b.url %}<a href="{{ b.url }}" target="_blank" rel="noopener noreferrer">{% endif %}
+                <img src="{% if b.logo %}{{ b.logo.url }}{% else %}/static/images/logo/media_01.png{% endif %}" alt="{{ b.name|default:'Partner' }}" style="max-height: 42px; width: auto; max-width: 140px; object-fit: contain;">
+                {% if b.url %}</a>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="item"><div class="logo d-flex align-items-center justify-content-center"><img src="/static/images/logo/media_03.png" alt=""></div></div>
+        <div class="item"><div class="logo d-flex align-items-center justify-content-center"><img src="/static/images/logo/media_04.png" alt=""></div></div>
+        <div class="item"><div class="logo d-flex align-items-center justify-content-center"><img src="/static/images/logo/media_05.png" alt=""></div></div>
+        <div class="item"><div class="logo d-flex align-items-center justify-content-center"><img src="/static/images/logo/media_01.png" alt=""></div></div>
+        <div class="item"><div class="logo d-flex align-items-center justify-content-center"><img src="/static/images/logo/media_02.png" alt=""></div></div>
+    {% endif %}
+</div>

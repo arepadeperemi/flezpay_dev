@@ -1,0 +1,342 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="keywords"
+      content="retail OS, careers, software engineering, commerce operations, merchant support"
+    />
+    <meta
+      name="description"
+      content="FlezPay is the operating system for modern retail and commerce."
+    />
+    <meta property="og:site_name" content="FlezPay" />
+    <meta property="og:url" content="https://flezpay.com/" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="FlezPay | The Operating System for Your Business"
+    />
+    <meta name="og:image" content="images/assets/ogg.png" />
+    <!-- For IE -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- For Resposive Device -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- For Window Tab Color -->
+    <!-- Chrome, Firefox OS and Opera -->
+    <meta name="theme-color" content="#1A4137" />
+    <!-- Windows Phone -->
+    <meta name="msapplication-navbutton-color" content="#1A4137" />
+    <!-- iOS Safari -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="#1A4137" />
+    <title>Career Details | FlezPay</title>
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="56x56"
+      href="/static/images/fav-icon/favicon.ico"
+    />
+    <!-- Bootstrap CSS -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/bootstrap.min.css"
+      media="all"
+    />
+    <!-- Main style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/style.min.css?v=2"
+      media="all"
+    />
+    <!-- responsive style sheet -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="/static/css/responsive.css"
+      media="all"
+    />
+
+    <!-- Fix Internet Explorer ______________________________________-->
+    <!--[if lt IE 9]>
+      <script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+      <script src="/static/vendor/html5shiv.js"></script>
+      <script src="/static/vendor/respond.js"></script>
+    <![endif]-->
+  </head>
+
+  <body>
+    <div class="main-page-wrapper">
+      <!-- ===================================================
+				Loading Transition
+			==================================================== -->
+      <div id="preloader">
+        <div id="ctn-preloader" class="ctn-preloader">
+          <div class="icon">
+            <img
+              src="/static/images/loader.svg"
+              alt=""
+              class="m-auto d-block"
+              width="60"
+            />
+          </div>
+          <div class="txt-loading">
+            <span data-text-preloader="F" class="letters-loading">F</span>
+            <span data-text-preloader="l" class="letters-loading">l</span>
+            <span data-text-preloader="e" class="letters-loading">e</span>
+            <span data-text-preloader="z" class="letters-loading">z</span>
+            <span data-text-preloader="P" class="letters-loading">P</span>
+            <span data-text-preloader="a" class="letters-loading">a</span>
+            <span data-text-preloader="y" class="letters-loading">y</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 
+		=============================================
+				Theme Main Menu
+		============================================== 
+		-->
+      {% include "partials/public_header.html" %}
+      <!-- /.theme-main-menu -->
+
+      <!-- 
+		=============================================
+			Inner Banner
+		============================================== 
+		-->
+      <!-- 
+		=============================================
+			Inner Banner
+		============================================== 
+		-->
+      <div
+        class="inner-banner-two light-bg text-center pt-200 md-pt-150 pb-85 lg-pb-50 position-relative"
+      >
+        <div class="container position-relative">
+          <div class="row">
+            <div class="col-xxl-8 col-xl-7 m-auto">
+              <ul class="style-none d-inline-flex justify-content-center pager">
+                <li><a href="/">Home</a></li>
+                <li>/</li>
+                <li><a href="/public/careers">Careers</a></li>
+                <li>/</li>
+                <li>
+                  {% if job %}{{ job.title }}{% else %}Job Opportunity{% endif %}
+                </li>
+              </ul>
+              <h1 class="hero-heading">
+                {% if job %}{{ job.title }}{% else %}Join Our Team{% endif %}
+              </h1>
+              <p class="text-lg">
+                {% if job %}{{ job.department }} &bull; {{ job.location }}
+                &bull; {{ job.get_job_type_display }}{% else %}Build the
+                operating system for modern business with FlezPay{% endif %}
+              </p>
+            </div>
+          </div>
+        </div>
+        <img
+          src="/static/images/lazy.svg"
+          data-src="/static/images/assets/ils_01.svg"
+          alt=""
+          class="lazy-img shapes shape_01"
+        />
+        <img
+          src="/static/images/lazy.svg"
+          data-src="/static/images/assets/ils_02.svg"
+          alt=""
+          class="lazy-img shapes shape_02"
+        />
+        <img
+          src="/static/images/lazy.svg"
+          data-src="/static/images/shape/shape_05.svg"
+          alt=""
+          class="lazy-img shapes shape_03"
+        />
+        <img
+          src="/static/images/lazy.svg"
+          data-src="/static/images/shape/shape_05.svg"
+          alt=""
+          class="lazy-img shapes shape_04"
+        />
+      </div>
+      <!-- /.inner-banner-two -->
+
+      <!--
+		=====================================================
+			Job Details & Application
+		=====================================================
+		-->
+      <div
+        class="team-details light-bg border-top pt-100 lg-pt-60 pb-150 lg-pb-80"
+      >
+        <div class="container">
+          {% if messages %}
+          <div class="mb-4">
+            {% for message in messages %}
+            <div
+              class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-3"
+              role="alert"
+            >
+              {{ message }}
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close"
+              ></button>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="bg-wrapper bg-white p-4 p-lg-5 rounded-4 shadow-sm">
+            <div class="row gx-lg-5">
+              <div class="col-lg-7">
+                <div class="job-description-wrap pe-lg-4">
+                  <div class="d-flex align-items-center gap-2 mb-3">
+                    <span
+                      class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fs-6"
+                      >{% if job %}{{ job.get_job_type_display }}{% else %}Full-Time{% endif %}</span
+                    >
+                    <span
+                      class="badge bg-light text-secondary border px-3 py-2 rounded-pill fs-6"
+                      ><i class="bi bi-geo-alt me-1"></i>{% if job %}{{ job.location }}{% else %}Remote / Hybrid{% endif %}</span
+                    >
+                    <span
+                      class="badge bg-light text-secondary border px-3 py-2 rounded-pill fs-6"
+                      ><i class="bi bi-building me-1"></i>{% if job %}{{ job.department }}{% else %}Engineering{% endif %}</span
+                    >
+                  </div>
+                  <h3 class="fw-bold mb-4">About the Position</h3>
+                  <div class="job-body text-secondary lh-lg fs-5">
+                    {% if job %} {{ job.description|linebreaks }} {% else %}
+                    <p>
+                      At FlezPay, we are reimagining business operations,
+                      payments, and point-of-sale infrastructure for thousands
+                      of retailers and commerce merchants worldwide.
+                    </p>
+                    <p>
+                      We look for curious, driven, and high-agency individuals
+                      who love building robust financial tools and intuitive
+                      consumer experiences.
+                    </p>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-5 mt-5 mt-lg-0">
+                <div class="p-4 p-xl-5 bg-light rounded-4 border">
+                  <h4 class="fw-bold mb-2">Apply for this Role</h4>
+                  <p class="text-muted small mb-4">
+                    Complete the form below to submit your application directly
+                    to our talent team.
+                  </p>
+                  <form method="POST" action="">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                      <label class="form-label fw-500">Full Name *</label>
+                      <input
+                        type="text"
+                        name="full_name"
+                        required
+                        class="form-control rounded-3"
+                        placeholder="e.g. Alex Johnson"
+                      />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label fw-500">Email Address *</label>
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        class="form-control rounded-3"
+                        placeholder="alex@example.com"
+                      />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label fw-500">Resume Link *</label>
+                      <input
+                        type="url"
+                        name="resume_link"
+                        required
+                        class="form-control rounded-3"
+                        placeholder="https://drive.google.com/your-resume"
+                      />
+                      <div class="form-text small">
+                        Public link to Google Drive, Dropbox, LinkedIn, or
+                        portfolio.
+                      </div>
+                    </div>
+                    <div class="mb-4">
+                      <label class="form-label fw-500"
+                        >Cover Letter / Note</label
+                      >
+                      <textarea
+                        name="cover_letter"
+                        rows="4"
+                        class="form-control rounded-3"
+                        placeholder="Tell us why you would be a great fit for FlezPay..."
+                      ></textarea>
+                    </div>
+                    <button
+                      type="submit"
+                      class="btn-four w-100 d-block text-center py-3"
+                    >
+                      Submit Application
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.team-details -->
+
+      <!--
+		=====================================================
+			Fancy Banner Three
+		=====================================================
+		-->
+      <div class="fancy-banner-three position-relative">
+        <div class="container">
+          <div class="row align-content-center">
+            <div class="col-lg-8 col-md-9">
+              <div class="title-one mb-20 lg-mb-10">
+                <h2 class="text-white">
+                  Ready to Modernize Your Retail Operations?
+                </h2>
+              </div>
+              <!-- /.title-one -->
+              <p class="text-lg m0 text-white opacity-75">
+                Get started with FlezPay today or speak with our retail team.
+              </p>
+            </div>
+            <div class="col-lg-4 col-md-3">
+              <a
+                href="/public/contact"
+                class="quote-btn tran5s rounded-circle d-flex align-items-center justify-content-center ms-auto"
+              >
+                <img
+                  src="/static/images/lazy.svg"
+                  data-src="/static/images/icon/icon_30.svg"
+                  alt=""
+                  class="lazy-img"
+                />
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- /.fancy-banner-three -->
+
+      {% include "partials/public_footer.html" %} {% include "partials/public_scripts.html" %}
+    </div>
+    <!-- /.main-page-wrapper -->
+  </body>
+</html>

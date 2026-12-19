@@ -1,0 +1,58 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Account Deletion Authorization - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+  Account Deletion Authorization
+</h1>
+<p class="body-text">You have requested to <strong>permanently delete your Flezpay account</strong>. This is a critical action that cannot be undone.</p>
+
+<div class="info-card" style="background-color: #fef2f2; border-color: #fecaca;">
+  <p style="margin-top:0; color: #991b1b;"><strong>WARNING: Permanent Deletion</strong></p>
+  <p style="margin-bottom:0; color: #991b1b;">Once confirmed, all your transaction history, account details, and stored data will be permanently removed and cannot be restored.</p>
+</div>
+
+<p class="body-text">To confirm account deletion, enter this authorization code:</p>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" class="pinput-table">
+  <tr>
+    {% for digit in auth_pin|stringformat:"s" %}
+    <td style="padding-right: 8px;">
+      <div class="pinput-box" style="border-color: #ef4444; color: #dc2626; background: #fef2f2;">{{ digit }}</div>
+    </td>
+    {% endfor %}
+  </tr>
+</table>
+
+<p class="body-text">This code will expire in <strong>10 minutes</strong>.</p>
+
+{% if location or time or device %}
+<div class="info-card">
+  <p style="margin-top:0;"><strong>Request Details:</strong></p>
+  {% if location %}
+  <p>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+    Location: <strong>{{ location }}</strong>
+  </p>
+  {% endif %}
+  {% if time %}
+  <p>
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Time: <strong>{{ time }}</strong>
+  </p>
+  {% endif %}
+  {% if device %}
+  <p style="margin-bottom:0;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+    Device: <strong>{{ device }}</strong>
+  </p>
+  {% endif %}
+</div>
+{% endif %}
+
+<p class="body-text" style="font-size: 13px; color: #6b7280;">If you did NOT request account deletion, please contact support immediately to secure your account.</p>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>The Flezpay Security Team</strong></p>
+{% endblock %}

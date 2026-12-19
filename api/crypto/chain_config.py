@@ -1,26 +1,42 @@
-"""Single source of truth for supported deposit asset and chain combinations."""
+"""Single source of truth for asset/network combinations and Circle chain codes."""
 
+BLOCKCHAINS = {
+    "mainnet": (
+        "MATIC", "ARB", "AVAX", "BASE", "SOL",
+    ),
+    "testnet": (
+        "MATIC-AMOY", "ARB-SEPOLIA", "AVAX-FUJI",
+        "BASE-SEPOLIA", "SOL-DEVNET",
+    ),
+}
+
+_USDC_NAMES = {
+    "MATIC": "Polygon",
+    "ARB": "Arbitrum",
+    "AVAX": "Avalanche",
+    "BASE": "Base",
+    "SOL": "Solana",
+    "MATIC-AMOY": "Polygon Amoy (Testnet)",
+    "ARB-SEPOLIA": "Arbitrum Sepolia (Testnet)",
+    "AVAX-FUJI": "Avalanche Fuji (Testnet)",
+    "BASE-SEPOLIA": "Base Sepolia (Testnet)",
+    "SOL-DEVNET": "Solana Devnet",
+}
+
+# Circle's API uses these blockchain codes when creating USDC wallets.
 ASSET_CHAINS = {
     "USDC": {
-        "ETH": {"name": "Ethereum", "circle_network": "ETH"},
-        "ETH-SEPOLIA": {"name": "Ethereum Sepolia (Testnet)", "circle_network": "ETH-SEPOLIA"},
-        "MATIC": {"name": "Polygon", "circle_network": "MATIC"},
-        "SOL": {"name": "Solana", "circle_network": "SOL"},
-        "SOL-DEVNET": {"name": "Solana Devnet", "circle_network": "SOL-DEVNET"},
-        "MATIC-AMOY": {"name": "Polygon Amoy", "circle_network": "MATIC-AMOY"},
-        "ARB": {"name": "Arbitrum", "circle_network": "ARB"},
-        "ARB-SEPOLIA": {"name": "Arbitrum Sepolia (Testnet)", "circle_network": "ARB-SEPOLIA"},
-        "AVAX": {"name": "Avalanche", "circle_network": "AVAX"},
-        "AVAX-FUJI": {"name": "Avalanche Fuji (Testnet)", "circle_network": "AVAX-FUJI"},
-        "BASE": {"name": "Base", "circle_network": "BASE"},
-        "BASE-SEPOLIA": {"name": "Base Sepolia (Testnet)", "circle_network": "BASE-SEPOLIA"},
-        "ARC-TESTNET": {"name": "Arc Testnet", "circle_network": None},
-        "BSC": {"name": "BNB Smart Chain", "circle_network": None},
-        "STELLAR": {"name": "Stellar", "circle_network": None},
-        "STELLAR-TESTNET": {"name": "Stellar Testnet", "circle_network": None},
+        code: {"name": _USDC_NAMES[code], "circle_network": code}
+        for code in (*BLOCKCHAINS["mainnet"], *BLOCKCHAINS["testnet"])
     },
+    # USDT remains locally generated and is not routed through Circle Wallets.
     "USDT": {
         "SOL": {"name": "Solana", "circle_network": None},
+        "SOL-DEVNET": {"name": "Solana Devnet", "circle_network": None},
+        "BASE": {"name": "Base", "circle_network": None},
+        "BASE-SEPOLIA": {"name": "Base Sepolia (Testnet)", "circle_network": None},
+        "MATIC": {"name": "Polygon", "circle_network": None},
+        "MATIC-AMOY": {"name": "Polygon Amoy (Testnet)", "circle_network": None},
         "BSC": {"name": "BNB Smart Chain", "circle_network": None},
         "ARB": {"name": "Arbitrum", "circle_network": None},
         "TRON": {"name": "Tron", "circle_network": None},
@@ -35,13 +51,13 @@ CHAIN_ALIASES = {
     "SOL": "SOL",
     "SOLANA": "SOL",
     "SOL DEVNET": "SOL-DEVNET",
+    "SOLANA DEVNET": "SOL-DEVNET",
     "ETH SEPOLIA": "ETH-SEPOLIA",
     "ARB SEPOLIA": "ARB-SEPOLIA",
     "AVAX FUJI": "AVAX-FUJI",
     "BASE SEPOLIA": "BASE-SEPOLIA",
-    "ARC": "ARC-TESTNET",
-    "ARC TESTNET": "ARC-TESTNET",
-    "STELLAR TESTNET": "STELLAR-TESTNET",
+    "MATIC AMOY": "MATIC-AMOY",
+    "POLYGON AMOY": "MATIC-AMOY",
     "BSC": "BSC",
     "BNB": "BSC",
     "BNB SMART CHAIN": "BSC",
@@ -53,19 +69,24 @@ CHAIN_ALIASES = {
     "ETHEREUM": "ETH",
     "MATIC": "MATIC",
     "POLYGON": "MATIC",
-    "MATIC AMOY": "MATIC-AMOY",
-    "POLYGON AMOY": "MATIC-AMOY",
     "AVAX": "AVAX",
     "AVALANCHE": "AVAX",
     "BASE": "BASE",
-    "STELLAR": "STELLAR",
-    "XLM": "STELLAR",
     "TRON": "TRON",
     "TRX": "TRON",
 }
 
 
 def normalize_chain(chain):
-    """Normalize a supported chain ID or common display name."""
+    """Normalize a Circle chain code or common display name."""
     label = str(chain or "").strip().upper().replace("_", " ").replace("-", " ")
-    return CHAIN_ALIASES.get(label)
+    return CHAIN_ALIASES.get(label) or (label.replace(" ", "-") if label in SUPPORTED_ASSET_CHAINS["USDC"] else None)
+
+
+def chain_environment(chain):
+    """Return ``mainnet`` or ``testnet`` for an allowed USDC Circle chain."""
+    code = str(chain or "").strip().upper()
+    for environment, chains in BLOCKCHAINS.items():
+        if code in chains:
+            return environment
+    return None

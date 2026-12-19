@@ -1,0 +1,618 @@
+{% if business.enable_whatsapp and business.store_whatsapp_number %}
+<!-- WhatsApp Widget -->
+<div id="whatsapp-widget" class="fixed bottom-6 left-6 z-[100] flex flex-col items-start gap-4 font-sans">
+    <!-- WhatsApp Chat Form (Hidden by default) -->
+    <div id="whatsapp-chat-form" class="hidden w-[320px] bg-bg-card border border-white/10 shadow-2xl rounded-2xl overflow-hidden origin-bottom-left transition-all relative">
+        <div class="bg-green-500 p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <svg class="w-5 h-5 fill-white shrink-0" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                </svg>
+                <div>
+                    <h3 class="font-bold text-white text-sm">Chat on WhatsApp</h3>
+                    <p class="text-[10px] text-white/80 leading-tight">Usually replies instantly</p>
+                </div>
+            </div>
+            <button onclick="toggleWhatsappForm()" class="text-white hover:bg-black/10 p-1.5 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <div class="p-4 bg-bg-dark/50 space-y-4">
+            <div class="bg-white/10 p-3 rounded-xl rounded-tl-none w-[85%]">
+                <p class="text-xs text-white">Hi there 👋<br>How can we help you today?</p>
+            </div>
+            <textarea id="whatsapp-message" rows="3" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-green-500 transition-all resize-none shadow-inner" placeholder="Type your message..."></textarea>
+            <button onclick="sendWhatsappMessage('{{ business.store_whatsapp_number }}')" class="w-full bg-green-500 text-white font-bold py-3 rounded-xl hover:bg-green-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-500/20">
+                <i data-lucide="send" class="w-4 h-4"></i> Start Chat
+            </button>
+        </div>
+    </div>
+
+    <!-- Toggle Button -->
+    <div class="relative group">
+        <div class="absolute inset-0 bg-green-500 rounded-full animate-ping opacity-75"></div>
+        <button onclick="toggleWhatsappForm()" class="w-14 h-14 bg-green-500 rounded-full shadow-xl shadow-green-500/30 flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all relative z-10">
+            <span class="absolute left-16 opacity-0 group-hover:opacity-100 bg-bg-card border border-white/10 px-3 py-1.5 rounded-lg text-xs font-bold text-white whitespace-nowrap transition-all duration-300 pointer-events-none transform -translate-x-2 group-hover:translate-x-0 hidden md:block">Chat on WhatsApp</span>
+            <svg class="w-7 h-7 fill-white" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+            </svg>
+        </button>
+    </div>
+</div>
+{% endif %}
+
+{% if business.enable_livechat %}
+<!-- Livechat Widget -->
+<div id="livechat-widget" class="fixed bottom-6 right-6 z-[100] font-sans">
+    <!-- Chat Window -->
+    <div id="livechat-window" class="hidden flex flex-col w-[350px] h-[500px] max-h-[80vh] bg-bg-card border border-white/10 shadow-2xl rounded-2xl overflow-hidden mb-4 transition-all origin-bottom-right">
+        <!-- Header -->
+        <div class="bg-primary p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <h3 class="font-bold text-bg-dark">{{ business.store_name }} Support</h3>
+            </div>
+            <div class="flex items-center gap-1">
+                <button onclick="endVisitorChat()" title="End Chat" class="text-bg-dark hover:bg-black/10 px-2 py-1.5 rounded-lg transition-colors text-xs font-bold">
+                    End
+                </button>
+                <button onclick="toggleChat()" class="text-bg-dark hover:bg-black/10 p-1.5 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Registration Screen -->
+        <div id="livechat-registration" class="flex-1 flex flex-col justify-center items-center p-6 bg-bg-dark/50 hidden">
+            <div class="text-center mb-6">
+                <i data-lucide="user-circle" class="w-12 h-12 text-primary mx-auto mb-2"></i>
+                <h4 class="text-lg font-bold text-white">Welcome!</h4>
+                <p class="text-xs text-slate-400 mt-1">Please introduce yourself to start chatting.</p>
+            </div>
+            <form id="livechat-reg-form" class="w-full space-y-3" onsubmit="event.preventDefault(); submitRegistration();">
+                <input type="text" id="reg-name" placeholder="Your Name" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-primary transition-all">
+                <input type="email" id="reg-email" placeholder="Your Email" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-primary transition-all">
+                <input type="tel" id="reg-phone" placeholder="Your Phone Number" class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-primary transition-all">
+                <button type="submit" class="w-full bg-primary text-bg-dark font-bold py-2.5 rounded-xl hover:bg-primary/90 transition-all mt-2">Start Chat</button>
+            </form>
+        </div>
+        
+        <!-- Messages -->
+        <div id="livechat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-bg-dark/50">
+            <div class="text-center text-xs text-slate-500 my-4">Chat started</div>
+            <div class="flex justify-start">
+                <div class="bg-white/10 text-white px-4 py-2 rounded-2xl rounded-tl-none max-w-[85%] text-sm">
+                    Hello! How can we help you today?
+                </div>
+            </div>
+        </div>
+        <!-- Input -->
+        <form id="livechat-form" class="p-3 border-t border-white/5 bg-bg-card flex flex-col gap-2" onsubmit="event.preventDefault(); submitVisitorMessage();">
+            <div id="livechat-attachment-preview" class="hidden flex items-center justify-between bg-bg-dark border border-white/10 rounded-xl px-4 py-2">
+                <div class="flex items-center gap-2 overflow-hidden">
+                    <i data-lucide="paperclip" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    <span id="livechat-attachment-name" class="text-xs text-white truncate"></span>
+                </div>
+                <button type="button" onclick="clearLivechatAttachment()" class="text-rose-500 hover:text-rose-400 ml-2 shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="flex gap-2 w-full">
+                <button type="button" onclick="document.getElementById('livechat-file-input').click()" class="bg-bg-dark border border-white/10 text-slate-400 p-2.5 rounded-xl hover:text-white transition-colors shrink-0">
+                    <i data-lucide="paperclip" class="w-4 h-4"></i>
+                </button>
+                <input type="file" id="livechat-file-input" class="hidden" accept="image/jpeg,image/png,image/jpg,application/pdf" onchange="handleLivechatAttachment(event)">
+                <input type="text" id="livechat-input" placeholder="Type your message..." class="flex-1 bg-bg-dark border border-white/10 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-primary transition-all" autocomplete="off">
+                <button type="submit" id="livechat-submit-btn" class="bg-primary text-bg-dark p-2.5 rounded-xl hover:bg-primary/90 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Notifications Container -->
+    <div id="livechat-notifications" class="absolute bottom-20 right-0 w-64 flex flex-col gap-2 items-end z-50 pointer-events-none">
+        <!-- Toasts injected here -->
+    </div>
+    
+    <!-- Toggle Button -->
+    <div class="relative group ml-auto">
+        <button onclick="toggleChat()" class="w-14 h-14 bg-primary rounded-full shadow-xl shadow-primary/30 flex items-center justify-center text-bg-dark hover:scale-105 active:scale-95 transition-all relative z-10">
+            <span class="absolute right-16 opacity-0 group-hover:opacity-100 bg-bg-card border border-white/10 px-3 py-1.5 rounded-lg text-xs font-bold text-white whitespace-nowrap transition-all duration-300 pointer-events-none transform translate-x-2 group-hover:translate-x-0 hidden md:block">Chat with Support</span>
+            <span id="livechat-unread-badge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-bg-dark">0</span>
+            <i data-lucide="message-circle" class="w-6 h-6"></i>
+        </button>
+    </div>
+</div>
+{% endif %}
+    <script>
+        // Initialize Lucide icons for the widgets
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+        const chatStoreSlug = "{{ business.store_slug }}";
+        // Generate a random session ID for the visitor if they don't have one
+        let sessionId = localStorage.getItem('flezpay_visitor_session');
+        if (!sessionId) {
+            sessionId = 'vs_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+            localStorage.setItem('flezpay_visitor_session', sessionId);
+        }
+        
+        let visitorName = localStorage.getItem('flezpay_visitor_name');
+        let visitorEmail = localStorage.getItem('flezpay_visitor_email');
+        let visitorPhone = localStorage.getItem('flezpay_visitor_phone');
+        let visitorCountry = localStorage.getItem('flezpay_visitor_country');
+        let visitorState = localStorage.getItem('flezpay_visitor_state');
+
+        async function fetchCountry() {
+            if (!visitorCountry || !visitorState) {
+                try {
+                    const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+                    const data = await res.json();
+                    if (data.country_code) {
+                        visitorCountry = data.country_code.toLowerCase();
+                        localStorage.setItem('flezpay_visitor_country', visitorCountry);
+                    }
+                    if (data.region) {
+                        visitorState = data.region;
+                        localStorage.setItem('flezpay_visitor_state', visitorState);
+                    }
+                } catch(e) {}
+            }
+        }
+        fetchCountry();
+
+        let chatWs = null;
+
+        function playNotificationSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.05);
+                gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.2);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.2);
+            } catch(e) {}
+        }
+
+        let unreadCount = 0;
+
+        function markMessagesAsRead() {
+            if (chatWs && chatWs.readyState === WebSocket.OPEN) {
+                chatWs.send(JSON.stringify({ type: 'mark_as_read' }));
+            }
+        }
+
+        function toggleChat() {
+            const win = document.getElementById('livechat-window');
+            win.classList.toggle('hidden');
+            
+            if (!win.classList.contains('hidden')) {
+                // Clear notifications & unread badge
+                document.getElementById('livechat-notifications').innerHTML = '';
+                unreadCount = 0;
+                document.getElementById('livechat-unread-badge').classList.add('hidden');
+                
+                markMessagesAsRead();
+                
+                if (!visitorName || !visitorEmail) {
+                    document.getElementById('livechat-registration').classList.remove('hidden');
+                    document.getElementById('livechat-messages').classList.add('hidden');
+                    document.getElementById('livechat-form').classList.add('hidden');
+                    document.getElementById('reg-name').focus();
+                } else {
+                    document.getElementById('livechat-registration').classList.add('hidden');
+                    document.getElementById('livechat-messages').classList.remove('hidden');
+                    document.getElementById('livechat-form').classList.remove('hidden');
+                    document.getElementById('livechat-input').focus();
+                    if (!chatWs) initVisitorChat();
+                }
+            }
+        }
+        
+        function showNotification(msgText) {
+            unreadCount++;
+            const badge = document.getElementById('livechat-unread-badge');
+            badge.textContent = unreadCount;
+            badge.classList.remove('hidden');
+
+            const container = document.getElementById('livechat-notifications');
+            const toast = document.createElement('div');
+            toast.className = 'bg-bg-card border border-white/10 shadow-lg rounded-xl p-3 text-sm text-white w-full pointer-events-auto cursor-pointer transform transition-all duration-300 translate-y-4 opacity-0';
+            toast.innerHTML = `
+                <div class="flex items-center gap-2 mb-1">
+                    <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span class="font-bold text-[10px] text-primary uppercase tracking-widest">New Message</span>
+                </div>
+                <p class="truncate opacity-90 text-xs">${msgText}</p>
+            `;
+            toast.onclick = () => {
+                toggleChat();
+            };
+            container.appendChild(toast);
+            
+            // Trigger animation
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+            
+            // Auto dismiss after 6 seconds
+            setTimeout(() => {
+                if (container.contains(toast)) {
+                    toast.classList.add('opacity-0', 'scale-95');
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 6000);
+        }
+        
+        function submitRegistration() {
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const phone = document.getElementById('reg-phone').value.trim();
+            if (name && email) {
+                visitorName = name;
+                visitorEmail = email;
+                visitorPhone = phone;
+                localStorage.setItem('flezpay_visitor_name', name);
+                localStorage.setItem('flezpay_visitor_email', email);
+                if (phone) localStorage.setItem('flezpay_visitor_phone', phone);
+                
+                document.getElementById('livechat-registration').classList.add('hidden');
+                document.getElementById('livechat-messages').classList.remove('hidden');
+                document.getElementById('livechat-form').classList.remove('hidden');
+                
+                initVisitorChat();
+            }
+        }
+
+        function initVisitorChat() {
+            if (chatWs && (chatWs.readyState === WebSocket.OPEN || chatWs.readyState === WebSocket.CONNECTING)) {
+                if (chatWs.readyState === WebSocket.OPEN) {
+                    // Already connected via presence — just send init again with name/email
+                    chatWs.send(JSON.stringify({
+                        type: 'visitor_init',
+                        country: visitorCountry,
+                        state: visitorState,
+                        current_url: window.location.href,
+                        name: visitorName,
+                        email: visitorEmail,
+                        phone: visitorPhone
+                    }));
+                }
+                return;
+            }
+
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/livechat/visitor/${chatStoreSlug}/${sessionId}/`;
+            
+            chatWs = new WebSocket(wsUrl);
+            
+            chatWs.onopen = () => {
+                console.log("Connected to livechat");
+                chatWs.send(JSON.stringify({
+                    type: 'visitor_init',
+                    country: visitorCountry,
+                    current_url: window.location.href,
+                    name: visitorName,
+                    email: visitorEmail,
+                    phone: visitorPhone
+                }));
+                
+                const win = document.getElementById('livechat-window');
+                if (win && !win.classList.contains('hidden')) {
+                    markMessagesAsRead();
+                }
+                
+                if (window.livechatPingInterval) clearInterval(window.livechatPingInterval);
+                window.livechatPingInterval = setInterval(() => {
+                    if (chatWs && chatWs.readyState === WebSocket.OPEN) {
+                        chatWs.send(JSON.stringify({ type: 'ping' }));
+                    }
+                }, 30000);
+            };
+            
+            chatWs.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                if (data.type === 'chat_message') {
+                    appendVisitorMessage(data.message);
+                    if (data.message.sender_type !== 'visitor') {
+                        playNotificationSound();
+                        const win = document.getElementById('livechat-window');
+                        if (win.classList.contains('hidden')) {
+                            showNotification(data.message.message_text);
+                        } else {
+                            markMessagesAsRead();
+                        }
+                    }
+                } else if (data.type === 'chat_history') {
+                    const container = document.getElementById('livechat-messages');
+                    container.innerHTML = '<div class="text-center text-xs text-slate-500 my-4">Chat started</div>';
+                    data.messages.forEach(appendVisitorMessage);
+                }
+            };
+            
+            chatWs.onclose = () => {
+                console.log("Disconnected from livechat");
+                chatWs = null;
+                if (window.livechatPingInterval) clearInterval(window.livechatPingInterval);
+                // Reconnect presence after 5s
+                setTimeout(initPresence, 5000);
+            };
+        }
+
+        // Connect on page load for presence tracking (shows visitor in dashboard immediately)
+        function initPresence() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/livechat/visitor/${chatStoreSlug}/${sessionId}/`;
+            chatWs = new WebSocket(wsUrl);
+            chatWs.onopen = () => {
+                chatWs.send(JSON.stringify({
+                    type: 'visitor_init',
+                    country: visitorCountry,
+                    current_url: window.location.href,
+                    name: visitorName || null,
+                    email: visitorEmail || null,
+                    phone: visitorPhone || null
+                }));
+                
+                const win = document.getElementById('livechat-window');
+                if (win && !win.classList.contains('hidden')) {
+                    markMessagesAsRead();
+                }
+                
+                if (window.livechatPingInterval) clearInterval(window.livechatPingInterval);
+                window.livechatPingInterval = setInterval(() => {
+                    if (chatWs && chatWs.readyState === WebSocket.OPEN) {
+                        chatWs.send(JSON.stringify({ type: 'ping' }));
+                    }
+                }, 30000);
+            };
+            chatWs.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                if (data.type === 'chat_message') {
+                    appendVisitorMessage(data.message);
+                    if (data.message.sender_type !== 'visitor') {
+                        playNotificationSound();
+                        const win = document.getElementById('livechat-window');
+                        if (win.classList.contains('hidden')) {
+                            showNotification(data.message.message_text);
+                        } else {
+                            markMessagesAsRead();
+                        }
+                    }
+                } else if (data.type === 'chat_history') {
+                    const container = document.getElementById('livechat-messages');
+                    if (container) {
+                        container.innerHTML = '<div class="text-center text-xs text-slate-500 my-4">Chat started</div>';
+                        data.messages.forEach(appendVisitorMessage);
+                    }
+                }
+            };
+            chatWs.onclose = () => {
+                chatWs = null;
+                if (window.livechatPingInterval) clearInterval(window.livechatPingInterval);
+                setTimeout(initPresence, 5000);
+            };
+        }
+
+        function endVisitorChat() {
+            Swal.fire({
+                title: 'End Chat Session?',
+                text: "Are you sure you want to end this chat session?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#334155',
+                confirmButtonText: 'Yes, end it',
+                background: '#0f0f0f',
+                color: '#ffffff',
+                customClass: {
+                    popup: 'border border-white/10 rounded-2xl'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    if (chatWs && chatWs.readyState === WebSocket.OPEN) {
+                        chatWs.send(JSON.stringify({ type: 'close_chat' }));
+                    }
+                    const container = document.getElementById('livechat-messages');
+                    if (container) {
+                        container.innerHTML = '<div class="text-center text-xs text-slate-500 my-4">Chat session ended. To start a new session, please send another message.</div>';
+                    }
+                }
+            });
+        }
+
+        // Start presence tracking immediately
+        initPresence();
+
+        let pendingAttachmentFile = null;
+
+        function handleLivechatAttachment(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.size > 5 * 1024 * 1024) {
+                if(typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'File too large (max 5MB)',
+                        background: '#0f0f0f',
+                        color: '#ffffff',
+                        customClass: { popup: 'border border-white/10 rounded-2xl' }
+                    });
+                } else {
+                    alert('File too large (max 5MB)');
+                }
+                event.target.value = '';
+                return;
+            }
+
+            pendingAttachmentFile = file;
+            document.getElementById('livechat-attachment-name').textContent = file.name;
+            document.getElementById('livechat-attachment-preview').classList.remove('hidden');
+        }
+
+        function clearLivechatAttachment() {
+            pendingAttachmentFile = null;
+            document.getElementById('livechat-file-input').value = '';
+            document.getElementById('livechat-attachment-preview').classList.add('hidden');
+            document.getElementById('livechat-attachment-name').textContent = '';
+        }
+
+        async function submitVisitorMessage() {
+            const input = document.getElementById('livechat-input');
+            const text = input.value.trim();
+            const btn = document.getElementById('livechat-submit-btn');
+
+            if (!text && !pendingAttachmentFile) return;
+
+            if (btn) btn.disabled = true;
+
+            let attachmentUrl = null;
+            let attachmentType = null;
+
+            if (pendingAttachmentFile) {
+                const formData = new FormData();
+                formData.append('file', pendingAttachmentFile);
+                try {
+                    const res = await fetch('/api/livechat/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        attachmentUrl = data.url;
+                        attachmentType = data.type;
+                    } else {
+                        if(typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: data.message || 'Failed to upload file',
+                                background: '#0f0f0f',
+                                color: '#ffffff',
+                                customClass: { popup: 'border border-white/10 rounded-2xl' }
+                            });
+                        } else {
+                            alert(data.message || 'Failed to upload file');
+                        }
+                        if (btn) btn.disabled = false;
+                        return;
+                    }
+                } catch (e) {
+                    if(typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Failed to upload file',
+                            background: '#0f0f0f',
+                            color: '#ffffff',
+                            customClass: { popup: 'border border-white/10 rounded-2xl' }
+                        });
+                    } else {
+                        alert('Failed to upload file');
+                    }
+                    if (btn) btn.disabled = false;
+                    return;
+                }
+            }
+
+            if (!chatWs || chatWs.readyState !== WebSocket.OPEN) {
+                initVisitorChat();
+                setTimeout(() => doSendVisitorMessage(text, input, attachmentUrl, attachmentType, btn), 500);
+            } else {
+                doSendVisitorMessage(text, input, attachmentUrl, attachmentType, btn);
+            }
+        }
+
+        function doSendVisitorMessage(text, input, attachmentUrl, attachmentType, btn) {
+            if (chatWs && chatWs.readyState === WebSocket.OPEN) {
+                chatWs.send(JSON.stringify({
+                    type: 'visitor_message',
+                    message: text,
+                    attachment: attachmentUrl,
+                    attachment_type: attachmentType,
+                    current_url: window.location.href
+                }));
+                appendVisitorMessage({
+                    sender_type: 'visitor',
+                    message_text: text,
+                    attachment: attachmentUrl,
+                    attachment_type: attachmentType,
+                    created_at: new Date().toISOString()
+                });
+                input.value = '';
+                clearLivechatAttachment();
+            }
+            if (btn) btn.disabled = false;
+        }
+
+        function appendVisitorMessage(msg) {
+            const container = document.getElementById('livechat-messages');
+            const isVisitor = msg.sender_type === 'visitor';
+            
+            let attachmentHtml = '';
+            if (msg.attachment) {
+                if (msg.attachment_type === 'image' || msg.attachment.match(/\.(jpeg|jpg|gif|png)$/) != null) {
+                    attachmentHtml = `<img src="${msg.attachment}" onclick="openLightbox('${msg.attachment}')" class="max-w-full rounded-xl mt-2 mb-1 cursor-pointer hover:opacity-90 transition-opacity" style="max-height: 200px; object-fit: contain;">`;
+                } else {
+                    attachmentHtml = `<a href="${msg.attachment}" download target="_blank" class="flex items-center gap-2 bg-black/20 p-2 rounded-xl mt-2 mb-1 text-xs hover:bg-black/30 transition-colors"><i data-lucide="download" class="w-4 h-4 shrink-0"></i><span class="truncate">Download PDF</span></a>`;
+                }
+            }
+
+            const html = `
+                <div class="flex ${isVisitor ? 'justify-end' : 'justify-start'} w-full">
+                    <div class="max-w-[85%] rounded-2xl px-4 py-2 ${isVisitor ? 'bg-primary text-bg-dark rounded-br-none' : 'bg-white/10 text-white rounded-tl-none'} text-sm break-words flex flex-col">
+                        ${msg.message_text ? `<span>${msg.message_text}</span>` : ''}
+                        ${attachmentHtml}
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // WhatsApp Form Logic
+        function toggleWhatsappForm() {
+            const form = document.getElementById('whatsapp-chat-form');
+            form.classList.toggle('hidden');
+            if (!form.classList.contains('hidden')) {
+                document.getElementById('whatsapp-message').focus();
+            }
+        }
+        
+        function sendWhatsappMessage(phone) {
+            const msg = document.getElementById('whatsapp-message').value.trim();
+            // Clean phone number (remove +, spaces, dashes)
+            const cleanPhone = phone.replace(/[^0-9]/g, '');
+            let url = `https://wa.me/${cleanPhone}`;
+            if (msg) {
+                url += `?text=${encodeURIComponent(msg)}`;
+            }
+            window.open(url, '_blank');
+            document.getElementById('whatsapp-chat-form').classList.add('hidden');
+            document.getElementById('whatsapp-message').value = '';
+        }
+
+        // Image Lightbox
+        function openLightbox(url) {
+            const html = `
+                <div id="image-lightbox" class="fixed inset-0 z-[9999] bg-black/90 flex items-center justify-center p-4 backdrop-blur-sm cursor-zoom-out" onclick="this.remove()">
+                    <img src="${url}" class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl cursor-default" onclick="event.stopPropagation()">
+                    <button onclick="this.parentElement.remove()" class="absolute top-4 right-4 text-white hover:text-rose-500 bg-black/50 p-2 rounded-full transition-colors cursor-pointer">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', html);
+            if(window.lucide) lucide.createIcons();
+        }
+    </script>

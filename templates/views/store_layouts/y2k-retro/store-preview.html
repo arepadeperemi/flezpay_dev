@@ -1,0 +1,1220 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<!DOCTYPE html>
+<html lang="en" class="{{ business.store_theme|default:'dark' }}">
+<head>
+    <script>
+        (function() {
+            var theme = document.documentElement.className;
+            if (theme === 'system' || theme === 'visitor') {
+                var slug = '{{ business.store_slug|escapejs }}';
+                var stored = localStorage.getItem('visitor_theme_' + slug);
+                if (stored) {
+                    document.documentElement.className = stored;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.className = 'dark';
+                } else {
+                    document.documentElement.className = 'light';
+                }
+            }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{{ business.store_name }} | FlezPay Store</title>
+    {% if business.business_image %}
+    <link rel="icon" type="image/x-icon" href="{{ business.business_image.url }}">
+    <meta property="og:image" content="{{ business.business_image.url }}">
+    <meta name="twitter:image" content="{{ business.business_image.url }}">
+    {% else %}
+    <link rel="icon" type="image/x-icon" href="{% static 'logo/favicon.ico' %}">
+    {% endif %}
+    <meta property="og:title" content="{{ business.store_name }} | FlezPay Store">
+    <meta property="og:description" content="{{ business.store_description|default:'' }}">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ business.store_name }} | FlezPay Store">
+    <meta name="twitter:description" content="{{ business.store_description|default:'' }}">
+    <script>
+        window.STORE_IS_OPEN = {{ is_store_open|yesno:"true,false" }};
+        window.STORE_CURRENCY_SYMBOL = "{{ business.user.details.first.currency|currency_symbol|default:'₦' }}";
+        window.STORE_CURRENCY_CODE = "{{ business.user.details.first.currency|default:'NGN' }}";
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '{{ business.store_accent_color|default:"#10b981" }}',
+                        'bg-dark': '#050505',
+                        'bg-card': '#0f0f0f',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Roboto', 'Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Manrope', 'Outfit', 'Poppins', 'sans-serif'],
+                        manrope: ['Manrope', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                        inter: ['Inter', 'sans-serif'],
+                        poppins: ['Poppins', 'sans-serif'],
+                        roboto: ['Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .font-manrope {
+            font-family: 'Manrope', sans-serif !important;
+        }
+        .font-outfit {
+            font-family: 'Outfit', sans-serif !important;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #050505;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(15, 15, 15, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Light Theme Overrides */
+        html.light body, html.light .bg-bg-dark { background-color: #f8fafc !important; color: #1e293b !important; }
+        html.light .bg-bg-dark\/90 { background-color: rgba(248, 250, 252, 0.9) !important; }
+        html.light .bg-bg-dark\/80 { background-color: rgba(248, 250, 252, 0.8) !important; }
+        html.light .bg-bg-dark\/70 { background-color: rgba(248, 250, 252, 0.7) !important; }
+        html.light .bg-bg-dark\/50 { background-color: rgba(248, 250, 252, 0.5) !important; }
+        html.light .from-bg-dark\/90 { --tw-gradient-from: rgba(248, 250, 252, 0.9) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(248, 250, 252, 0)) !important; }
+        html.light .bg-bg-card { background-color: #ffffff !important; border-color: rgba(0,0,0,0.05) !important; }
+        html.light .glass-card { background: rgba(255, 255, 255, 0.7) !important; border-color: rgba(0, 0, 0, 0.05) !important; }
+        html.light .text-white:not(.always-white) { color: #0f172a !important; }
+        html.light .always-white { color: #ffffff !important; }
+        html.light .text-white\/80 { color: rgba(15, 23, 42, 0.8) !important; }
+        html.light .text-white\/60 { color: rgba(15, 23, 42, 0.6) !important; }
+        html.light .text-slate-200 { color: #1e293b !important; }
+        html.light .text-slate-300 { color: #334155 !important; }
+        html.light .text-slate-400 { color: #475569 !important; }
+        html.light .text-slate-500 { color: #64748b !important; }
+        html.light .border-white\/5:not(:hover), html.light .border-white\/10:not(:hover), html.light .border-white\/20:not(:hover) { border-color: rgba(0, 0, 0, 0.15) !important; }
+        html.light nav, html.light header { background-color: rgba(255, 255, 255, 0.8) !important; border-bottom-color: rgba(0, 0, 0, 0.08) !important; }
+        html.light .bg-white\/5:not(:hover) { background-color: rgba(0, 0, 0, 0.03) !important; }
+        html.light .bg-white\/10:not(:hover) { background-color: rgba(0, 0, 0, 0.06) !important; }
+        html.light input, html.light textarea { 
+            background-color: #ffffff !important; 
+            color: #0f172a !important; 
+            border: 1px solid rgba(0, 0, 0, 0.1) !important; 
+        }
+        html.light input:focus, html.light textarea:focus {
+            border-color: {{ business.store_accent_color|default:"#10b981" }} !important;
+            box-shadow: 0 0 0 4px {{ business.store_accent_color|default:"#10b981" }}20 !important;
+        }
+        .aura-glow {
+            position: fixed;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, {{ business.store_accent_color|default:"#10b981" }}20 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(100px);
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #2a2a2a; }
+
+        .nebula-gradient {
+            background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%);
+        }
+
+        /* Cyberpunk scan line animation */
+        @keyframes cyberpunk-scan {
+            0% { top: 0%; opacity: 0.3; }
+            50% { opacity: 0.8; }
+            100% { top: 100%; opacity: 0.3; }
+        }
+        .cyber-scan-line {
+            animation: cyberpunk-scan 3s linear infinite;
+        }
+
+        /* Y2K dotted grid background overrides */
+        .y2k-dotted {
+            background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1.5px, transparent 1.5px) !important;
+            background-size: 20px 20px !important;
+        }
+        html.dark .y2k-dotted {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px) !important;
+            background-size: 20px 20px !important;
+        }
+
+        /* 3D Spatial Layout Classes */
+        .spatial-container {
+            perspective: 1000px;
+        }
+        .spatial-card {
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s, box-shadow 0.6s;
+            transform-style: preserve-3d;
+        }
+        .spatial-card:hover {
+            transform: translateY(-12px) rotateX(4deg) rotateY(-4deg) !important;
+        }
+        /* Custom Category Pill Styling for Robust Light/Dark Theme Switching */
+        .category-pill {
+            background-color: transparent !important;
+            border-color: transparent !important;
+            color: #64748b !important; /* text-slate-500 */
+            transition: all 0.2s ease-in-out;
+        }
+        html.light .category-pill {
+            color: #475569 !important; /* text-slate-600 */
+        }
+        html.dark .category-pill {
+            color: #94a3b8 !important; /* text-slate-400 */
+        }
+        .category-pill:hover {
+            background-color: #f1f5f9 !important; /* bg-slate-100 */
+            color: #0f172a !important; /* text-slate-900 */
+        }
+        html.dark .category-pill:hover {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            color: #ffffff !important;
+        }
+        html.light .category-pill.active {
+            background-color: #0f172a !important; /* dark slate/black background in light theme */
+            border-color: #0f172a !important;
+            color: #ffffff !important;
+        }
+        html.dark .category-pill.active {
+            background-color: rgba(255, 255, 255, 0.1) !important; /* light grey in dark theme */
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            color: #ffffff !important;
+        }
+
+        /* Curated Premium Layout Tokens: Horizon Luxe */
+        .luxe-horizon-glow {
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.12);
+        }
+        html.light .luxe-horizon-card {
+            background-color: #ffffff !important;
+            border-color: rgba(245, 158, 11, 0.25) !important;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+        }
+        html.light .luxe-horizon-text {
+            color: #1c1917 !important;
+        }
+        html.light .luxe-horizon-subtext {
+            color: #78716c !important;
+        }
+
+        /* Curated Premium Layout Tokens: Atelier Vanguard */
+        .vanguard-grid-pattern {
+            background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        html.light .vanguard-grid-pattern {
+            background-image: linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        html.light .vanguard-card {
+            background-color: #ffffff !important;
+            border-color: #e2e8f0 !important;
+        }
+    </style>
+    {% if business.developer_mode_enabled and business.store_head_scripts %}
+        {{ business.store_head_scripts|safe }}
+    {% endif %}
+</head>
+<body class="font-sans antialiased">
+    {% include "views/partials/promo_banner.html" %}
+    <!-- Visual Accents -->
+    <div class="aura-glow top-[-400px] left-[-200px]"></div>
+    <div class="aura-glow bottom-[-400px] right-[-200px]"></div>
+
+    <!-- Navigation -->
+    
+        <!-- Standard Navigation (Preserved for existing layouts) -->
+        <nav class="fixed top-0 left-0 right-0 z-50 h-24 flex items-center justify-between px-4 md:px-16 border-b border-white/5 bg-bg-dark/80 backdrop-blur-xl">
+            <div class="flex items-center gap-2 md:gap-4 shrink-0 z-10">
+                <!-- Mobile Menu Toggle -->
+                <button type="button" onclick="toggleMobileMenu()" class="md:hidden relative w-10 h-10 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                
+                <a href="/" class="hidden md:block">
+                    {% if business.business_image %}
+                        <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-10 md:h-12 w-auto max-w-[100px] md:max-w-[160px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert">
+                    {% else %}
+                        <div class="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-base md:text-lg">
+                            {{ business.store_name|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                </a>
+            </div>
+
+            <!-- Centered Mobile Logo -->
+            <div class="md:hidden absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-auto max-w-[45vw]">
+                <a href="/" class="flex items-center justify-center">
+                    {% if business.business_image %}
+                        <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-9 w-auto max-w-[130px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert">
+                    {% else %}
+                        <span class="text-base font-display font-bold tracking-tight text-slate-900 dark:text-white line-clamp-1 truncate text-center">
+                            {{ business.store_name }}
+                        </span>
+                    {% endif %}
+                </a>
+            </div>
+
+            <div class="hidden md:flex items-center gap-10">
+                <a href="/" class="text-sm font-medium text-slate-400 hover:text-white transition-colors">Home</a>
+                <a href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}" class="text-sm font-medium text-slate-400 hover:text-white transition-colors">New Arrivals</a>
+                <a href="{% store_url business.store_slug 'store_page' 'best-sellers' %}" class="text-sm font-medium text-slate-400 hover:text-white transition-colors">Best Sellers</a>
+                <a href="{% platform_url 'help_center' %}" class="text-sm font-medium text-slate-400 hover:text-white transition-colors">Support</a>
+            </div>
+            <div class="flex items-center gap-2 md:gap-4 shrink-0 z-10">
+                {% if business.store_theme == 'visitor' %}
+                <button onclick="toggleVisitorTheme()" title="Toggle Theme" class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0">
+                    <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                </button>
+                {% endif %}
+                <button type="button" onclick="openMobileSearch()" class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                </button>
+                <button onclick="toggleCart()" class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0">
+                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    <span class="cart-badge absolute -top-1 -right-1 w-4 h-4 md:w-5 md:h-5 bg-primary rounded-full text-[10px] text-black font-bold flex items-center justify-center" style="display: none;">0</span>
+                </button>
+            </div>
+        </nav>
+
+    <!-- Mobile Menu Drawer -->
+    <div id="mobile-menu-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/60 z-[60] hidden backdrop-blur-sm transition-opacity opacity-0"></div>
+    <div id="mobile-menu-drawer" class="fixed top-0 left-0 h-full w-[280px] bg-bg-card dark:bg-bg-dark border-r border-slate-200 dark:border-white/5 z-[70] transform -translate-x-full transition-transform duration-300 flex flex-col p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-8">
+            <a href="/">
+                {% if business.business_image %}
+                    <img src="{{ business.business_image.url }}" alt="{{ business.store_name }}" class="h-8 w-auto max-w-[120px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert">
+                {% else %}
+                    <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-sm">
+                        {{ business.store_name|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+            </a>
+            <button onclick="toggleMobileMenu()" class="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="flex flex-col gap-4 overflow-y-auto">
+            <a href="/" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Home</a>
+
+            <!-- Mobile Categories Dropdown / Accordion -->
+            <div class="border-y border-slate-200 dark:border-white/10 py-3">
+                <button type="button" onclick="toggleMobileCategories()" class="w-full flex items-center justify-between text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-primary"></i>
+                        <span>Categories</span>
+                    </span>
+                    <i id="mobile-categories-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+                </button>
+                <div id="mobile-categories-list" class="hidden flex-col gap-1 pt-3 pl-2">
+                    <a href="?category=all" onclick="toggleMobileMenu()" class="flex items-center justify-between py-2 px-2.5 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
+                        <span>All Categories</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold">{{ all_items|length }}</span>
+                    </a>
+                    {% regroup all_items|dictsort:"item_category" by item_category as mobile_nav_categories %}
+                    {% for cat in mobile_nav_categories %}
+                        {% if cat.grouper %}
+                        <a href="?category={{ cat.grouper|lower }}" onclick="toggleMobileMenu()" class="flex items-center justify-between py-2 px-2.5 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
+                            <span class="truncate">{{ cat.grouper|title }}</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold">{{ cat.list|length }}</span>
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <a href="{% store_url business.store_slug 'store_blog_list' %}" onclick="toggleMobileMenu()" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Blog & News</a>
+            <a href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">New Arrivals</a>
+            <a href="{% store_url business.store_slug 'store_page' 'best-sellers' %}" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Best Sellers</a>
+            <a href="{% platform_url 'help_center' %}" class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">Support</a>
+        </div>
+    </div>
+
+    <!-- Unified Hero / Banner Section -->
+    <div class="relative w-full {% if business.store_banner %}min-h-[35vh] md:min-h-[45vh] flex items-end{% else %}pt-32 pb-8{% endif %}">
+        {% if business.store_banner %}
+        <img src="{{ business.store_banner.url }}" alt="Store Banner" class="absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-50 dark:from-bg-dark via-slate-50/80 dark:via-bg-dark/80 to-transparent pointer-events-none"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-50/95 dark:from-bg-dark/95 via-slate-50/50 dark:via-bg-dark/50 to-transparent pointer-events-none"></div>
+        {% endif %}
+        
+        <!-- Constrained Content Wrapper -->
+        <div class="relative z-10 w-full max-w-7xl mx-auto px-8 md:px-16 {% if business.store_banner %}pt-28 pb-10 md:pb-16{% else %}text-center md:text-left{% endif %} flex flex-col md:flex-row md:items-end justify-between gap-10">
+            <div class="max-w-2xl">
+
+                {% if not business.hide_store_name %}
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-manrope font-bold md:font-extrabold text-white mb-3 sm:mb-4 leading-tight tracking-tight drop-shadow-sm">
+                    {{ business.store_name }}
+                </h1>
+                {% endif %}
+                
+                {% if business.store_description %}
+                <p class="text-sm sm:text-base {% if business.store_banner %}text-slate-200{% else %}text-slate-400{% endif %} font-light leading-relaxed drop-shadow-sm max-w-xl">
+                    {{ business.store_description }}
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="pt-8 pb-24 px-8 md:px-16 max-w-7xl mx-auto">
+
+        {% if hot_items and not business.hide_hot_products and not is_category_page or hot_items and not business.hide_hot_products and is_category_page and category_layout != 'categorized' %}
+        <!-- Hot Products Section -->
+        <div class="mb-10 relative">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-3xl font-display font-extrabold text-white flex items-center gap-3">
+                    <i data-lucide="flame" class="w-8 h-8 text-orange-500"></i>
+                    Hot Products
+                </h2>
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('hot-carousel').scrollBy({left: -300, behavior: 'smooth'})" class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="document.getElementById('hot-carousel').scrollBy({left: 300, behavior: 'smooth'})" class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="hot-carousel" class="flex overflow-x-auto gap-4 md:gap-6 pb-4 snap-x snap-mandatory hide-scrollbar scroll-smooth">
+                {% for item in hot_items %}
+                <div class="w-[calc(50%-8px)] md:w-[calc(25%-18px)] flex-none snap-start wrapper-card">
+                    {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if is_category_page and category_layout == 'categorized' %}
+        <div class="w-full mb-8">
+            <a href="{% store_url business.store_slug %}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-white transition-colors px-4 py-2.5 rounded-xl bg-bg-card border border-white/10 shadow-sm hover:bg-white/5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Back to Store</span>
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="flex flex-col lg:flex-row gap-8 lg:gap-16 items-start relative">
+
+            <!-- Sidebar: Search & Categories -->
+            {% if category_layout != 'categorized' %}
+            
+                <!-- Standard Sidebar (For existing 8 layouts) -->
+                <div id="mobile-sidebar" class="w-[calc(100%+4rem)] md:w-[calc(100%+8rem)] lg:w-64 shrink-0 flex flex-col gap-2 lg:gap-8 sticky top-24 lg:top-32 z-20 pt-4 pb-2 lg:pt-0 lg:pb-0 -mx-8 px-8 md:-mx-16 md:px-16 lg:mx-0 lg:px-0 transition-all duration-300">
+                    <div class="relative w-full">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 hidden lg:block">Categories</h3>
+                        <div class="flex lg:flex-col items-start gap-2 overflow-x-auto hide-scrollbar pb-4 lg:pb-0 w-full pr-16 lg:pr-0" id="category-pills">
+                            <a href="?category=all" class="category-pill whitespace-nowrap lg:whitespace-normal text-left px-5 lg:px-4 py-2 lg:py-2.5 rounded-full lg:rounded-xl lg:w-full {% if current_category == 'all' or not current_category %}active{% endif %} text-sm font-bold border transition-all" data-category="all">All Items</a>
+                            {% regroup all_items|dictsort:"item_category" by item_category as category_list %}
+                            {% for category in category_list %}
+                                {% if category.grouper %}
+                                <a href="?category={{ category.grouper|lower }}" class="category-pill whitespace-nowrap lg:whitespace-normal text-left px-5 lg:px-4 py-2 lg:py-2.5 rounded-full lg:rounded-xl lg:w-full {% if current_category == category.grouper|lower %}active{% endif %} text-sm font-medium border transition-all" data-category="{{ category.grouper|lower }}">{{ category.grouper|title }}</a>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            
+            {% endif %}
+
+            <!-- Products Section -->
+            <div class="flex-1 w-full min-w-0 {% if is_category_page and category_layout == 'categorized' %}mt-4{% endif %}">
+                <!-- Skeleton Loader -->
+                <div id="skeleton-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    {% for i in "123456" %}
+                    <div class="aspect-square rounded-2xl bg-white/5 animate-pulse"></div>
+                    {% endfor %}
+                </div>
+
+        <!-- Products Container -->
+        <div id="products-container" class="hidden opacity-0 transition-opacity duration-500">
+        
+        {% if category_layout != 'categorized' or current_category != 'all' %}
+
+            <!-- Y2K Pop Retro Layout -->
+            <div class="p-6 bg-[#fffffa] dark:bg-[#0c0c09] border-[3px] border-black dark:border-white/20 rounded-none relative overflow-hidden shadow-[12px_12px_0_0_#000] dark:shadow-[12px_12px_0_0_rgba(255,255,255,0.1)] y2k-dotted">
+                <div class="absolute inset-0 bg-black/5 pointer-events-none dark:bg-white/5"></div>
+                <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    {% for item in items %}
+                    <div class="group relative bg-[#f1f1eb] dark:bg-[#1a1a16] border-2 border-black dark:border-white/30 p-4 rounded-none product-card transition-all duration-300 hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[8px_8px_0_0_#000] dark:hover:shadow-[8px_8px_0_0_rgba(255,255,255,0.15)] shadow-[4px_4px_0_0_#000] dark:shadow-[4px_4px_0_0_rgba(255,255,255,0.05)]" data-category="{{ item.item_category|default:'uncategorized'|lower }}" data-name="{{ item.item_name|lower }}">
+                        
+                        <!-- Mini OS header -->
+                        <div class="flex items-center justify-between border-b-2 border-black dark:border-white/30 pb-2 mb-3 font-mono text-[10px] text-slate-700 dark:text-slate-400">
+                            <div class="flex gap-1.5">
+                                <div class="w-2.5 h-2.5 rounded-full bg-red-400 border border-black dark:border-white/30"></div>
+                                <div class="w-2.5 h-2.5 rounded-full bg-yellow-300 border border-black dark:border-white/30"></div>
+                                <div class="w-2.5 h-2.5 rounded-full bg-green-400 border border-black dark:border-white/30"></div>
+                            </div>
+                            <span class="font-bold truncate max-w-[120px]">{{ item.item_name|upper }}</span>
+                        </div>
+                        
+                        <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="aspect-square border-2 border-black dark:border-white/20 relative block mb-4 bg-white dark:bg-black overflow-hidden">
+                            {% if item.first_image %}
+                                <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover grayscale-[0.2] contrast-110 group-hover:grayscale-0 transition-all duration-300">
+                            {% else %}
+                                <div class="w-full h-full flex items-center justify-center bg-yellow-100 dark:bg-yellow-950/20">
+                                    <i data-lucide="smile" class="w-12 h-12 text-black dark:text-white/40"></i>
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Sticker tag -->
+                            <div class="absolute -top-1 -right-1 bg-yellow-300 border-2 border-black dark:border-white/30 text-black font-mono font-black text-xs px-3 py-1 transform rotate-6 shadow-[2px_2px_0_0_#000] uppercase z-10">
+                                {% if item.discounted_price %}<span class="line-through text-slate-400 dark:text-white/60 text-[0.8em]">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}</span> <span class="text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}</span>{% else %}{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}{% endif %}
+                            </div>
+                        </a>
+                        
+                        <div class="flex flex-col font-mono">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[9px] font-bold bg-[#c0c0c0] dark:bg-white/10 text-black dark:text-white border border-black dark:border-white/20 px-1.5 py-0.5 uppercase tracking-wide">{{ item.item_category|default:"ITEM" }}</span>
+                                <span class="text-[9px] text-slate-500 font-bold">STOCK: {{ item.units|default:"0" }}</span>
+                            </div>
+                            <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}">
+                                <h3 class="text-sm font-black text-black dark:text-white uppercase mb-2 hover:text-[#0000ff] dark:hover:text-primary transition-colors truncate">{{ item.item_name }}</h3>
+                            </a>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 h-8 mb-4 font-sans font-medium">{{ item.item_description|striptags|truncatechars:100|default:"No log file found." }}</p>
+                            
+                            <button type="button" onclick="event.preventDefault(); addToCart('{{ item.item_id }}', '{{ item.item_name|escapejs }}', {% if item.discounted_price %}{{ item.discounted_price|default:0 }}{% else %}{{ item.item_amount|default:0 }}{% endif %}, '{% if item.first_image %}{{ item.first_image.image.url }}{% else %}{% endif %}', 1, {{ item.item_quantity|default_if_none:'null' }}, {{ item.item_weight|default:0 }}, {% if item.variants.all %}[{% for v in item.variants.all %}{name: '{% if v.variant_name == "custom" or not v.color_hex and not v.color_name %}{{ v.size|escapejs }}{% elif v.color_name %}{{ v.color_name|escapejs }}{% else %}{{ v.size|escapejs }}{% endif %}', hex: '{% if v.variant_name == "custom" %}{% else %}{{ v.color_hex|default:""|escapejs }}{% endif %}', quantity: {{ v.quantity|default:0 }}, size: '{{ v.size|escapejs }}', variant_name: '{% if v.variant_name == "custom" or not v.color_hex and not v.color_name %}custom{% else %}color{% endif %}', price: {% if v.discounted_price %}{{ v.discounted_price }}{% elif v.price %}{{ v.price }}{% else %}null{% endif %}}{% if not forloop.last %},{% endif %}{% endfor %}]{% else %}null{% endif %});" class="w-full py-2.5 bg-primary text-black dark:text-black border-2 border-black dark:border-white/30 font-black uppercase text-xs shadow-[2px_2px_0_0_#000] dark:shadow-[2px_2px_0_0_rgba(255,255,255,0.15)] hover:bg-[#fff] hover:text-black dark:hover:bg-[#fff] active:translate-y-[2px] active:translate-x-[2px] active:shadow-none transition-all">
+                                [ ADD TO BAG ]
+                            </button>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-span-full py-32 text-center bg-white dark:bg-black border-2 border-black dark:border-white/20 font-mono shadow-[4px_4px_0_0_#000]">
+                        <p class="text-black dark:text-white font-bold text-sm uppercase">WARNING: NO_ITEMS_FOUND.EXE</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        {% else %}
+            <!-- Categorized Layout -->
+            <div class="space-y-6 md:space-y-8">
+                {% for category_name, cat_items in grouped_items.items %}
+                <div class="category-section">
+                    <div class="flex items-end justify-between mb-6 pb-4 border-b border-white/10">
+                        <div>
+                            <h3 class="text-lg md:text-2xl tracking-wide font-black uppercase text-black dark:text-white">{{ category_name }}</h3>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 ">{{ cat_items|length }} Products</p>
+                        </div>
+                        <a href="?category={{ category_name|urlencode }}" class="text-xs font-bold text-primary hover:text-white uppercase tracking-widest transition-colors flex items-center gap-2">
+                            View All
+                        </a>
+                    </div>
+                    
+                    <div class="relative group/carousel">
+                        <button onclick="document.getElementById('carousel-{{ forloop.counter }}').scrollBy({left: -300, behavior: 'smooth'})" class="absolute left-2 md:left-0 top-1/2 -translate-y-1/2 md:-translate-x-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-bg-dark/90 md:bg-bg-dark/80 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white opacity-100 md:opacity-0 group-hover/carousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:bg-white/10 shadow-xl">
+                            <i data-lucide="chevron-left" class="w-5 h-5 md:w-6 md:h-6"></i>
+                        </button>
+                        
+                        <div class="flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-4" id="carousel-{{ forloop.counter }}">
+                            {% for item in cat_items %}
+                            <div class="w-[45vw] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] flex-none snap-start wrapper-card">
+                                {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <button onclick="document.getElementById('carousel-{{ forloop.counter }}').scrollBy({left: 300, behavior: 'smooth'})" class="absolute right-2 md:right-0 top-1/2 -translate-y-1/2 md:translate-x-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-bg-dark/90 md:bg-bg-dark/80 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white opacity-100 md:opacity-0 group-hover/carousel:opacity-100 transition-all duration-300 z-20 hover:scale-110 hover:bg-white/10 shadow-xl">
+                            <i data-lucide="chevron-right" class="w-5 h-5 md:w-6 md:h-6"></i>
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-full py-32 text-center bg-white/5 border border-white/10 rounded-[3rem]">
+                    <div class="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i data-lucide="package-x" class="w-10 h-10 text-slate-500"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-white mb-2">No Categories Found</h3>
+                    <p class="text-slate-500 max-w-md mx-auto">There are currently no products available in the store.</p>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+                <!-- Pagination -->
+                {% if category_layout != 'categorized' or current_category != 'all' %}
+                <div id="pagination-container" class="mt-16 flex flex-col items-center gap-6">
+                    <div class="flex items-center gap-2">
+                        {% if page_obj.has_previous %}
+                        <a href="?page={{ page_obj.previous_page_number }}{% if current_category != 'all' %}&category={{ current_category }}{% endif %}" 
+                           class="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </a>
+                        {% else %}
+                        <span class="w-11 h-11 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-slate-700 cursor-not-allowed">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </span>
+                        {% endif %}
+
+                        {% for num in paginator.page_range %}
+                            {% if page_obj.number == num %}
+                            <span class="w-11 h-11 rounded-xl bg-primary text-bg-dark flex items-center justify-center text-sm font-bold shadow-lg shadow-primary/20">{{ num }}</span>
+                            {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                            <a href="?page={{ num }}{% if current_category != 'all' %}&category={{ current_category }}{% endif %}" 
+                               class="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20 text-sm font-medium transition-all duration-300">{{ num }}</a>
+                            {% elif num == page_obj.number|add:"-3" or num == page_obj.number|add:"3" %}
+                            <span class="w-8 h-11 flex items-center justify-center text-slate-600 text-sm">…</span>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% if current_category != 'all' %}&category={{ current_category }}{% endif %}" 
+                           class="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </a>
+                        {% else %}
+                        <span class="w-11 h-11 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-slate-700 cursor-not-allowed">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-slate-500 font-medium">
+                        Showing page <span class="text-slate-300">{{ page_obj.number }}</span> of <span class="text-slate-300">{{ paginator.num_pages }}</span>
+                        <span class="mx-2 text-slate-700">·</span>
+                        <span class="text-slate-300">{{ paginator.count }}</span> products
+                    </p>
+                {% endif %}
+
+                </div> <!-- End of Products Container -->
+            </div> <!-- End of flex-1 Main Column -->
+        </div> <!-- End of flex-row Row Container -->
+    </main>
+
+    <!-- Cart Drawer Overlay -->
+    <div id="cart-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[105] hidden opacity-0 transition-opacity duration-300" onclick="toggleCart()"></div>
+
+    <!-- Cart Drawer -->
+    <div id="cart-drawer" class="fixed top-0 right-0 bottom-0 w-full md:w-[400px] bg-white dark:bg-bg-card border-l border-slate-200 dark:border-white/5 shadow-2xl z-[110] transform translate-x-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col">
+        <div class="p-6 border-b border-slate-200 dark:border-white/5 flex items-center justify-between">
+            <h2 class="text-xl font-display font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your Bag
+            </h2>
+            <button onclick="toggleCart()" class="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-4">
+            <!-- Items will be dynamically injected here -->
+        </div>
+        <div class="p-6 border-t border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-bg-dark/50">
+            <div class="flex items-center justify-between mb-6 text-sm">
+                <p class="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs">Total</p>
+                <span class="text-2xl font-display font-extrabold text-slate-900 dark:text-white" id="cart-total">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}0.00</span>
+            </div>
+            <button onclick="checkoutCart()" class="w-full py-4 bg-primary text-white dark:text-bg-dark rounded-2xl font-bold text-sm shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2">
+                Checkout Now <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Search Modal -->
+    <div id="mobile-search-modal" class="fixed inset-0 z-[100] flex flex-col items-center pt-24 px-4 bg-white/90 dark:bg-bg-dark/90 backdrop-blur-3xl hidden opacity-0 transition-all duration-300">
+        <div class="w-full max-w-lg transform scale-95 opacity-0 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]" id="mobile-search-container">
+            <!-- Search Input -->
+            <div class="relative w-full mb-6">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="mobile-search-input" placeholder="Search for products..." class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl py-4 pl-12 pr-12 text-slate-900 dark:text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-2xl text-lg font-medium">
+                <button type="button" onclick="closeMobileSearch()" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white p-2 bg-slate-100 dark:bg-white/5 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <!-- Suggestions Area -->
+            <div id="mobile-search-suggestions" class="flex flex-col gap-3 max-h-[60vh] overflow-y-auto hide-scrollbar pb-8">
+                <!-- Suggestions injected here -->
+            </div>
+        </div>
+    </div>
+
+    </main>
+
+    {% include "views/partials/store_variant_modal.html" %}
+
+    <!-- Footer -->
+    {% include "views/partials/store_footer.html" %}
+
+    {% include "views/partials/store_chat_widgets.html" %}
+    
+    <script>
+        {% if business.store_theme == 'visitor' %}
+        function toggleVisitorTheme() {
+            const htmlEl = document.documentElement;
+            const isDark = htmlEl.classList.contains('dark');
+            const slug = '{{ business.store_slug|escapejs }}';
+            
+            if (isDark) {
+                htmlEl.classList.remove('dark');
+                htmlEl.classList.add('light');
+                localStorage.setItem('visitor_theme_' + slug, 'light');
+            } else {
+                htmlEl.classList.remove('light');
+                htmlEl.classList.add('dark');
+                localStorage.setItem('visitor_theme_' + slug, 'dark');
+            }
+        }
+        {% endif %}
+        
+        lucide.createIcons();
+    </script>
+    <!-- Frontend Javascript Logic -->
+    <script>
+        function toggleMobileMenu() {
+            const overlay = document.getElementById('mobile-menu-overlay');
+            const drawer = document.getElementById('mobile-menu-drawer');
+            if (overlay.classList.contains('hidden')) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+                drawer.classList.remove('-translate-x-full');
+            } else {
+                overlay.classList.add('opacity-0');
+                drawer.classList.add('-translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        function toggleMobileCategories() {
+            const list = document.getElementById('mobile-categories-list');
+            const chevron = document.getElementById('mobile-categories-chevron');
+            if (list) {
+                const isHidden = list.classList.contains('hidden');
+                if (isHidden) {
+                    list.classList.remove('hidden');
+                    list.classList.add('flex');
+                    if (chevron) chevron.classList.add('rotate-180');
+                } else {
+                    list.classList.add('hidden');
+                    list.classList.remove('flex');
+                    if (chevron) chevron.classList.remove('rotate-180');
+                }
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Skeleton Loader Logic
+            setTimeout(() => {
+                const skeleton = document.getElementById('skeleton-container');
+                const products = document.getElementById('products-container');
+                if (skeleton && products) {
+                    skeleton.classList.add('hidden');
+                    products.classList.remove('hidden');
+                    // Slight delay to allow display block to apply before opacity transition
+                    setTimeout(() => {
+                        products.classList.remove('opacity-0');
+                    }, 50);
+                }
+            }, 800);
+
+            const searchInput = document.getElementById('search-input');
+            const categoryPills = document.querySelectorAll('.category-pill');
+            let activeCategory = (new URLSearchParams(window.location.search).get('category') || 'all').toLowerCase();
+
+            function filterProducts() {
+                const query = searchInput ? searchInput.value.toLowerCase() : '';
+                const productCards = document.querySelectorAll('.product-card');
+                productCards.forEach(card => {
+                    if (card.closest('#hot-carousel')) return; // Do not filter Hot Products
+                    
+                    const name = card.dataset.name || '';
+                    const category = card.dataset.category || 'uncategorized';
+                    const matchesSearch = name.includes(query);
+                    const matchesCategory = activeCategory === 'all' || category === activeCategory;
+                    
+                    const wrapper = card.closest('.wrapper-card, .lg\\:col-span-2');
+                    if (matchesSearch && matchesCategory) {
+                        card.style.display = '';
+                        if (wrapper) wrapper.style.display = '';
+                    } else {
+                        card.style.display = 'none';
+                        if (wrapper) wrapper.style.display = 'none';
+                    }
+                });
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', filterProducts);
+            }
+
+            categoryPills.forEach(pill => {
+                pill.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    
+                    activeCategory = pill.dataset.category || 'all';
+                    
+                    // Update UI styling for active pill
+                    categoryPills.forEach(p => {
+                        p.classList.remove('active');
+                    });
+                    pill.classList.add('active');
+                    
+                    // Update URL without reloading
+                    const url = new URL(window.location);
+                    url.searchParams.set('category', activeCategory);
+                    url.searchParams.delete('page'); // Reset to page 1 on category change
+                    window.history.pushState({}, '', url);
+
+                    // Show skeleton loader
+                    const productsContainer = document.getElementById('products-container');
+                    const skeletonContainer = document.getElementById('skeleton-container');
+                    if (productsContainer) productsContainer.classList.add('hidden', 'opacity-0');
+                    if (skeletonContainer) skeletonContainer.classList.remove('hidden');
+
+                    try {
+                        // Fetch the filtered content via AJAX
+                        const response = await fetch(url.toString(), {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+                        const html = await response.text();
+                        
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        
+                        // Replace Products Grid
+                        const newContainer = doc.getElementById('products-container');
+                        if (newContainer && productsContainer) {
+                            productsContainer.innerHTML = newContainer.innerHTML;
+                        }
+
+                        // Replace Pagination
+                        const oldPagination = document.getElementById('pagination-container');
+                        const newPagination = doc.getElementById('pagination-container');
+                        if (oldPagination && newPagination) {
+                            oldPagination.innerHTML = newPagination.innerHTML;
+                        }
+
+                        // Re-initialize product search filtering on the newly loaded DOM elements
+                        filterProducts();
+                        
+                        // Hide skeleton and smoothly reveal products
+                        if (skeletonContainer) skeletonContainer.classList.add('hidden');
+                        if (productsContainer) {
+                            productsContainer.classList.remove('hidden');
+                            setTimeout(() => {
+                                productsContainer.classList.remove('opacity-0');
+                            }, 50);
+                        }
+                        
+                    } catch (error) {
+                        console.error('Error fetching category items:', error);
+                        window.location.reload(); // Fallback to standard reload on error
+                    }
+                });
+            });
+            
+            // Run filter initially
+            filterProducts();
+
+            // Initialize Cart
+            renderCart();
+        });
+
+        // Cart Logic
+        const cartStoreSlug = '{{ business.store_slug|escapejs }}';
+        const cartKey = `flezpay_cart_${cartStoreSlug}`;
+
+        function getCart() {
+            try {
+                return JSON.parse(localStorage.getItem(cartKey)) || [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveCart(cart) {
+            localStorage.setItem(cartKey, JSON.stringify(cart));
+            renderCart();
+        }
+
+        function addToCart(id, name, price, image, qty = 1, stockLimit = null, weight = 0, variants = null, hex = null, size = null) {
+            if (window.STORE_IS_OPEN === false) {
+                Swal.fire({
+                    title: 'Store Closed',
+                    text: 'We are currently closed. Please check our operating hours and try again later.',
+                    icon: 'info',
+                    background: '#0f0f0f',
+                    color: '#fff',
+                    confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+                });
+                return;
+            }
+            if (variants && variants.length > 0) {
+                window.pendingCartItem = { id, name, price, image, qty, stockLimit, weight, variants };
+                openVariantModal();
+                return;
+            }
+            executeAddToCart(id, name, price, image, qty, stockLimit, weight, null, null, size);
+        }
+
+        function executeAddToCart(id, name, price, image, qty = 1, stockLimit = null, weight = 0, color = null, colorHex = null, size = null) {
+            if (window.STORE_IS_OPEN === false) {
+                Swal.fire({
+                    title: 'Store Closed',
+                    text: 'We are currently closed. Please check our operating hours and try again later.',
+                    icon: 'info',
+                    background: '#0f0f0f',
+                    color: '#fff',
+                    confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+                });
+                return;
+            }
+            let cartId = id;
+            let cartName = name;
+            if (color && size) {
+                cartId = `${id}_${color}_${size}`;
+                cartName = `${name} (${color} - ${size})`;
+            } else if (color) {
+                cartId = `${id}_${color}`;
+                cartName = `${name} (${color})`;
+            } else if (size) {
+                cartId = `${id}_${size}`;
+                cartName = `${name} (${size})`;
+            }
+
+            const itemMax = parseInt(stockLimit, 10);
+            if (isNaN(itemMax)) stockLimit = null;
+            
+            // Out of stock check
+            if (itemMax <= 0 || qty <= 0) {
+                Swal.fire({
+                    title: 'Out of Stock',
+                    text: `${name} is currently out of stock.`,
+                    icon: 'error',
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    background: '#0f0f0f',
+                    color: '#fff'
+                });
+                return;
+            }
+
+            const cart = getCart();
+            const existingItem = cart.find(item => item.id === cartId);
+            
+            // Check max stock constraint in cart
+            const currentCartQty = existingItem ? existingItem.quantity : 0;
+            if (itemMax && currentCartQty + qty > itemMax) {
+                Swal.fire({
+                    title: 'Stock Limit',
+                    text: `You can't add more than ${itemMax} units of this item to your bag.`,
+                    icon: 'warning',
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    background: '#0f0f0f',
+                    color: '#fff'
+                });
+                return;
+            }
+            
+            if (existingItem) {
+                existingItem.quantity += qty;
+                existingItem.maxQuantity = itemMax;
+            } else {
+                cart.push({ id: cartId, original_id: id, color: color, color_name: color, color_hex: colorHex, size: size, name: cartName, price: parseFloat(price), image, quantity: qty, maxQuantity: itemMax, weight: parseFloat(weight) || 0 });
+            }
+            saveCart(cart);
+
+            // Show Toast
+            Swal.fire({
+                title: 'Added to Bag!',
+                text: `${qty}x ${cartName} was added to your bag.`,
+                icon: 'success',
+                toast: true,
+                position: 'bottom-end',
+                showConfirmButton: false,
+                timer: 3000,
+                background: '#0f0f0f',
+                color: '#fff'
+            });
+        }
+
+        function removeFromCart(id) {
+            let cart = getCart();
+            cart = cart.filter(item => item.id !== id);
+            saveCart(cart);
+        }
+
+        function updateQuantity(id, change) {
+            const cart = getCart();
+            const item = cart.find(item => item.id === id);
+            if (item) {
+                const newQuantity = item.quantity + change;
+                if (change > 0 && item.maxQuantity !== null && item.maxQuantity !== undefined && newQuantity > item.maxQuantity) {
+                    Swal.fire({
+                        title: 'Stock Limit',
+                        text: 'You cannot add more than ' + item.maxQuantity + ' units.',
+                        icon: 'warning',
+                        background: '#0f0f0f',
+                        color: '#fff'
+                    });
+                    return;
+                }
+                item.quantity = newQuantity;
+                if (item.quantity <= 0) {
+                    removeFromCart(id);
+                } else {
+                    saveCart(cart);
+                }
+            }
+        }
+
+        function renderCart() {
+            const cart = getCart();
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartTotalEl = document.getElementById('cart-total');
+            const cartBadges = document.querySelectorAll('.cart-badge'); // If we add badges
+
+            if (!cartItemsContainer) return;
+
+            let total = 0;
+            let totalItems = 0;
+            cartItemsContainer.innerHTML = '';
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-500 pb-20">
+                        <i data-lucide="shopping-bag" class="w-16 h-16 mb-4 opacity-50"></i>
+                        <p>Your bag is empty.</p>
+                    </div>
+                `;
+            } else {
+                const promoActive = {% if promo_active %}true{% else %}false{% endif %};
+                const promoPercentage = {% if promo_active %}{{ promo_percentage }}{% else %}0{% endif %};
+
+                cart.forEach(item => {
+                    let activePrice = item.price;
+                    let isDiscounted = false;
+
+                    if (promoActive && promoPercentage > 0) {
+                        activePrice = item.price * (1 - promoPercentage / 100);
+                        isDiscounted = true;
+                    }
+
+                    total += activePrice * item.quantity;
+                    totalItems += item.quantity;
+                    
+                    const itemEl = document.createElement('div');
+                    itemEl.className = "flex gap-4 p-4 rounded-2xl bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 relative group shadow-sm dark:shadow-none";
+                    itemEl.innerHTML = `
+                        <div class="w-20 h-20 bg-slate-100 dark:bg-bg-dark rounded-xl overflow-hidden shrink-0">
+                            ${item.image ? `<img src="${item.image}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="image" class="w-6 h-6 text-slate-400 dark:text-slate-700"></i></div>`}
+                        </div>
+                        <div class="flex-1 flex flex-col justify-between">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">${item.name}</h4>
+                                ${isDiscounted 
+                                    ? `<div class="text-xs text-slate-500 dark:text-slate-400 line-through">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${item.price.toFixed(2)}</div><div class="text-primary font-bold text-sm">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${activePrice.toFixed(2)}</div>` 
+                                    : `<div class="text-primary font-bold text-sm">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${item.price.toFixed(2)}</div>`
+                                }
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button onclick="updateQuantity('${item.id}', -1)" class="w-6 h-6 rounded-md bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                                <span class="text-sm font-bold text-slate-900 dark:text-white w-4 text-center">${item.quantity}</span>
+                                <button onclick="updateQuantity('${item.id}', 1)" class="w-6 h-6 rounded-md bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-white/20 transition-colors"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                            </div>
+                        </div>
+                        <button onclick="removeFromCart('${item.id}')" class="absolute top-2 right-2 p-2 text-slate-400 hover:text-red-500 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    `;
+                    cartItemsContainer.appendChild(itemEl);
+                });
+            }
+
+            if (cartTotalEl) {
+                cartTotalEl.innerText = `{{ business.user.details.first.currency|currency_symbol|default:'₦' }}${total.toFixed(2)}`;
+            }
+
+            // Update badges if they exist
+            if (cartBadges) {
+                cartBadges.forEach(badge => {
+                    badge.innerText = totalItems;
+                    badge.style.display = totalItems > 0 ? 'flex' : 'none';
+                });
+            }
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleCart() {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            if (!drawer || !overlay) return;
+
+            const isHidden = drawer.classList.contains('translate-x-full');
+            if (isHidden) {
+                overlay.classList.remove('hidden');
+                // Allow display to apply before fading
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                    drawer.classList.remove('translate-x-full');
+                }, 10);
+            } else {
+                overlay.classList.add('opacity-0');
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 300); // match duration
+            }
+        }
+
+        function checkoutCart() {
+            const cart = getCart();
+            if (cart.length === 0) {
+                Swal.fire({
+                    title: 'Empty Bag',
+                    text: 'Add some items before checking out.',
+                    icon: 'info',
+                    background: '#0f0f0f',
+                    color: '#fff'
+                });
+                return;
+            }
+            window.location.href = "{% store_url business.store_slug 'store_checkout' %}";
+        }
+        
+        // Mobile Search Overlay Logic
+        function openMobileSearch() {
+            const modal = document.getElementById('mobile-search-modal');
+            const container = document.getElementById('mobile-search-container');
+            const input = document.getElementById('mobile-search-input');
+            
+            modal.classList.remove('hidden');
+            void modal.offsetWidth; // Force reflow
+            
+            modal.classList.remove('opacity-0');
+            container.classList.remove('scale-95', 'opacity-0');
+            container.classList.add('scale-100', 'opacity-100');
+            
+            setTimeout(() => {
+                input.focus();
+            }, 100);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileSearch() {
+            const modal = document.getElementById('mobile-search-modal');
+            const container = document.getElementById('mobile-search-container');
+            
+            modal.classList.add('opacity-0');
+            container.classList.remove('scale-100', 'opacity-100');
+            container.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+            document.body.style.overflow = '';
+        }
+
+        // Store preview logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebar = document.getElementById('mobile-sidebar');
+            if (sidebar) {
+                // Pre-define Apple glassmorphism classes
+                const glassClasses = ['bg-bg-dark/70', 'backdrop-blur-[30px]', 'backdrop-saturate-[180%]', 'shadow-[0_8px_30px_rgb(0,0,0,0.12)]', 'border-b', 'border-white/10'];
+                
+                window.addEventListener('scroll', () => {
+                    if (window.innerWidth < 1024) {
+                        // top-24 is 96px. Give a small 1px margin
+                        if (sidebar.getBoundingClientRect().top <= 97) {
+                            sidebar.classList.add(...glassClasses);
+                            // Adjust gradient to match the blur so text remains legible
+                            const grad = sidebar.querySelector('.from-bg-dark');
+                            if(grad) grad.classList.replace('from-bg-dark', 'from-transparent');
+                        } else {
+                            sidebar.classList.remove(...glassClasses);
+                            const grad = sidebar.querySelector('.from-transparent');
+                            if(grad) grad.classList.replace('from-transparent', 'from-bg-dark');
+                        }
+                    } else {
+                        sidebar.classList.remove(...glassClasses);
+                    }
+                });
+            }
+            
+            // Mobile Search Instant Suggestions
+            const mobileInput = document.getElementById('mobile-search-input');
+            const suggestionsContainer = document.getElementById('mobile-search-suggestions');
+            const mainCards = Array.from(document.querySelectorAll('#products-container .product-card'));
+            
+            const productsData = mainCards.map(card => {
+                const aTag = card.querySelector('a');
+                const imgTag = card.querySelector('img');
+                const nameTag = card.querySelector('h3');
+                const priceDiv = card.querySelector('.always-white');
+                return {
+                    name: card.dataset.name || (nameTag ? nameTag.innerText.trim() : ''),
+                    category: card.dataset.category || '',
+                    price: card.dataset.price || (priceDiv ? priceDiv.innerText.trim() : ''),
+                    image: imgTag ? imgTag.src : '',
+                    url: aTag ? aTag.href : '#'
+                };
+            });
+
+            if (mobileInput) {
+                mobileInput.addEventListener('input', (e) => {
+                    const query = e.target.value.toLowerCase().trim();
+                    suggestionsContainer.innerHTML = '';
+                    
+                    if (!query) return;
+                    
+                    const results = productsData.filter(p => p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query)).slice(0, 5);
+                    
+                    if (results.length === 0) {
+                        suggestionsContainer.innerHTML = '<div class="text-center text-slate-500 py-8 text-sm">No products found</div>';
+                        return;
+                    }
+                    
+                    results.forEach(product => {
+                        const el = document.createElement('a');
+                        el.href = product.url;
+                        el.className = 'flex items-center gap-4 p-3 bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200 dark:border-white/5 rounded-2xl transition-all hover:scale-[1.02]';
+                        el.innerHTML = `
+                            <div class="w-14 h-14 bg-slate-200 dark:bg-bg-dark/50 rounded-xl overflow-hidden shrink-0 border border-slate-200 dark:border-white/5">
+                                ${product.image ? `<img src="${product.image}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="package" class="w-5 h-5 text-slate-600"></i></div>`}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="text-slate-900 dark:text-white font-bold text-sm truncate">${product.name}</h4>
+                                <p class="text-[10px] text-primary font-bold tracking-wider uppercase mt-1">${product.category}</p>
+                            </div>
+                            <div class="text-slate-900 dark:text-white font-extrabold text-sm shrink-0">${product.price}</div>
+                        `;
+                        suggestionsContainer.appendChild(el);
+                    });
+                    if (window.lucide) lucide.createIcons();
+                });
+            }
+        });
+
+        // Prevent stale bfcache when navigating back from checkout
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+    </script>
+</body>
+</html>

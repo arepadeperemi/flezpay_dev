@@ -1,0 +1,22 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Authentication Code - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">Authentication Code</h1>
+<p class="body-text">We would like to make sure we got your email address correctly. This is your verification code:</p>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" class="pinput-table">
+  <tr>
+    {% for digit in pin|stringformat:"s" %}
+    <td style="padding-right: 8px;">
+      <div class="pinput-box">{{ digit }}</div>
+    </td>
+    {% endfor %}
+  </tr>
+</table>
+
+<p class="body-text">This code will only be valid for the next 10 minutes. If you did not try to log in or create an account, please secure your account immediately or contact support.</p>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Withdrawals Enabled - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">Account Update: Withdrawals Enabled</h1>
+<p class="body-text">Hello {% if first_name %}<strong>{{ first_name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">We are pleased to inform you that <strong>withdrawals have been re-enabled</strong> for your Flezpay account.</p>
+
+<div class="info-card" style="background-color: #f0fdf4; border-color: #bbf7d0;">
+  <p style="margin-top:0; color: #166534;"><strong>Good News:</strong></p>
+  <p style="margin-bottom:0; color: #166534;">You can now withdraw funds to your linked bank account or wallet normally.</p>
+</div>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">Need help? Contact support at <a href="mailto:info@flezpay.com" style="color: #10b981;">info@flezpay.com</a>.</p>
+{% endblock %}
+
+{% block year %}{% if current_year %}{{ current_year }}{% else %}2026{% endif %}{% endblock %}

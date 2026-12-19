@@ -1,0 +1,22 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Withdrawals Disabled - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">Account Update: Withdrawals Paused</h1>
+<p class="body-text">Hello {% if first_name %}<strong>{{ first_name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">Please be advised that <strong>withdrawals have been temporarily disabled</strong> for your account.</p>
+
+<div class="info-card" style="background-color: #fef2f2; border-color: #fecaca;">
+  <p style="margin-top:0; color: #991b1b;"><strong>Notice:</strong></p>
+  <p style="margin-bottom:0; color: #991b1b;">Outbound withdrawals are currently paused. If you need further assistance or have questions, please reach out to our support team.</p>
+</div>
+
+<p class="body-text" style="margin-bottom: 0;">Thanks,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">Need help? Contact support at <a href="mailto:info@flezpay.com" style="color: #10b981;">info@flezpay.com</a>.</p>
+{% endblock %}
+
+{% block year %}{% if current_year %}{{ current_year }}{% else %}2026{% endif %}{% endblock %}

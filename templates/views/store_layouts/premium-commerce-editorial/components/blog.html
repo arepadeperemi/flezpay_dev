@@ -1,0 +1,161 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="blog" class="py-12 bg-white transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+        
+        <!-- Heading with Primary Underline -->
+        <div class="text-center mb-10">
+            <h2 data-field="title" class="text-xl sm:text-2xl font-extrabold text-slate-800 uppercase tracking-wider inline-block relative pb-2.5">
+                {{ sec.settings.title|default:'LATEST BLOGS' }}
+                <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-primary"></span>
+            </h2>
+            <p data-field="subtitle" class="text-xs text-slate-400 mt-2" style="{% if not sec.settings.subtitle %}display: none;{% endif %}">{{ sec.settings.subtitle }}</p>
+        </div>
+
+        <!-- 2 Side-by-Side Blog Cards Sliding Carousel -->
+        <div class="relative group/blogcarousel pce-carousel-wrapper" data-carousel-id="blog">
+            <!-- Left Chevron Arrow -->
+            <button type="button" class="pce-carousel-prev hidden md:flex absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all opacity-0 group-hover/blogcarousel:opacity-100 z-20 cursor-pointer" aria-label="Previous">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Scroll Track: 2 side-by-side on desktop, 1 on mobile -->
+            <div class="pce-carousel-track flex gap-6 sm:gap-8 overflow-x-auto scroll-smooth scrollbar-none snap-x snap-mandatory py-2 px-1" style="-webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+                {% for article in blog_articles %}
+                <article class="pce-carousel-item flex-none w-full md:w-[calc(50%-16px)] snap-start flex flex-col sm:flex-row gap-5 items-center p-4 border border-[#e5e5e5] bg-white hover:border-primary transition-colors group">
+                    <!-- Image Container with Primary Date Badge -->
+                    <div class="relative w-full sm:w-52 aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
+                        <img src="{{ article.get_image_url }}" alt="{{ article.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <!-- Primary Date Badge -->
+                        <div class="absolute top-2 left-2 bg-primary text-white text-center px-2 py-1 font-bold text-[10px] leading-tight shadow">
+                            <span class="block text-xs">{{ article.created_at|date:"d"|default:"25" }}</span>
+                            <span class="block uppercase">{{ article.created_at|date:"M"|default:"FEB" }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Text Content -->
+                    <div class="flex-1 space-y-2 text-left">
+                        <a href="{% store_url business.store_slug 'store_blog_detail' article.slug %}" class="block">
+                            <h3 class="font-bold text-sm sm:text-base text-slate-800 group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                                {{ article.title }}
+                            </h3>
+                        </a>
+                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed font-normal">
+                            {{ article.summary|default:'Explore the finest reading techniques, collection management, and author retrospective essays.' }}
+                        </p>
+                        <a href="{% store_url business.store_slug 'store_blog_detail' article.slug %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80 transition-opacity pt-1">
+                            <span>Read More</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </article>
+                {% empty %}
+                <!-- Demo Fallback 1 -->
+                <article class="pce-carousel-item flex-none w-full md:w-[calc(50%-16px)] snap-start flex flex-col sm:flex-row gap-5 items-center p-4 border border-[#e5e5e5] bg-white hover:border-primary transition-colors group">
+                    <div class="relative w-full sm:w-52 aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
+                        <img src="https://smartbook-theme.myshopify.com/cdn/shop/articles/1-270x178_270x178.jpg" alt="Blog Post" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-2 left-2 bg-primary text-white text-center px-2 py-1 font-bold text-[10px] leading-tight shadow">
+                            <span class="block text-xs">25</span>
+                            <span class="block uppercase">FEB</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2 text-left">
+                        <h3 class="font-bold text-sm sm:text-base text-slate-800 group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                            Discovering Modern Classic Literature
+                        </h3>
+                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                            An examination of 20th century masterpieces and their contemporary literary legacy.
+                        </p>
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80 transition-opacity pt-1">
+                            <span>Read More</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Demo Fallback 2 -->
+                <article class="pce-carousel-item flex-none w-full md:w-[calc(50%-16px)] snap-start flex flex-col sm:flex-row gap-5 items-center p-4 border border-[#e5e5e5] bg-white hover:border-primary transition-colors group">
+                    <div class="relative w-full sm:w-52 aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
+                        <img src="https://smartbook-theme.myshopify.com/cdn/shop/articles/2-270x178_270x178.jpg" alt="Blog Post" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-2 left-2 bg-primary text-white text-center px-2 py-1 font-bold text-[10px] leading-tight shadow">
+                            <span class="block text-xs">28</span>
+                            <span class="block uppercase">FEB</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2 text-left">
+                        <h3 class="font-bold text-sm sm:text-base text-slate-800 group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                            The Art of Building a Home Library
+                        </h3>
+                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                            Practical tips and aesthetic principles for curating your dream bookshelf.
+                        </p>
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80 transition-opacity pt-1">
+                            <span>Read More</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Demo Fallback 3 -->
+                <article class="pce-carousel-item flex-none w-full md:w-[calc(50%-16px)] snap-start flex flex-col sm:flex-row gap-5 items-center p-4 border border-[#e5e5e5] bg-white hover:border-primary transition-colors group">
+                    <div class="relative w-full sm:w-52 aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
+                        <img src="https://smartbook-theme.myshopify.com/cdn/shop/articles/3-270x178_270x178.jpg" alt="Blog Post" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-2 left-2 bg-primary text-white text-center px-2 py-1 font-bold text-[10px] leading-tight shadow">
+                            <span class="block text-xs">04</span>
+                            <span class="block uppercase">MAR</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2 text-left">
+                        <h3 class="font-bold text-sm sm:text-base text-slate-800 group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                            Curating Architectural Essays & Monograms
+                        </h3>
+                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                            A deep dive into essential reading for modern architectural theory and interior aesthetics.
+                        </p>
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80 transition-opacity pt-1">
+                            <span>Read More</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Demo Fallback 4 -->
+                <article class="pce-carousel-item flex-none w-full md:w-[calc(50%-16px)] snap-start flex flex-col sm:flex-row gap-5 items-center p-4 border border-[#e5e5e5] bg-white hover:border-primary transition-colors group">
+                    <div class="relative w-full sm:w-52 aspect-[16/10] shrink-0 overflow-hidden bg-slate-100">
+                        <img src="https://smartbook-theme.myshopify.com/cdn/shop/articles/4-270x178_270x178.jpg" alt="Blog Post" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute top-2 left-2 bg-primary text-white text-center px-2 py-1 font-bold text-[10px] leading-tight shadow">
+                            <span class="block text-xs">10</span>
+                            <span class="block uppercase">MAR</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2 text-left">
+                        <h3 class="font-bold text-sm sm:text-base text-slate-800 group-hover:text-primary transition-colors line-clamp-2 leading-snug">
+                            Rare First Editions and Collecting Principles
+                        </h3>
+                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                            Essential guidelines for identifying provenance, binding conditions, and historical editions.
+                        </p>
+                        <a href="{% store_url business.store_slug 'store_blog_list' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:opacity-80 transition-opacity pt-1">
+                            <span>Read More</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            <!-- Right Chevron Arrow -->
+            <button type="button" class="pce-carousel-next hidden md:flex absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all opacity-0 group-hover/blogcarousel:opacity-100 z-20 cursor-pointer" aria-label="Next">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Carousel Dots -->
+        <div class="pce-carousel-dots flex items-center justify-center gap-2 mt-8">
+            <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-primary transition-all cursor-pointer" data-slide="0" aria-label="Slide 1"></button>
+            <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer" data-slide="1" aria-label="Slide 2"></button>
+        </div>
+
+    </div>
+</section>

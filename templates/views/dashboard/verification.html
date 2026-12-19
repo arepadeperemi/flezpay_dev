@@ -1,0 +1,269 @@
+{% load static %}
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+    <script src="{% static 'js/auth-utils.js' %}?v=5"></script><script>checkAuth();</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Verification | FlezPay</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: "#cfff45",
+                dark: "#b8ee30",
+              },
+              bg: {
+                dark: "hsl(220, 15%, 8%)",
+                sidebar: "hsl(220, 15%, 12%)",
+                card: "hsl(220, 15%, 15%)",
+              },
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Outfit", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/swup@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  </head>
+  <body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+    <div class="flex h-screen w-full">
+      <!-- Sidebar Container -->
+      <div id="sidebar-container"></div>
+
+      <!-- Main Content -->
+      <main
+        id="swup"
+        class="swup-transition-main flex-1 flex flex-col overflow-hidden relative"
+      >
+        <style>
+          .swup-transition-main {
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+          html.is-animating .swup-transition-main {
+            opacity: 0;
+            transform: translate3d(0, 20px, 0);
+          }
+          .glass-card {
+            background: white;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+          }
+          html.dark .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: none;
+          }
+        </style>
+
+        <!-- Header matching /growth/promotions design & responsive pattern -->
+        <header class="h-20 border-b border-slate-200 dark:border-white/5 flex items-center justify-between px-4 lg:px-8 bg-white/50 dark:bg-bg-dark/50 backdrop-blur-md shrink-0 z-50 sticky top-0 relative">
+          <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+            <button id="sidebar-toggle" class="p-2 hover:bg-slate-100 dark:bg-white/5 rounded-lg lg:hidden text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            
+            <a href="/settings" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all shrink-0" title="Back to Settings">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div class="min-w-0 flex-1 hidden sm:block">
+              <h2 class="text-base sm:text-xl font-display font-bold text-slate-900 dark:text-white leading-tight truncate">Compliance Verification</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Complete your compliance verification to unlock platform features.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 sm:gap-4 shrink-0">
+              <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+                <i data-lucide="sun" class="w-5 h-5"></i>
+              </button>
+              <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+              <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary shrink-0 overflow-hidden">
+                {% if request.user.is_authenticated and request.user.details.first.user_avatar and 'placeholder' not in request.user.details.first.user_avatar.url %}
+                  <img src="{{ request.user.details.first.user_avatar.url }}" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                {% else %}
+                  {% if request.user.is_authenticated %}
+                    <img src="https://ui-avatars.com/api/?name={{ request.user.details.first.first_name|default:'J'|slice:':1'|upper }}+{{ request.user.details.first.last_name|default:'F'|slice:':1'|upper }}&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                  {% else %}
+                    <img src="https://ui-avatars.com/api/?name=JF&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                  {% endif %}
+                {% endif %}
+              </div>
+          </div>
+        </header>
+
+        <div id="verification-container" class="overflow-y-auto px-4 sm:px-8 lg:px-10 pt-6 pb-20 flex-1 max-w-4xl w-full mx-auto">
+          
+          <!-- Top Compliance Banner: Current Tier & Withdrawal Limit -->
+          <div
+            id="verification-status-banner"
+            class="mb-6 flex items-start gap-3.5 pb-4 border-b border-slate-200 dark:border-white/10"
+          >
+            <img
+              src="{% static 'assets/icons/verification-badge.svg' %}"
+              alt="Verification Badge"
+              class="w-10 h-10 shrink-0 mt-0.5"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <h3 id="verif-status-title" class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
+                    Compliance Verification
+                  </h3>
+                  <span
+                    id="verif-current-tier-badge"
+                    class="text-xs font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary"
+                  >
+                    Tier 1
+                  </span>
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white shrink-0">
+                  Daily Limit: <span id="verif-withdrawal-limit">₦0.00</span>
+                </div>
+              </div>
+              <p id="verif-status-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Verify your identity to activate daily withdrawals and unlock Tier 2.
+              </p>
+            </div>
+          </div>
+
+          <!-- ================= TIER 1 SECTION (Personal Identity) ================= -->
+          <div id="tier1-container" class="space-y-6">
+            
+            <!-- Tier 1 Under Review Card -->
+            <div id="tier1-under-review-card" class="hidden glass-card rounded-2xl p-6 sm:p-8 space-y-4 border-amber-500/20 bg-amber-500/[0.02]">
+              <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="hourglass" class="w-6 h-6 animate-pulse"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-bold text-white">Tier 1 Verification Under Review</h4>
+                  <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                    Your personal identity details have been submitted and are currently undergoing compliance review. Once approved, your daily withdrawal limit (<span id="tier1-review-limit-text" class="text-emerald-400 font-semibold">—</span>) will be activated, and Tier 2 Corporate Verification will be available.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tier 1 Active Verification Widget Card -->
+            <div id="tier1-widget-card" class="glass-card rounded-2xl p-6 sm:p-8 space-y-5">
+              <div class="flex items-center justify-between border-b border-white/10 pb-4 flex-wrap gap-3">
+                <div>
+                  <h3 class="text-base font-semibold text-white">
+                    Tier 1: Personal Identity Verification
+                  </h3>
+                  <p class="text-xs text-slate-400 mt-0.5">
+                    Verify your identity to unlock daily withdrawals up to <span id="tier1-widget-limit-text" class="text-emerald-400 font-semibold">—</span>.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Embedded Myaza Widget Container -->
+              <div class="relative w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F17] min-h-[660px] flex items-center justify-center">
+                <div id="kyc-widget-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0F17] z-10 space-y-3">
+                  <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                  <p class="text-xs text-slate-400 font-medium">Initializing verification session...</p>
+                </div>
+                <iframe
+                  id="kyc-myaza-iframe"
+                  class="w-full h-[660px] border-0"
+                  allow="camera; microphone; geolocation; fullscreen; display-capture"
+                ></iframe>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================= TIER 2 SECTION (Corporate Business KYB) ================= -->
+          <!-- Hidden completely until Tier 1 is verified! When Tier 1 is verified, ONLY Tier 2 shows! -->
+          <div id="tier2-container" class="hidden space-y-6">
+            
+            <!-- Tier 2 Under Review Card -->
+            <div id="tier2-under-review-card" class="hidden glass-card rounded-2xl p-6 sm:p-8 space-y-4 border-amber-500/20 bg-amber-500/[0.02]">
+              <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="building" class="w-6 h-6 animate-pulse"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-bold text-white">Tier 2 Verification Under Review</h4>
+                  <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                    Your corporate registration details have been submitted and are undergoing review. Your account remains active with Tier 1 withdrawal limits.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tier 2 Active KYB Widget Card -->
+            <div id="tier2-widget-card" class="glass-card rounded-2xl p-6 sm:p-8 space-y-5">
+              <div class="flex items-center justify-between border-b border-white/10 pb-4 flex-wrap gap-3">
+                <div>
+                  <h3 class="text-base font-semibold text-white">
+                    Tier 2: Business Verification
+                  </h3>
+                  <p class="text-xs text-slate-400 mt-0.5">
+                    Verify your business entity to unlock unlimited platform withdrawals and enterprise features.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Embedded Myaza Widget Container -->
+              <div class="relative w-full rounded-xl overflow-hidden border border-white/10 bg-[#0B0F17] min-h-[660px] flex items-center justify-center">
+                <div id="kyb-widget-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-[#0B0F17] z-10 space-y-3">
+                  <div class="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                  <p class="text-xs text-slate-400 font-medium">Initializing business verification session...</p>
+                </div>
+                <iframe
+                  id="kyb-myaza-iframe"
+                  class="w-full h-[660px] border-0"
+                  allow="camera; microphone; geolocation; fullscreen; display-capture"
+                ></iframe>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================= ALL VERIFIED CELEBRATION CARD ================= -->
+          <!-- Shown ONLY when both Tier 1 and Tier 2 are verified -->
+          <div id="all-verified-container" class="hidden glass-card rounded-2xl p-8 sm:p-10 text-center space-y-4 border-emerald-500/20 bg-emerald-500/[0.02]">
+            <div class="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+              <i data-lucide="check-check" class="w-8 h-8"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-white">Verification Complete</h3>
+              <p class="text-xs text-slate-400 max-w-md mx-auto mt-1 leading-relaxed">
+                Your personal identity and corporate business are fully verified. You have unlimited platform access and withdrawals unlocked.
+              </p>
+            </div>
+            <div class="pt-2">
+              <a href="/settings" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-black font-semibold text-xs hover:bg-primary/90 transition-all">
+                Return to Settings
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    {% include 'partials/scripts.html' %}
+  </body>
+</html>

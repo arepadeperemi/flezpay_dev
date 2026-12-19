@@ -26,6 +26,11 @@ import hashlib
 import traceback
 from api.models import SystemErrorLog, FailedWaybills, Ticket, Department, TicketMessage
 from django.db import transaction
+from api.functions import send_mail
+from api.models import UserDetails
+from datetime import datetime
+from django.utils import timezone
+
 logger = logging.getLogger(__name__)
 
 def is_admin_user(user):
@@ -370,11 +375,6 @@ def admin_user_update(request, user_id):
             # Send email notifications if transfers or withdrawals status changed
             if transfers_changed:
                 try:
-                    from api.functions import send_mail
-                    from api.models import UserDetails
-                    from datetime import datetime
-                    from django.utils import timezone
-                    
                     user_details = UserDetails.objects.filter(user=user).first()
                     first_name = user_details.first_name if user_details and user_details.first_name else "User"
                     current_year = datetime.now().year
@@ -608,6 +608,332 @@ def admin_crypto_assets(request):
         'status': True,
         'data': assets_data
     })
+
+
+def _crypto_v1_route_catalog_match(asset_code, network_code):
+    """Resolve a route to a real asset/network catalogue entry."""
+    from api.crypto.chain_config import normalize_chain
+
+    asset = CryptoAssets.objects.filter(asset_id__iexact=asset_code).first()
+    if not asset:
+        return None, None
+    wanted = normalize_chain(network_code) or str(network_code or '').strip().upper()
+    for chain in asset.chains.all():
+        chain_codes = {
+            normalize_chain(chain.chain_id) or str(chain.chain_id or '').strip().upper(),
+            normalize_chain(chain.name) or str(chain.name or '').strip().upper(),
+        }
+        if wanted in chain_codes:
+            return asset, chain
+    return asset, None
+
+
+def _crypto_v1_route_sweep_configured(route):
+    """Return readiness without disclosing the configured sweep address."""
+    return _crypto_v1_route_sweep_status(route)['configured']
+
+
+def _crypto_v1_route_sweep_status(route):
+    """Explain sweep-wallet readiness without returning its address."""
+    try:
+        from api.models import CryptoLedgerSweepWallet
+        from crypto_payments.v1_services import (
+            _canonical_network, _valid_sweep_destination, get_v1_sweep_destination,
+        )
+
+        all_wallets = list(CryptoLedgerSweepWallet.objects.filter(asset__iexact=route.asset))
+        route_network = _canonical_network(route.network)
+        matches = [
+            wallet for wallet in all_wallets
+            if _canonical_network(wallet.asset_chain) == route_network
+            or (
+                route.protocol in {'evm_native', 'erc20'}
+                and str(wallet.asset_chain).strip() == str(route.chain_id)
+            )
+        ]
+        active_matches = [wallet for wallet in matches if wallet.is_active]
+        if not active_matches:
+            if matches:
+                return {'configured': False, 'status': 'matching sweep wallet is inactive'}
+            return {'configured': False, 'status': f'no sweep wallet matches {route.asset}/{route.network}'}
+        if len(active_matches) > 1:
+            return {'configured': False, 'status': 'multiple active sweep wallets match this route'}
+        destination = get_v1_sweep_destination(route)
+        if not destination:
+            return {'configured': False, 'status': 'sweep wallet address could not be decrypted'}
+        if not _valid_sweep_destination(route, destination):
+            return {'configured': False, 'status': 'sweep wallet address format is invalid for this network'}
+        return {'configured': True, 'status': 'matching active sweep wallet found'}
+    except Exception:
+        return {'configured': False, 'status': 'could not verify sweep wallet configuration'}
+
+
+def _serialize_crypto_v1_route(route):
+    from crypto_payments.v1_services import apply_v1_env_config
+
+    effective = apply_v1_env_config(route)
+    return {
+        'id': route.pk,
+        'asset': route.asset,
+        'network': route.network,
+        'protocol': effective.protocol,
+        'price_id': effective.price_id,
+        'token_contract': effective.token_contract,
+        'token_decimals': effective.token_decimals,
+        'chain_id': effective.chain_id,
+        'is_testnet': effective.is_testnet,
+        'rpc_url': effective.rpc_url,
+        'explorer_url': effective.explorer_url,
+        'finality_blocks': effective.finality_blocks,
+        'start_block': effective.start_block,
+        'enabled': route.enabled,
+        'sweep_configured': _crypto_v1_route_sweep_configured(effective),
+        'sweep_status': _crypto_v1_route_sweep_status(effective)['status'],
+        'has_payments': route.payments.exists(),
+        'has_transfers': route.transfers.exists(),
+        'updated_at': route.updated_at.isoformat() if route.updated_at else None,
+    }
+
+
+@api_view(['GET'])
+@require_admin_auth
+def admin_crypto_payment_v1_routes(request):
+    """List v1 checkout routes and the catalogue options used by the editor."""
+    from crypto_payments.models import CryptoPaymentV1Route
+
+    assets = []
+    from api.crypto.chain_config import (
+        SUPPORTED_ASSET_CHAINS, chain_environment, normalize_chain,
+    )
+    from crypto_payments.models import CryptoPaymentV1Route
+
+    for asset in CryptoAssets.objects.all().prefetch_related('chains').order_by('asset_id'):
+        chains = []
+        for chain in asset.chains.order_by('name', 'chain_id'):
+            item = {'network': chain.chain_id, 'name': chain.name}
+            if asset.asset_id.strip().upper() == 'USDC':
+                id_code = normalize_chain(chain.chain_id)
+                name_code = normalize_chain(chain.name)
+                code = (
+                    name_code if name_code in SUPPORTED_ASSET_CHAINS['USDC']
+                    and (
+                        id_code not in SUPPORTED_ASSET_CHAINS['USDC']
+                        or (
+                            chain_environment(name_code) == 'testnet'
+                            and chain_environment(id_code) == 'mainnet'
+                        )
+                    )
+                    else id_code or name_code
+                )
+                if code:
+                    item['network'] = code
+                    circle_route = CryptoPaymentV1Route(
+                        asset='USDC', network=code, protocol='circle_wallet',
+                        price_id='usd-coin', token_decimals=6,
+                        is_testnet=chain_environment(code) == 'testnet',
+                    )
+                    item['sweep_configured'] = _crypto_v1_route_sweep_configured(circle_route)
+                    item['sweep_status'] = _crypto_v1_route_sweep_status(circle_route)['status']
+                else:
+                    item['sweep_configured'] = False
+                    item['sweep_status'] = 'catalogue network is not a supported Circle USDC chain'
+            chains.append(item)
+        assets.append({
+            'asset_id': asset.asset_id.upper(),
+            'name': asset.name,
+            'chains': chains,
+        })
+    return Response({
+        'status': True,
+        'data': {
+            'assets': assets,
+            'routes': [
+                _serialize_crypto_v1_route(route)
+                for route in CryptoPaymentV1Route.objects.all().order_by('asset', 'network')
+            ],
+            'protocols': [
+                {'value': value, 'label': label}
+                for value, label in CryptoPaymentV1Route.PROTOCOL_CHOICES
+            ],
+        },
+    })
+
+
+def _save_admin_crypto_v1_route(request, route=None):
+    from django.core.exceptions import ValidationError
+    from api.crypto.chain_config import (
+        SUPPORTED_ASSET_CHAINS, chain_environment, normalize_chain,
+    )
+    from crypto_payments.config import get_circle_usdc_config
+    from crypto_payments.models import CryptoPaymentV1Route
+    from crypto_payments.v1_services import get_enabled_v1_routes
+
+    payload = request.data
+    asset_code = str(payload.get('asset') or (route.asset if route else '')).strip().upper()
+    network_input = str(payload.get('network') or (route.network if route else '')).strip()
+    asset, chain = _crypto_v1_route_catalog_match(asset_code, network_input)
+    if not asset or not chain:
+        return Response({
+            'status': False,
+            'message': 'Choose an asset and network that exist in the crypto asset catalogue.',
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    circle_network = (
+        normalize_chain(network_input)
+        or normalize_chain(chain.chain_id)
+        or normalize_chain(chain.name)
+    )
+    is_circle_usdc = asset_code == 'USDC' and circle_network in SUPPORTED_ASSET_CHAINS['USDC']
+    if asset_code == 'USDC' and not is_circle_usdc:
+        return Response({
+            'status': False,
+            'message': 'USDC checkout is available only on the configured Circle-supported networks.',
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    # Store canonical Circle codes, so route, catalogue, and sweep-wallet
+    # lookups use the same network key even when the catalogue uses a label.
+    network = circle_network if is_circle_usdc else chain.chain_id.strip()
+    if route is None:
+        from crypto_payments.v1_services import _canonical_network
+
+        if any(
+            item.asset.upper() == asset_code
+            and _canonical_network(item.network) == _canonical_network(network)
+            for item in CryptoPaymentV1Route.objects.all()
+        ):
+            return Response({'status': False, 'message': f'A route already exists for {asset_code}/{network}.'}, status=400)
+        route = CryptoPaymentV1Route(asset=asset_code, network=network)
+    elif route.payments.exists() and (
+        route.asset.upper() != asset_code
+        or route.network.strip().upper() != network.strip().upper()
+    ):
+        return Response({
+            'status': False,
+            'message': 'Asset and network cannot be changed after this route has payment history.',
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    route.asset = asset_code
+    route.network = network
+    if is_circle_usdc:
+        circle_config = get_circle_usdc_config(circle_network)
+        try:
+            circle_finality = int(payload.get('finality_blocks') or 1)
+        except (TypeError, ValueError):
+            return Response({'status': False, 'message': 'Finality blocks must be a valid number.'}, status=400)
+        if circle_finality < 1:
+            return Response({'status': False, 'message': 'Finality must be at least 1.'}, status=400)
+        route.protocol = 'circle_wallet'
+        route.price_id = 'usd-coin'
+        route.token_contract = ''
+        route.token_decimals = 6
+        route.chain_id = circle_config['chain_id']
+        route.is_testnet = chain_environment(circle_network) == 'testnet'
+        route.rpc_url = ''
+        route.explorer_url = str(payload.get('explorer_url') or '').strip()
+        route.finality_blocks = circle_finality
+        route.start_block = 0
+    else:
+        canonical_network = normalize_chain(network) or network.strip().upper()
+        native_protocols = {
+            ('BTC', 'BITCOIN'): 'bitcoin',
+            ('BNB', 'BSC'): 'evm_native',
+            ('ETH', 'BASE'): 'evm_native',
+            ('ETH', 'BASE-SEPOLIA'): 'evm_native',
+            ('TRX', 'TRON'): 'tron_native',
+            ('SOL', 'SOL'): 'solana_native',
+            ('SOL', 'SOL-DEVNET'): 'solana_native',
+        }
+        # Native routes have one valid adapter per asset/network pair. Derive it
+        # server-side so a stale or incorrectly populated admin selector cannot
+        # turn ETH/Base Sepolia into an unrelated protocol (for example Bitcoin).
+        protocol = native_protocols.get(
+            (asset_code, canonical_network),
+            str(payload.get('protocol') or (route.protocol if route.pk else '')).strip().lower(),
+        )
+        if protocol not in dict(CryptoPaymentV1Route.PROTOCOL_CHOICES):
+            return Response({'status': False, 'message': 'Choose a valid route protocol.'}, status=400)
+        if protocol == 'circle_wallet':
+            return Response({'status': False, 'message': 'Circle-managed wallet routes are reserved for supported USDC networks.'}, status=400)
+        try:
+            decimals = int(payload.get('token_decimals', route.token_decimals if route.pk else 8))
+            finality = int(payload.get('finality_blocks', route.finality_blocks if route.pk else 6))
+            start_block = int(payload.get('start_block', route.start_block if route.pk else 0))
+            chain_id_value = str(payload.get('chain_id', route.chain_id or '')).strip()
+            chain_id = int(chain_id_value) if chain_id_value else None
+        except (TypeError, ValueError):
+            return Response({'status': False, 'message': 'Decimals, chain ID, finality, and start block must be valid numbers.'}, status=400)
+        if not 0 <= decimals <= 36 or finality < 1 or start_block < 0:
+            return Response({'status': False, 'message': 'Use decimals from 0–36, finality of at least 1, and a nonnegative start block.'}, status=400)
+        route.protocol = protocol
+        route.price_id = str(payload.get('price_id', route.price_id if route.pk else '')).strip()
+        route.token_contract = str(payload.get('token_contract', route.token_contract if route.pk else '')).strip()
+        route.token_decimals = decimals
+        route.chain_id = chain_id
+        route.is_testnet = str(payload.get('is_testnet', route.is_testnet if route.pk else False)).lower() in {'1', 'true', 'yes', 'on'}
+        route.rpc_url = str(payload.get('rpc_url', route.rpc_url if route.pk else '')).strip()
+        route.explorer_url = str(payload.get('explorer_url', route.explorer_url if route.pk else '')).strip()
+        route.finality_blocks = finality
+        route.start_block = start_block
+        if not route.price_id:
+            return Response({'status': False, 'message': 'A price ID is required for non-USDC routes.'}, status=400)
+        for label, url in (('RPC URL', route.rpc_url), ('Explorer URL', route.explorer_url)):
+            if url and not url.startswith('https://'):
+                return Response({'status': False, 'message': f'{label} must use HTTPS.'}, status=400)
+
+    enabled_value = payload.get('enabled', route.enabled)
+    route.enabled = str(enabled_value).lower() in {'1', 'true', 'yes', 'on'} if not isinstance(enabled_value, bool) else enabled_value
+    try:
+        with transaction.atomic():
+            route.full_clean()
+            route.save()
+            if route.enabled:
+                from crypto_payments.v1_services import apply_v1_env_config
+
+                effective_route = apply_v1_env_config(route)
+                if effective_route.protocol == 'circle_wallet':
+                    sweep_status = _crypto_v1_route_sweep_status(effective_route)
+                    if not sweep_status['configured']:
+                        raise ValidationError(sweep_status['status'].capitalize() + '.')
+                elif effective_route.protocol in {'erc20', 'trc20', 'solana_spl'}:
+                    from crypto_payments.v1_sweeps import route_sweep_signer_error
+
+                    signer_error = route_sweep_signer_error(effective_route)
+                    if signer_error:
+                        raise ValidationError(signer_error)
+                valid_route_ids = {item.pk for item in get_enabled_v1_routes()}
+                if route.pk not in valid_route_ids:
+                    raise ValidationError(
+                        'The route does not pass checkout readiness checks. Verify its active sweep wallet and route configuration.'
+                    )
+    except ValidationError as exc:
+        detail = exc.message if hasattr(exc, 'message') else '; '.join(exc.messages)
+        return Response({'status': False, 'message': detail}, status=400)
+    return Response({'status': True, 'message': 'Checkout route saved.', 'data': _serialize_crypto_v1_route(route)})
+
+
+@api_view(['POST'])
+@csrf_exempt
+@require_admin_auth
+def admin_crypto_payment_v1_route_create(request):
+    return _save_admin_crypto_v1_route(request)
+
+
+@api_view(['PUT', 'PATCH', 'DELETE'])
+@csrf_exempt
+@require_admin_auth
+def admin_crypto_payment_v1_route_update(request, route_id):
+    from crypto_payments.models import CryptoPaymentV1Route
+
+    route = get_object_or_404(CryptoPaymentV1Route, pk=route_id)
+    if request.method == 'DELETE':
+        if route.payments.exists() or route.transfers.exists():
+            return Response({
+                'status': False,
+                'message': 'This route has payment or transfer history and cannot be deleted. Disable it instead.',
+            }, status=status.HTTP_409_CONFLICT)
+        route.delete()
+        return Response({'status': True, 'message': 'Checkout route deleted.'})
+    return _save_admin_crypto_v1_route(request, route=route)
 
 @api_view(['POST'])
 @csrf_exempt
@@ -1609,6 +1935,14 @@ def admin_crypto_wallets_page(request):
     if not check_admin_auth(request):
         return redirect('admin_login_page')
     return render(request, 'admin/crypto_wallets.html')
+
+
+@ensure_csrf_cookie
+def admin_crypto_payment_routes_page(request):
+    """Render the v1 crypto checkout route manager."""
+    if not check_admin_auth(request):
+        return redirect('admin_login_page')
+    return render(request, 'admin/crypto_payment_routes.html')
 
 @api_view(['GET', 'PUT'])
 @csrf_exempt
@@ -3034,7 +3368,7 @@ def admin_sweep_wallet_create(request):
             'message': str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-@api_view(['PUT', 'DELETE'])
+@api_view(['PUT', 'PATCH', 'DELETE'])
 @csrf_exempt
 @require_admin_auth
 def admin_sweep_wallet_update(request, sweep_wallet_id):
@@ -3050,27 +3384,84 @@ def admin_sweep_wallet_update(request, sweep_wallet_id):
                 'status': True,
                 'message': 'Sweep wallet deleted successfully'
             })
+
+        cipher = Encryption()
         
-        # Update
-        public_key = request.data.get('public_key')
+        # Accept both the API's canonical field names and common admin-form aliases.
+        public_key = request.data.get(
+            'public_key', request.data.get(
+                'publicKey', request.data.get(
+                    'wallet_address', request.data.get('walletAddress', request.data.get('address')),
+                ),
+            ),
+        )
         description = request.data.get('description')
-        is_active = request.data.get('is_active')
+        is_active = request.data.get('is_active', request.data.get('isActive', request.data.get('active')))
+        asset = request.data.get('asset')
+        asset_chain = request.data.get('asset_chain', request.data.get('assetChain', request.data.get('chain')))
+        changed = False
         
         if public_key is not None:
-            cipher = Encryption()
-            # Ensure public_key is a string before encrypting
-            if isinstance(public_key, bytes):
-                public_key = public_key.decode('utf-8')
-            encrypted_public_key = cipher.encrypt(public_key)
-            if isinstance(encrypted_public_key, bytes):
-                encrypted_public_key = str(encrypted_public_key)
-            sweep_wallet.public_key = encrypted_public_key
+            if not isinstance(public_key, str) or not public_key.strip():
+                return Response({
+                    'status': False,
+                    'message': 'public_key must be a non-empty wallet address.',
+                }, status=status.HTTP_400_BAD_REQUEST)
+            sweep_wallet.public_key = cipher.encrypt(public_key.strip()).decode('ascii')
+            changed = True
         
         if description is not None:
-            sweep_wallet.description = description
+            if not isinstance(description, str):
+                return Response({
+                    'status': False,
+                    'message': 'description must be a string.',
+                }, status=status.HTTP_400_BAD_REQUEST)
+            sweep_wallet.description = description.strip()
+            changed = True
         
         if is_active is not None:
-            sweep_wallet.is_active = bool(is_active)
+            if isinstance(is_active, bool):
+                active_value = is_active
+            elif isinstance(is_active, (int, float)) and is_active in (0, 1):
+                active_value = bool(is_active)
+            elif isinstance(is_active, str) and is_active.strip().lower() in {'true', '1', 'yes', 'on'}:
+                active_value = True
+            elif isinstance(is_active, str) and is_active.strip().lower() in {'false', '0', 'no', 'off'}:
+                active_value = False
+            else:
+                return Response({
+                    'status': False,
+                    'message': 'is_active must be a boolean value.',
+                }, status=status.HTTP_400_BAD_REQUEST)
+            sweep_wallet.is_active = active_value
+            changed = True
+
+        if asset is not None or asset_chain is not None:
+            new_asset = str(asset if asset is not None else sweep_wallet.asset).strip().upper()
+            new_chain = str(asset_chain if asset_chain is not None else sweep_wallet.asset_chain).strip().upper()
+            if not new_asset or not new_chain:
+                return Response({
+                    'status': False,
+                    'message': 'asset and asset_chain must be non-empty values.',
+                }, status=status.HTTP_400_BAD_REQUEST)
+            duplicate = CryptoLedgerSweepWallet.objects.filter(
+                asset__iexact=new_asset, asset_chain__iexact=new_chain,
+            ).exclude(pk=sweep_wallet.pk).exists()
+            if duplicate:
+                return Response({
+                    'status': False,
+                    'message': f'A sweep wallet already exists for {new_asset} on {new_chain}.',
+                }, status=status.HTTP_409_CONFLICT)
+            if new_asset != sweep_wallet.asset or new_chain != sweep_wallet.asset_chain:
+                sweep_wallet.asset = new_asset
+                sweep_wallet.asset_chain = new_chain
+                changed = True
+
+        if not changed:
+            return Response({
+                'status': False,
+                'message': 'Provide at least one field to update.',
+            }, status=status.HTTP_400_BAD_REQUEST)
         
         sweep_wallet.save()
         
@@ -3084,7 +3475,13 @@ def admin_sweep_wallet_update(request, sweep_wallet_id):
                 'uniq_id': sweep_wallet.uniq_id,
                 'asset': sweep_wallet.asset,
                 'asset_chain': sweep_wallet.asset_chain,
-                'is_active': sweep_wallet.is_active
+                'public_key': cipher.decrypt(
+                    sweep_wallet.public_key.encode('ascii')
+                    if isinstance(sweep_wallet.public_key, str)
+                    else sweep_wallet.public_key
+                ),
+                'description': sweep_wallet.description,
+                'is_active': sweep_wallet.is_active,
             },
             'message': 'Sweep wallet updated successfully'
         })

@@ -1,0 +1,207 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="hero" class="relative w-full py-3 sm:py-5 px-3 sm:px-6 md:px-8 max-w-7xl mx-auto transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+
+    <!-- ══════════════════════════════════════════════
+         1. STATIC HERO CARD
+         (Visible when show_product_carousel is FALSE)
+         ══════════════════════════════════════════════ -->
+    <div data-hero-static-wrap style="{% if sec.settings.show_product_carousel %}display: none !important;{% endif %}">
+        <div class="relative w-full rounded-[28px] sm:rounded-[36px] bg-gradient-to-r from-[#eef4ff] via-[#f5f8ff] to-[#ffffff] dark:from-[#111625] dark:via-[#131522] dark:to-[#0f1017] border border-blue-50/80 dark:border-white/5 p-6 sm:p-10 lg:p-12 xl:p-14 overflow-hidden shadow-sm">
+            <!-- Ambient Lighting -->
+            <div class="absolute -top-20 -left-20 w-80 h-80 rounded-full bg-blue-400/10 dark:bg-primary/10 blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-20 -right-20 w-80 h-80 rounded-full bg-indigo-300/10 dark:bg-primary/5 blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+
+                <!-- Left Column: Eyebrow + Title + Tagline + CTAs -->
+                <div class="lg:col-span-7 flex flex-col justify-center space-y-5">
+
+                    <!-- Badge pill (boolean data-field on wrapper; text on inner span) -->
+                    <div data-field="show_floating_badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/70 dark:bg-blue-500/15 text-primary text-xs font-bold uppercase tracking-wider w-fit" style="{% if sec.settings.show_floating_badge == False %}display: none !important;{% endif %}">
+                        <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shrink-0"></span>
+                        <span data-field="floating_badge_text">{{ sec.settings.floating_badge_text|default:'Online Store' }}</span>
+                    </div>
+
+                    <!-- Headline -->
+                    <h1 data-field="headline" data-hero-store-name class="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-display font-black text-slate-900 dark:text-white leading-[1.1] tracking-tight" style="{% if business.hide_store_name %}display:none!important;{% endif %}">
+                        {% if sec.settings.headline and sec.settings.headline != 'METRO PULSE STORE' %}{{ sec.settings.headline }}{% else %}Discover trending<br class="hidden sm:inline"> products at amazing prices{% endif %}
+                    </h1>
+
+                    <!-- Tagline -->
+                    <p data-field="tagline" data-store-description class="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-normal leading-relaxed max-w-lg" style="{% if not sec.settings.tagline and not business.store_description %}display:none;{% endif %}">
+                        {% if sec.settings.tagline %}{{ sec.settings.tagline }}{% elif business.store_description %}{{ business.store_description }}{% else %}Explore top-tier curated goods, exclusive drops, and premium essentials crafted for you.{% endif %}
+                    </p>
+
+                    <!-- CTA Buttons row -->
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <!-- Primary CTA (data-field on wrapper for boolean toggle; text in span) -->
+                        <div data-field="show_cta" style="{% if sec.settings.show_cta == False %}display:none!important;{% endif %}">
+                            <a href="#product-grid" class="inline-flex items-center justify-center px-7 py-3 rounded-full bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-md shadow-primary/25 hover:shadow-primary/40 hover:scale-[1.02] active:scale-95 transition-all">
+                                <span data-field="primary_button_text">{{ sec.settings.primary_button_text|default:'Shop now' }}</span>
+                            </a>
+                        </div>
+                        <!-- Secondary CTA -->
+                        <div data-field="show_secondary_btn" style="{% if sec.settings.show_secondary_btn == False %}display:none!important;{% endif %}">
+                            <a href="#product-grid" class="inline-flex items-center justify-center px-7 py-3 rounded-full bg-white dark:bg-white/10 text-slate-800 dark:text-white font-bold text-sm border border-slate-200/80 dark:border-white/10 shadow-sm hover:bg-slate-50 dark:hover:bg-white/15 hover:scale-[1.02] active:scale-95 transition-all">
+                                <span data-field="secondary_button_text">{{ sec.settings.secondary_button_text|default:'Explore All' }}</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Active Customers Badge -->
+                    <div class="pt-2">
+                        <div class="inline-flex items-center gap-3 px-4 py-2.5 rounded-full bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-white dark:border-white/10 shadow-lg shadow-blue-500/5">
+                            <div class="flex -space-x-2 overflow-hidden shrink-0">
+                                <img class="inline-block h-7 w-7 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover" src="{% static 'images/media/img_08.jpg' %}" alt="Customer">
+                                <img class="inline-block h-7 w-7 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover" src="{% static 'images/media/img_09.jpg' %}" alt="Customer">
+                                <img class="inline-block h-7 w-7 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover" src="{% static 'images/media/img_10.jpg' %}" alt="Customer">
+                            </div>
+                            <div class="text-left text-xs">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span class="font-bold text-slate-900 dark:text-white">Active Customers</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 dark:text-slate-500">100k+ Satisfied Shoppers</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Animated Item Image Cycler -->
+                <div class="lg:col-span-5 relative flex items-center justify-center lg:justify-end min-h-[360px] sm:min-h-[440px]">
+
+                    <!-- Image cycling container -->
+                    <div class="relative w-full max-w-[340px] lg:max-w-[380px] h-[360px] sm:h-[440px] lg:h-[480px]" id="mp-hero-img-cycler-{{ sec.id }}">
+
+                        {% with has_item_images=False %}
+                        {% for item in all_items|default:items %}
+                        {% if item.first_image.image or item.images.first.image %}
+                        <div class="mp-hero-img-slide absolute inset-0 flex items-center justify-center transition-opacity duration-700 ease-in-out {% if forloop.first %}opacity-100{% else %}opacity-0{% endif %}"
+                             data-img-slide-index="{{ forloop.counter0 }}">
+                            <img src="{% if item.first_image.image %}{{ item.first_image.image.url }}{% elif item.images.first.image %}{{ item.images.first.image.url }}{% endif %}"
+                                 alt="{{ item.item_name }}"
+                                 class="w-auto max-w-full max-h-[300px] sm:max-h-[360px] lg:max-h-[400px] object-contain object-center drop-shadow-xl select-none pointer-events-none my-auto"
+                                 style="filter: drop-shadow(0 20px 40px rgba(0,0,0,0.12));">
+                            <!-- Item label chip -->
+                            <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-white dark:border-white/10 shadow-lg whitespace-nowrap">
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                                <span class="text-[11px] font-bold text-slate-800 dark:text-white truncate max-w-[160px]">{{ item.item_name }}</span>
+                                <span class="text-[10px] text-primary font-bold ml-1">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|floatformat:0 }}</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                        {% endwith %}
+
+                        <!-- Fallback: cover image if set (shown when no item images) -->
+                        <div data-hero-banner-wrap class="mp-hero-img-slide absolute inset-0 flex items-center justify-center transition-opacity duration-700 ease-in-out" data-img-fallback="1" style="{% if not sec.settings.cover_image and not business.store_banner %}display:none;{% endif %} opacity: 0;">
+                            <img data-hero-banner-img
+                                src="{% if sec.settings.cover_image %}{{ sec.settings.cover_image }}{% elif business.store_banner %}{{ business.store_banner.url }}{% else %}{% endif %}"
+                                alt="{{ business.store_name }}"
+                                class="w-auto max-w-full max-h-[300px] sm:max-h-[360px] lg:max-h-[400px] object-contain object-center drop-shadow-md select-none pointer-events-none my-auto">
+                        </div>
+
+                        <!-- Fallback: icon (no item images, no cover) -->
+                        <div class="absolute inset-0 flex items-center justify-center" id="mp-hero-img-fallback-icon-{{ sec.id }}" style="display:none;">
+                            <div class="w-64 h-64 sm:w-72 sm:h-72 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-100/60 dark:from-blue-900/20 dark:to-indigo-900/10 border border-blue-100 dark:border-white/5 flex items-center justify-center">
+                                <i data-lucide="shopping-bag" class="w-24 h-24 text-primary/30"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vertical Dots Navigation (decorative + functional) -->
+                    <div class="absolute right-0 top-1/2 -translate-y-1/2 hidden sm:flex flex-col items-center gap-3 pr-1 lg:pr-2 z-10" id="mp-static-nav-dots-{{ sec.id }}">
+                        {% for item in all_items|default:items|slice:":4" %}
+                        <button type="button"
+                            onclick="if(window.mpHeroImgGoTo){mpHeroImgGoTo('{{ sec.id }}', {{ forloop.counter0 }});}if(window.mpHeroSliderGoTo){mpHeroSliderGoTo('{{ sec.id }}', {{ forloop.counter0 }});}"
+                            class="mp-static-dot w-3.5 h-3.5 rounded-full bg-white dark:bg-white/10 border border-slate-200 dark:border-white/20 flex items-center justify-center shadow-xs hover:scale-125 transition-all cursor-pointer"
+                            data-dot-static-index="{{ forloop.counter0 }}" aria-label="Slide {{ forloop.counter }}">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white transition-colors"></span>
+                        </button>
+                        {% empty %}
+                        <span class="w-3.5 h-3.5 rounded-full bg-white dark:bg-white/10 border border-slate-200 dark:border-white/20 flex items-center justify-center shadow-xs">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>
+                        </span>
+                        {% endfor %}
+                        <button type="button" onclick="document.getElementById('product-grid')?.scrollIntoView({behavior:'smooth'})" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-md shadow-primary/30 hover:scale-110 active:scale-95 transition-all" aria-label="Scroll to products">
+                            <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div><!-- end: vertical dots -->
+                </div><!-- end: right column -->
+            </div><!-- end: grid -->
+        </div><!-- end: inner card -->
+    </div><!-- end: data-hero-static-wrap -->
+
+    <!-- ══════════════════════════════════════════════
+         2. PRODUCT HERO CAROUSEL
+         (Visible when show_product_carousel is TRUE)
+         ══════════════════════════════════════════════ -->
+    <div data-hero-carousel-wrap class="relative w-full rounded-[28px] sm:rounded-[36px] overflow-hidden min-h-[420px]" style="{% if not sec.settings.show_product_carousel %}display: none !important;{% endif %}">
+
+        <!-- Slides -->
+        <div class="relative w-full min-h-[420px]">
+            {% for item in all_items|default:items %}
+            <div data-hero-slide class="mp-hero-slide absolute inset-0 w-full transition-opacity duration-700 ease-in-out min-h-[420px]
+                {% if forloop.first %}opacity-100 z-10 pointer-events-auto{% else %}opacity-0 z-0 pointer-events-none{% endif %}"
+                data-slide-index="{{ forloop.counter0 }}">
+                <div class="w-full h-full min-h-[420px] bg-gradient-to-r from-[#eef4ff] via-[#f5f8ff] to-[#ffffff] dark:from-[#111625] dark:via-[#131522] dark:to-[#0f1017] border border-blue-50/80 dark:border-white/5 p-6 sm:p-10 lg:p-12 flex items-center">
+                    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-7 flex flex-col justify-center space-y-4">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/70 dark:bg-blue-500/15 text-primary text-xs font-bold uppercase tracking-wider w-fit">
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+                                <span>{{ item.item_category|default:'Featured' }}</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-display font-black text-slate-900 dark:text-white leading-tight tracking-tight">{{ item.item_name }}</h2>
+                            <div class="flex items-baseline gap-3">
+                                <span class="text-xl sm:text-2xl font-black text-primary">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{% if item.discounted_price %}{{ item.discounted_price|floatformat:2 }}{% else %}{{ item.item_amount|floatformat:2 }}{% endif %}</span>
+                                {% if item.discounted_price %}<span class="text-sm line-through text-slate-400">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|floatformat:2 }}</span>{% endif %}
+                            </div>
+                            {% if item.item_description %}
+                            <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-md line-clamp-2">{{ item.item_description|striptags }}</p>
+                            {% endif %}
+                            <div class="flex items-center gap-3 pt-1">
+                                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-md hover:scale-[1.02] active:scale-95 transition-all">View Product</a>
+                                <a href="#product-grid" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-white dark:bg-white/10 text-slate-800 dark:text-white font-bold text-sm border border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/15 transition-all">All Products</a>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-5 flex items-center justify-center lg:justify-center self-center my-auto">
+                            <div class="w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[360px] h-[280px] sm:h-[320px] lg:h-[350px] rounded-2xl overflow-hidden bg-white/60 dark:bg-white/5 border border-white dark:border-white/10 shadow-lg flex items-center justify-center p-6 my-auto">
+                                {% if item.first_image.image or item.images.first.image %}
+                                <img src="{% if item.first_image.image %}{{ item.first_image.image.url }}{% elif item.images.first.image %}{{ item.images.first.image.url }}{% endif %}" alt="{{ item.item_name }}" class="max-h-full max-w-full object-contain object-center m-auto transition-transform duration-700 hover:scale-105 drop-shadow-xl">
+                                {% else %}
+                                <i data-lucide="package" class="w-20 h-20 text-slate-300 dark:text-white/20"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="absolute inset-0 flex items-center justify-center min-h-[420px] bg-gradient-to-r from-[#eef4ff] to-[#ffffff] dark:from-[#111625] dark:to-[#0f1017]">
+                <p class="text-slate-400 text-sm">No products available. Add products to see the carousel.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Arrow Controls -->
+        <button type="button" id="mp-slider-prev-{{ sec.id }}" onclick="mpHeroSliderPrev('{{ sec.id }}')" aria-label="Previous slide" class="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white dark:bg-white/10 border border-slate-200/80 dark:border-white/10 shadow-md flex items-center justify-center text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-white/20 hover:scale-110 transition-all backdrop-blur-sm">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <button type="button" id="mp-slider-next-{{ sec.id }}" onclick="mpHeroSliderNext('{{ sec.id }}')" aria-label="Next slide" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white dark:bg-white/10 border border-slate-200/80 dark:border-white/10 shadow-md flex items-center justify-center text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-white/20 hover:scale-110 transition-all backdrop-blur-sm">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Dot Indicators -->
+        <div id="mp-hero-dots-{{ sec.id }}" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+            {% for item in all_items|default:items %}
+            <button type="button" onclick="mpHeroSliderGoTo('{{ sec.id }}', {{ forloop.counter0 }})" aria-label="Slide {{ forloop.counter }}" class="mp-hero-dot rounded-full transition-all duration-300 {% if forloop.first %}w-6 h-2 bg-primary{% else %}w-2 h-2 bg-slate-400/50 hover:bg-slate-500{% endif %}" data-dot-index="{{ forloop.counter0 }}"></button>
+            {% endfor %}
+        </div>
+
+        <!-- Slide Counter -->
+        <div class="absolute bottom-4 right-6 z-20 text-[10px] font-mono text-slate-400 dark:text-slate-500" id="mp-hero-counter-{{ sec.id }}">01</div>
+    </div>
+
+</section>

@@ -1,0 +1,14 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<div id="{% if sec %}{{ sec.id }}{% else %}mp-announcement-bar{% endif %}" data-section-id="{% if sec %}{{ sec.id }}{% else %}mp-announcement-bar{% endif %}" data-section-type="announcement" class="mp-announcement-bar w-full py-2.5 px-4 text-center text-xs font-medium bg-slate-900 dark:bg-primary text-white flex items-center justify-center gap-3 transition-all" style="{% if sec and not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <span data-field="show_badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-bold uppercase tracking-wider shrink-0" style="{% if sec and not sec.settings.show_badge %}display: none !important;{% endif %}">
+        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+        <span data-field="badge_text">{{ sec.settings.badge_text|default:'NEW' }}</span>
+    </span>
+    <span data-field="text" class="truncate">{{ sec.settings.text|default:'Free shipping on all orders over $50 · Limited time offer' }}</span>
+    <a href="{{ sec.settings.link_url|default:'#product-grid' }}" data-field="show_link" data-link-target class="hidden sm:inline-flex items-center gap-1 underline underline-offset-2 hover:no-underline whitespace-nowrap shrink-0" style="{% if sec and not sec.settings.show_link %}display: none !important;{% endif %}">
+        <span data-field="link_text">{{ sec.settings.link_text|default:'Shop Now' }}</span>
+        <span>→</span>
+    </a>
+</div>

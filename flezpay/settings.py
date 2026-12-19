@@ -9,7 +9,6 @@ https://docs.djangoproject.com/en/4.2/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
-import json
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -127,8 +126,12 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'crypto_payments.v1_tasks.expire_v1_crypto_payment_sessions',
         'schedule': timedelta(minutes=1),
     },
-    'scan-finalized-evm-crypto-transfers': {
-        'task': 'crypto_payments.tasks.scan_finalized_evm_transfers',
+    'submit-v1-crypto-sweeps': {
+        'task': 'crypto_payments.v1_tasks.process_v1_sweep_queue',
+        'schedule': timedelta(minutes=1),
+    },
+    'reconcile-v1-crypto-sweeps': {
+        'task': 'crypto_payments.v1_tasks.reconcile_v1_circle_sweeps',
         'schedule': timedelta(minutes=1),
     },
     'send-pending-livechat-notifications': {
@@ -426,51 +429,12 @@ REST_AUTH = {
     'JWT_AUTH_REFRESH_COOKIE': 'flez-refresh',
 }
 
-# ─── Multi-chain stablecoin payment configuration ───────────────────────────
-CCTP_CHAIN_CONFIG = json.loads(os.getenv('CCTP_CHAIN_CONFIG_JSON', '{}'))
-NEAR_INTENTS_SOURCE_RPC_URLS = json.loads(os.getenv('NEAR_INTENTS_SOURCE_RPC_URLS_JSON', '{}'))
-CRYPTO_PAYMENT_CHAINS = json.loads(os.getenv('CRYPTO_PAYMENT_CHAINS_JSON', '{}'))
-CRYPTO_PAYMENT_DEFAULT_NETWORK = os.getenv('CRYPTO_PAYMENT_DEFAULT_NETWORK', '')
+# ─── V1 crypto checkout configuration ───────────────────────────────────────
 CRYPTO_PAYMENT_EXPIRY_MINUTES = int(os.getenv('CRYPTO_PAYMENT_EXPIRY_MINUTES', '15'))
-CRYPTO_PAYMENT_EVM_HD_WALLET_SEED = os.getenv('CRYPTO_PAYMENT_EVM_HD_WALLET_SEED', '')
-# ─── Cross-chain settlement integration configuration ──────────────────────
-CCTP_ATTESTATION_API_TESTNET = os.getenv(
-    'CCTP_ATTESTATION_API_TESTNET', 'https://iris-api-sandbox.circle.com'
-)
-STELLAR_RPC_URL = os.getenv('STELLAR_RPC_URL', 'https://soroban-testnet.stellar.org')
-USDC_STELLAR_TESTNET_ADDRESS = os.getenv('USDC_STELLAR_TESTNET_ADDRESS', '')
-USDC_STELLAR_TESTNET_SECRET = os.getenv('USDC_STELLAR_TESTNET_SECRET', '')
-USDC_STELLAR_TESTNET_ISSUER = os.getenv('USDC_STELLAR_TESTNET_ISSUER', '')
-USDC_STELLAR_TESTNET_CCTP_FORWARDER_ADDRESS = os.getenv(
-    'USDC_STELLAR_TESTNET_CCTP_FORWARDER_ADDRESS', ''
-)
-USDC_STELLAR_MAINNET_ADDRESS = os.getenv('USDC_STELLAR_MAINNET_ADDRESS', '')
-USDC_STELLAR_MAINNET_SECRET = os.getenv('USDC_STELLAR_MAINNET_SECRET', '')
-USDC_STELLAR_MAINNET_ISSUER = os.getenv(
-    'USDC_STELLAR_MAINNET_ISSUER', 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN'
-)
-USDC_STELLAR_MAINNET_CCTP_FORWARDER_ADDRESS = os.getenv(
-    'USDC_STELLAR_MAINNET_CCTP_FORWARDER_ADDRESS',
-    'CBZL2IH7F6BIDAA3WBNXYKIXSATJGMSW7K5P5MJ6STX5RXN47TZJDF5T',
-)
-STELLAR_MAINNET_RPC_URL = os.getenv('STELLAR_MAINNET_RPC_URL', 'https://soroban-rpc.mainnet.stellar.gateway.fm')
-STELLAR_MAINNET_HORIZON_URL = os.getenv('STELLAR_MAINNET_HORIZON_URL', 'https://horizon.stellar.org')
-NEAR_INTENTS_MAINNET_ENABLED = os.getenv('NEAR_INTENTS_MAINNET_ENABLED', 'false').lower() == 'true'
-ONECLICK_API_KEY = os.getenv('ONECLICK_API_KEY', '')
-CIRCLE_CCTP_WALLET_TESTNET_ENABLED = os.getenv(
-    'CIRCLE_CCTP_WALLET_TESTNET_ENABLED', 'false'
-).lower() == 'true'
-CIRCLE_CCTP_WALLET_MAINNET_ENABLED = os.getenv(
-    'CIRCLE_CCTP_WALLET_MAINNET_ENABLED', 'false'
-).lower() == 'true'
-CCTP_ATTESTATION_API_MAINNET = os.getenv(
-    'CCTP_ATTESTATION_API_MAINNET', 'https://iris-api.circle.com'
-)
-USDC_STELLAR_SETTLEMENT_ADDRESS = os.getenv(
-    'USDC_STELLAR_SETTLEMENT_ADDRESS', USDC_STELLAR_TESTNET_ADDRESS
-)
+CRYPTO_PAYMENT_UNDERPAID_EXPIRY_HOURS = int(os.getenv('CRYPTO_PAYMENT_UNDERPAID_EXPIRY_HOURS', '24'))
+CRYPTO_PAYMENT_UNDERPAID_LINK_MAX_AGE_SECONDS = int(os.getenv('CRYPTO_PAYMENT_UNDERPAID_LINK_MAX_AGE_SECONDS', '86400'))
+CRYPTO_PAYMENT_V1_HD_WALLET_SEED = os.getenv('CRYPTO_PAYMENT_V1_HD_WALLET_SEED', '')
 CRYPTO_PAYMENT_FINALITY_BLOCKS = int(os.getenv('CRYPTO_PAYMENT_FINALITY_BLOCKS', '12'))
-CRYPTO_PAYMENT_ENABLED_CHAINS = json.loads(os.getenv('CRYPTO_PAYMENT_ENABLED_CHAINS_JSON', '[]'))
 
 # ─── Myaza Trust KYC Integration ───────────────────────────────────────────
 MYAZA_SECRET = os.getenv('MYAZA_SECRET', '')

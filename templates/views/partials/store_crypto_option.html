@@ -1,0 +1,45 @@
+{% load static %}
+{% if system_arc_enabled %}
+<!-- Pay with Crypto Trigger Button (Clean, Flat, Scaled Down, No Badges) -->
+<label
+  class="relative flex cursor-pointer rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black p-4 focus:outline-none group hover:border-primary transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+  id="crypto-payment-option"
+>
+  <input
+    type="radio"
+    name="payment_method"
+    value="crypto"
+    id="payment-crypto"
+    class="sr-only"
+  />
+  <div class="flex w-full items-center justify-between">
+    <div class="flex items-center gap-3">
+      <!-- Token Logos (USDC + USDT) -->
+      <div class="flex items-center -space-x-1.5 shrink-0">
+        <img
+          src="{% static 'assets/image/usdc.svg' %}"
+          alt="USDC"
+          class="w-7 h-7 rounded-full border border-white dark:border-black object-contain z-10"
+        />
+        <img
+          src="{% static 'assets/image/USDT0.svg' %}"
+          alt="USDT"
+          class="w-7 h-7 rounded-full border border-white dark:border-black object-contain"
+        />
+      </div>
+      <div>
+        <p class="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+          Pay with Crypto
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          USDC &amp; USDT
+        </p>
+      </div>
+    </div>
+    <!-- Radio Selection Indicator -->
+    <div
+      class="w-5 h-5 rounded-full border-2 border-slate-300 dark:border-white/20 group-has-[:checked]:border-[6px] group-has-[:checked]:border-primary transition-all shrink-0"
+    ></div>
+  </div>
+</label>
+{% endif %}

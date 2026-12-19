@@ -1,0 +1,953 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Admin Dashboard - Error Logs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">System Error Logs</h1>
+                <p class="text-gray-600">Review system exceptions, failed waybills, and AI generation errors</p>
+            </div>
+        </div>
+
+        <div class="flex flex-col lg:flex-row items-start gap-8 mt-8">
+            <!-- Vertical Tabs Navigation -->
+            <div class="w-full lg:w-64 shrink-0 flex flex-col gap-1 h-fit">
+                <button type="button" onclick="switchTab('withdrawal')" id="tab-btn-withdrawal" class="tab-btn flex items-center justify-between gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all text-left w-full text-indigo-600 bg-indigo-50">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        Failed Withdrawals
+                    </div>
+                    {% if failed_withdrawals_count > 0 %}
+                    <span class="bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-xs font-bold">{{ failed_withdrawals_count }}</span>
+                    {% endif %}
+                </button>
+                <button type="button" onclick="switchTab('waybill')" id="tab-btn-waybill" class="tab-btn flex items-center justify-between gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all text-left w-full text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                        Failed Waybills
+                    </div>
+                    {% if failed_waybills_count > 0 %}
+                    <span class="bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-xs font-bold">{{ failed_waybills_count }}</span>
+                    {% endif %}
+                </button>
+                <button type="button" onclick="switchTab('gemini')" id="tab-btn-gemini" class="tab-btn flex items-center justify-between gap-3 px-4 py-3 rounded-lg text-sm font-semibold transition-all text-left w-full text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        AI Generate Errors
+                    </div>
+                    {% if gemini_errors_count > 0 %}
+                    <span class="bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-xs font-bold">{{ gemini_errors_count }}</span>
+                    {% endif %}
+                </button>
+            </div>
+
+            <!-- Content Panel -->
+            <div class="flex-1 w-full overflow-hidden">
+                <!-- Tab: Withdrawal Errors -->
+                <div id="tab-panel-withdrawal" class="tab-panel space-y-6">
+                    <!-- Filters -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 flex flex-col md:flex-row justify-between md:items-center gap-4"
+      >
+        <div class="flex flex-col md:flex-row gap-4 flex-1">
+          <button
+            onclick="loadPendingWithdrawals()"
+            class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium transition-colors"
+          >
+            Refresh List
+          </button>
+          <button
+            id="batchRetryBtn"
+            onclick="batchRetryWithdrawals()"
+            class="hidden px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors"
+          >
+            Retry Selected
+          </button>
+        </div>
+        <div class="flex gap-4">
+          <div
+            class="text-gray-600 font-medium bg-gray-50 px-4 py-3 rounded-lg border border-gray-200 self-start md:self-center flex items-center shadow-inner"
+          >
+            Count:
+            <span
+              id="totalWithdrawalsCount"
+              class="ml-2 text-indigo-600 font-bold text-lg"
+              >0</span
+            >
+          </div>
+          <div
+            class="text-gray-600 font-medium bg-gray-50 px-4 py-3 rounded-lg border border-gray-200 self-start md:self-center flex items-center shadow-inner"
+          >
+            Amount (NGN):
+            <span
+              id="totalWithdrawalsAmount"
+              class="ml-2 text-red-600 font-bold text-lg"
+              >₦0.00</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr
+                class="bg-gray-50 border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 font-semibold"
+              >
+                <th class="p-4 w-12 text-center">
+                  <input
+                    type="checkbox"
+                    id="selectAllCheckbox"
+                    onclick="toggleSelectAll()"
+                    class="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                  />
+                </th>
+                <th class="p-4">Trx ID</th>
+                <th class="p-4">User</th>
+                <th class="p-4">Amount</th>
+                <th class="p-4">Message</th>
+                <th class="p-4">Timestamp</th>
+                <th class="p-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody
+              id="withdrawalsTableBody"
+              class="divide-y divide-gray-200 text-sm text-gray-700"
+            >
+              <tr>
+                <td colspan="7" class="p-8 text-center text-gray-500">
+                  <div class="flex flex-col items-center justify-center">
+                    <svg
+                      class="animate-spin h-8 w-8 text-indigo-500 mb-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        class="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        stroke-width="4"
+                      ></circle>
+                      <path
+                        class="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    <p>Loading records...</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+    </div>
+
+                <!-- Tab: Failed Waybills -->
+                <div id="tab-panel-waybill" class="tab-panel space-y-6 hidden">
+                    <!-- Filters -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 flex flex-col md:flex-row justify-between md:items-center gap-4"
+      >
+        <div class="flex flex-col md:flex-row gap-4 flex-1">
+          <select
+            id="statusFilter"
+            class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none flex-1 md:flex-none"
+          >
+            <option value="unresolved" selected>Unresolved</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <button
+            onclick="loadFailedWaybills()"
+            class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium transition-colors"
+          >
+            Refresh List
+          </button>
+          <button
+            id="batchRetryWaybillsBtn"
+            onclick="batchRetryWaybills()"
+            class="hidden px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium transition-colors"
+          >
+            Retry Selected
+          </button>
+        </div>
+        <div
+          class="text-gray-600 font-medium bg-gray-50 px-4 py-3 rounded-lg border border-gray-200 self-start md:self-center flex items-center shadow-inner"
+        >
+          Total:
+          <span
+            id="totalWaybillsCount"
+            class="ml-2 text-indigo-600 font-bold text-lg"
+            >0</span
+          >
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr
+                class="bg-gray-50 border-b border-gray-200 text-xs uppercase tracking-wider text-gray-500 font-semibold"
+              >
+                <th class="p-4 w-12 text-center">
+                  <input
+                    type="checkbox"
+                    id="selectAllWaybillsCheckbox"
+                    onclick="toggleSelectAllWaybills()"
+                    class="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
+                  />
+                </th>
+                <th class="p-4">Invoice ID</th>
+                <th class="p-4">Customer Name</th>
+                <th class="p-4">Delivery Fee</th>
+                <th class="p-4">Error Message</th>
+                <th class="p-4">Timestamp</th>
+                <th class="p-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody
+              id="waybillsTableBody"
+              class="divide-y divide-gray-200 text-sm text-gray-700"
+            >
+              <tr>
+                <td colspan="7" class="p-8 text-center text-gray-500">
+                  <div class="flex flex-col items-center justify-center">
+                    <svg
+                      class="animate-spin h-8 w-8 text-indigo-500 mb-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        class="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        stroke-width="4"
+                      ></circle>
+                      <path
+                        class="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    <p>Loading records...</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+    </div>
+
+                <!-- Tab: Gemini Errors -->
+                <div id="tab-panel-gemini" class="tab-panel space-y-6 hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="p-6 border-b border-gray-100">
+                            <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                AI Image Generation Errors
+                            </h2>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Error Message</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Traceback</th>
+                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    {% for log in gemini_errors %}
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ log.timestamp|date:"M d, Y H:i" }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{% if log.user %}{{ log.user.user_email }}{% else %}N/A{% endif %}</td>
+                                        <td class="px-6 py-4 text-sm text-red-600 max-w-xs">
+                                            <details class="cursor-pointer group">
+                                                <summary class="truncate hover:text-red-800 outline-none" title="{{ log.message }}">
+                                                    {{ log.message }}
+                                                </summary>
+                                                <div class="mt-2 p-2 bg-red-50 rounded text-xs whitespace-pre-wrap break-words break-all text-red-800 border border-red-100">
+                                                    {{ log.message }}
+                                                </div>
+                                            </details>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-500 max-w-md">
+                                            <details class="cursor-pointer">
+                                                <summary class="text-indigo-600 hover:text-indigo-900">View Traceback</summary>
+                                                <pre class="mt-2 p-2 bg-gray-100 rounded text-xs overflow-x-auto whitespace-pre-wrap">{{ log.traceback }}</pre>
+                                            </details>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <button onclick="deleteGeminiError({{ log.id }})" class="text-red-600 hover:text-red-900 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-colors" title="Delete Log">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">No Gemini AI errors found.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'text-indigo-600');
+                btn.classList.add('text-gray-600', 'hover:bg-gray-50', 'hover:text-gray-900');
+            });
+            
+            const activePanel = document.getElementById('tab-panel-' + tabId);
+            if (activePanel) {
+                activePanel.classList.remove('hidden');
+            }
+            
+            const activeBtn = document.getElementById('tab-btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-gray-600', 'hover:bg-gray-50', 'hover:text-gray-900');
+                activeBtn.classList.add('bg-indigo-50', 'text-indigo-600');
+            }
+            
+            localStorage.setItem('admin_error_logs_active_tab', tabId);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const activeTab = localStorage.getItem('admin_error_logs_active_tab') || 'withdrawal';
+            switchTab(activeTab);
+        });
+    
+
+// Load initial data
+      document.addEventListener("DOMContentLoaded", () => {
+        loadPendingWithdrawals();
+      });
+
+      function toggleSelectAll() {
+        const selectAll = document.getElementById("selectAllCheckbox");
+        const checkboxes = document.querySelectorAll(".row-checkbox");
+        checkboxes.forEach((cb) => (cb.checked = selectAll.checked));
+        updateBatchRetryBtn();
+      }
+
+      function updateBatchRetryBtn() {
+        const checkboxes = document.querySelectorAll(".row-checkbox:checked");
+        const btn = document.getElementById("batchRetryBtn");
+        if (checkboxes.length > 0) {
+          btn.classList.remove("hidden");
+          btn.innerHTML = `Retry Selected (${checkboxes.length})`;
+        } else {
+          btn.classList.add("hidden");
+        }
+      }
+
+      async function loadPendingWithdrawals() {
+        const tbody = document.getElementById("withdrawalsTableBody");
+        document.getElementById("selectAllCheckbox").checked = false;
+        updateBatchRetryBtn();
+
+        tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="p-8 text-center text-gray-500">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg class="animate-spin h-8 w-8 text-indigo-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <p>Loading records...</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+        try {
+          const response = await fetch('/admin/api/pending-withdrawals', {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          if (result.status === "success") {
+            const data = result.data;
+            document.getElementById("totalWithdrawalsCount").textContent = data.length;
+            document.getElementById("totalWithdrawalsAmount").textContent = "₦" + (result.total_naira || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            if (data.length === 0) {
+              tbody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-gray-500">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <svg class="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                                        </svg>
+                                        <p class="text-lg font-medium">No pending withdrawals found.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+              return;
+            }
+
+            tbody.innerHTML = data
+              .map(
+                (w) => `
+                        <tr class="hover:bg-gray-50 transition-colors group">
+                            <td class="p-4 text-center">
+                                <input type="checkbox" value="${w.trx_id}" class="row-checkbox rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" onclick="updateBatchRetryBtn()">
+                            </td>
+                            <td class="p-4 font-mono text-xs text-gray-500">${w.trx_id}</td>
+                            <td class="p-4">
+                                <div class="font-medium text-gray-900">${w.user_name}</div>
+                                <div class="text-gray-500 text-xs">${w.email}</div>
+                            </td>
+                            <td class="p-4 font-medium text-gray-900">${w.amount}</td>
+                            <td class="p-4">
+                                <div class="text-xs font-mono bg-red-50 text-red-700 p-2 rounded max-w-sm overflow-hidden text-ellipsis whitespace-nowrap group-hover:whitespace-normal group-hover:overflow-visible transition-all">
+                                    ${w.error_message || 'N/A'}
+                                </div>
+                            </td>
+                            <td class="p-4 text-gray-500 text-xs">
+                                ${new Date(w.timestamp).toLocaleString()}
+                            </td>
+                            <td class="p-4 text-center">
+                                <button onclick="retryWithdrawal('${w.trx_id}')" class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded text-indigo-700 bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                                    <svg class="mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                    </svg>
+                                    Retry
+                                </button>
+                            </td>
+                        </tr>
+                    `
+              )
+              .join("");
+          }
+        } catch (error) {
+          console.error("Error loading pending withdrawals:", error);
+          tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="p-8 text-center text-red-500">
+                            Failed to load records. Please try again.
+                        </td>
+                    </tr>
+                `;
+        }
+      }
+
+      async function retryWithdrawal(trxId) {
+        const result = await Swal.fire({
+          title: "Retry Withdrawal?",
+          text: "Are you sure you want to attempt this Paystack transfer again?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#4f46e5",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, retry",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            Swal.fire({
+              title: "Retrying...",
+              text: "Please wait while we attempt the transfer.",
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              },
+            });
+
+            const response = await fetch(
+              `/admin/api/pending-withdrawals/${trxId}/retry`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+                credentials: "include",
+              }
+            );
+
+            const data = await response.json();
+
+            if (data.status === "success") {
+              await Swal.fire("Success!", data.message, "success");
+              loadPendingWithdrawals();
+              if (typeof fetchSidebarCounters === 'function') fetchSidebarCounters();
+            } else {
+              Swal.fire("Error", data.message || "Failed to retry", "error");
+            }
+          } catch (error) {
+            Swal.fire("Error", "A network error occurred", "error");
+          }
+        }
+      }
+
+      async function batchRetryWithdrawals() {
+        const checkboxes = document.querySelectorAll(".row-checkbox:checked");
+        const trxIds = Array.from(checkboxes).map((cb) => cb.value);
+
+        if (trxIds.length === 0) return;
+
+        const result = await Swal.fire({
+          title: `Retry ${trxIds.length} Withdrawals?`,
+          text: "Are you sure you want to attempt these Paystack transfers again?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#10b981",
+          cancelButtonColor: "#6b7280",
+          confirmButtonText: "Yes, retry all",
+        });
+
+        if (result.isConfirmed) {
+          try {
+            Swal.fire({
+              title: "Processing...",
+              text: "Please wait while we attempt the transfers.",
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              },
+            });
+
+            const response = await fetch("/admin/api/pending-withdrawals/batch-retry", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken"),
+              },
+              body: JSON.stringify({ trx_ids: trxIds }),
+              credentials: "include",
+            });
+
+            const data = await response.json();
+
+            if (data.status === "success") {
+              await Swal.fire("Complete", data.message, "success");
+              loadPendingWithdrawals();
+              if (typeof fetchSidebarCounters === 'function') fetchSidebarCounters();
+            } else {
+              Swal.fire("Error", data.message || "Batch process failed", "error");
+            }
+          } catch (error) {
+            Swal.fire("Error", "A network error occurred", "error");
+          }
+        }
+      }
+
+      function toggleNotifications() {
+        const panel = document.getElementById("notificationPanel");
+        panel.classList.toggle("translate-x-full");
+      }
+
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(
+                cookie.substring(name.length + 1)
+              );
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+    
+
+        // --- Waybills JS --- 
+        // Load initial data
+      document.addEventListener("DOMContentLoaded", () => {
+        loadFailedWaybills();
+
+        // Add listener to filters
+        document
+          .getElementById("statusFilter")
+          .addEventListener("change", () => {
+            document.getElementById("selectAllWaybillsCheckbox").checked = false;
+            updateBatchRetryWaybillsBtn();
+            loadFailedWaybills();
+          });
+      });
+
+      function toggleSelectAllWaybills() {
+        const selectAll = document.getElementById("selectAllWaybillsCheckbox");
+        const checkboxes = document.querySelectorAll(".row-checkbox-waybills");
+        checkboxes.forEach((cb) => (cb.checked = selectAll.checked));
+        updateBatchRetryWaybillsBtn();
+      }
+
+      function updateBatchRetryWaybillsBtn() {
+        const checkboxes = document.querySelectorAll(".row-checkbox-waybills:checked");
+        const btn = document.getElementById("batchRetryWaybillsBtn");
+        const status = document.getElementById("statusFilter").value;
+        if (checkboxes.length > 0 && status === "unresolved") {
+          btn.classList.remove("hidden");
+          btn.innerHTML = `Retry Selected (${checkboxes.length})`;
+        } else {
+          btn.classList.add("hidden");
+        }
+      }
+
+      async function loadFailedWaybills() {
+        const status = document.getElementById("statusFilter").value;
+        const tbody = document.getElementById("waybillsTableBody");
+
+        document.getElementById("selectAllWaybillsCheckbox").checked = false;
+        updateBatchRetryWaybillsBtn();
+
+        tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="p-8 text-center text-gray-500">
+                        <div class="flex flex-col items-center justify-center">
+                            <svg class="animate-spin h-8 w-8 text-indigo-500 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <p>Loading records...</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+        try {
+          const response = await fetch(
+            `/admin/api/failed-waybills?status=${status}`,
+          );
+          const res = await response.json();
+
+          if (res.status === "success") {
+            let totals = {};
+            res.data.forEach((w) => {
+              if (!totals[w.currency]) totals[w.currency] = 0;
+              totals[w.currency] += w.delivery_fee_raw;
+            });
+
+            let totalString = Object.entries(totals)
+              .map(
+                ([curr, amt]) =>
+                  `${curr} ${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+              )
+              .join(" | ");
+
+            document.getElementById("totalWaybillsCount").textContent =
+              totalString || "0.00";
+
+            if (res.data.length === 0) {
+              tbody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="p-8 text-center text-gray-500">
+                                    <p>No ${status} failed waybills found.</p>
+                                </td>
+                            </tr>
+                        `;
+              return;
+            }
+
+            tbody.innerHTML = res.data
+              .map(
+                (w) => `
+                        <tr class="hover:bg-gray-50 transition-colors group">
+                            <td class="p-4 text-center">
+                                ${!w.is_resolved ? `<input type="checkbox" value="${w.id}" onchange="updateBatchRetryWaybillsBtn()" class="row-checkbox-waybills rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">` : ""}
+                            </td>
+                            <td class="p-4 whitespace-nowrap">
+                                <span class="font-medium text-gray-900">${w.invoice_id}</span>
+                            </td>
+                            <td class="p-4 whitespace-nowrap">
+                                <span class="text-gray-600">${w.customer_name}</span>
+                            </td>
+                            <td class="p-4 whitespace-nowrap">
+                                <span class="font-medium text-gray-900">${w.delivery_fee}</span>
+                            </td>
+                            <td class="p-4">
+                                <div class="text-xs font-mono bg-red-50 text-red-700 p-2 rounded max-w-sm overflow-hidden text-ellipsis whitespace-nowrap group-hover:whitespace-normal group-hover:overflow-visible transition-all">
+                                    ${w.error_message}
+                                </div>
+                            </td>
+                            <td class="p-4 whitespace-nowrap text-xs text-gray-500">
+                                ${new Date(w.timestamp).toLocaleString()}<br>
+                                ${w.is_resolved ? `<span class="text-green-600 font-semibold mt-1 inline-block">Resolved: ${new Date(w.resolved_at).toLocaleString()}</span>` : ""}
+                            </td>
+                            <td class="p-4 text-center">
+                                ${
+                                  !w.is_resolved
+                                    ? `
+                                <button onclick="retryWaybill(${w.id})" class="px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-sm font-medium transition-colors flex items-center justify-center mx-auto space-x-1">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                                    <span>Retry</span>
+                                </button>
+                                `
+                                    : '<span class="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full">Completed</span>'
+                                }
+                            </td>
+                        </tr>
+                    `,
+              )
+              .join("");
+          } else {
+            throw new Error(res.message || "Failed to load data");
+          }
+        } catch (error) {
+          console.error("Error fetching failed waybills:", error);
+          document.getElementById("totalWaybillsCount").textContent = "0.00";
+          tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="p-8 text-center text-red-500">
+                            <p>Error loading records. Please try again.</p>
+                        </td>
+                    </tr>
+                `;
+        }
+      }
+
+      async function batchRetryWaybills() {
+        const checkboxes = document.querySelectorAll(".row-checkbox-waybills:checked");
+        if (checkboxes.length === 0) return;
+
+        const failureIds = Array.from(checkboxes).map((cb) => cb.value);
+
+        Swal.fire({
+          title: `Retry ${failureIds.length} Waybill(s)?`,
+          text: "This will attempt to generate the waybills via the logistics API again.",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#4f46e5",
+          cancelButtonColor: "#d1d5db",
+          confirmButtonText: "Yes, retry them",
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            Swal.fire({
+              title: "Retrying...",
+              text: "Please wait while we contact the logistics API for all selected items.",
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              },
+            });
+
+            try {
+              const response = await fetch(
+                "/admin/api/failed-waybills/batch-retry",
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken"),
+                  },
+                  body: JSON.stringify({ failure_ids: failureIds }),
+                },
+              );
+
+              const res = await response.json();
+
+              if (res.status === "success") {
+                Swal.fire("Complete!", res.message, "success");
+                loadFailedWaybills();
+              } else {
+                Swal.fire(
+                  "Error",
+                  res.message || "An error occurred during batch retry.",
+                  "error",
+                );
+              }
+            } catch (error) {
+              Swal.fire(
+                "Error",
+                "Network error while attempting to retry.",
+                "error",
+              );
+            }
+          }
+        });
+      }
+
+      async function retryWaybill(failureId) {
+        Swal.fire({
+          title: "Retry Waybill?",
+          text: "This will attempt to generate the waybill via the logistics API again.",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#4f46e5",
+          cancelButtonColor: "#d1d5db",
+          confirmButtonText: "Yes, retry it",
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            Swal.fire({
+              title: "Retrying...",
+              text: "Please wait while we contact the logistics API.",
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              },
+            });
+
+            try {
+              const response = await fetch(
+                `/admin/api/failed-waybills/${failureId}/retry`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken"),
+                  },
+                },
+              );
+
+              const res = await response.json();
+
+              if (res.status === "success") {
+                Swal.fire("Success!", res.message, "success");
+                loadFailedWaybills();
+              } else {
+                Swal.fire(
+                  "Failed",
+                  res.message || "An error occurred during retry.",
+                  "error",
+                );
+              }
+            } catch (error) {
+              Swal.fire(
+                "Error",
+                "Network error while attempting to retry.",
+                "error",
+              );
+            }
+          }
+        });
+      }
+
+      
+      async function deleteGeminiError(errorId) {
+        Swal.fire({
+          title: "Delete Error Log?",
+          text: "This action cannot be undone.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#d1d5db",
+          confirmButtonText: "Yes, delete it"
+        }).then(async (result) => {
+          if (result.isConfirmed) {
+            try {
+              const response = await fetch(`/admin/api/gemini-errors/${errorId}/delete`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRFToken": getCookie("csrftoken"),
+                },
+              });
+              
+              const res = await response.json();
+              if (res.status === "success") {
+                Swal.fire("Deleted!", "Error log has been deleted.", "success").then(() => {
+                  window.location.reload();
+                });
+              } else {
+                Swal.fire("Failed", res.message || "Could not delete log.", "error");
+              }
+            } catch (error) {
+              Swal.fire("Error", "Network error while attempting to delete.", "error");
+            }
+          }
+        });
+      }
+
+      // Notification panel logic
+      let notificationsOpen = false;
+
+async function fetchNotifications() {
+        try {
+          const response = await fetch("/admin/api/dashboard/notifications");
+          const result = await response.json();
+
+          if (result.status === "success") {
+            const list = document.getElementById("notificationList");
+            if (result.data.length === 0) {
+              list.innerHTML =
+                '<p class="text-gray-500 text-center py-8">No new notifications</p>';
+              document
+                .getElementById("notificationBadge")
+                .classList.add("hidden");
+            } else {
+              document
+                .getElementById("notificationBadge")
+                .classList.remove("hidden");
+              list.innerHTML = result.data
+                .map(
+                  (notif) => `
+                            <div class="p-3 bg-indigo-50 text-indigo-800 rounded-lg text-sm border border-indigo-100 cursor-pointer hover:bg-indigo-100 transition-colors" onclick="markNotificationRead(${notif.id}, this)">
+                                ${notif.message}
+                                <div class="text-xs text-indigo-500 mt-1">${notif.time}</div>
+                            </div>
+                        `,
+                )
+                .join("");
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching notifications:", error);
+        }
+      }
+
+      async function markNotificationRead(id, element) {
+        try {
+          await fetch("/admin/api/dashboard/notifications/mark-read", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken"),
+            },
+            body: JSON.stringify({ id: id }),
+          });
+          element.style.opacity = "0.5";
+          setTimeout(() => element.remove(), 300);
+        } catch (error) {
+          console.error("Error marking notification as read:", error);
+        }
+      }
+    </script>
+</body>
+</html>

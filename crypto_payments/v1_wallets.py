@@ -1,4 +1,4 @@
-"""Version 1 deposit wallet derivation, isolated from the v2 HD index."""
+"""Version 1 deposit wallet derivation and address-index reservation."""
 import os
 
 from api.external.encryption import Encryption
@@ -48,14 +48,23 @@ def derive_v1_keypair(route, index):
         from api.crypto.bitcoin import derive_v1_wallet
 
         return derive_v1_wallet(mnemonic, index, testnet=route.is_testnet)
-    if network == 'BSC' and route.protocol in {'evm_native', 'erc20'}:
-        from api.crypto.bnb import derive_wallet
+    if route.protocol in {'evm_native', 'erc20'} and route.chain_id:
+        if network in {'BASE', 'BASE-SEPOLIA'}:
+            from api.crypto.base import derive_wallet
+        elif network in {'MATIC', 'MATIC-AMOY', 'POLYGON', 'POLYGON-AMOY'}:
+            from api.crypto.polygon import derive_wallet
+        else:
+            from api.crypto.evm_keys import derive_wallet
 
         return derive_wallet(mnemonic, index)
-    if network == 'BASE' and route.protocol in {'evm_native', 'erc20'}:
-        from api.crypto.base import derive_wallet
+    if route.protocol in {'solana_native', 'solana_spl'} and network in {'SOL', 'SOL-DEVNET'}:
+        from api.crypto.solana import derive_wallet
 
-        return derive_wallet(mnemonic, index)
+        return derive_wallet(
+            mnemonic, index,
+            testnet=route.is_testnet,
+            mint=route.token_contract if route.protocol == 'solana_spl' else None,
+        )
     if network == 'TRON' and route.protocol in {'tron_native', 'trc20'}:
         from api.crypto.tron import derive_wallet
 

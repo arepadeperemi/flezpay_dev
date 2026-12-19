@@ -1,0 +1,555 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Stores Management - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">
+            Stores Management
+          </h1>
+          <p class="text-gray-600">View and manage all user storefronts & ad credits</p>
+        </div>
+        <a
+          href="/admin/allowed-countries/"
+          class="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+        >
+          <svg
+            class="w-5 h-5 text-gray-500"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+            ></path>
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+            ></path>
+          </svg>
+          <span class="font-medium">Regional Settings</span>
+        </a>
+      </div>
+
+      <!-- Search and Filters -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6"
+      >
+        <div class="flex flex-col md:flex-row gap-4 items-center">
+          <div class="flex-1 w-full">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search by store name, slug, or owner... (auto-searches as you type)"
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+            />
+          </div>
+          <button
+            onclick="resetSearch()"
+            class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors w-full md:w-auto"
+            title="Clear search"
+          >
+            Clear
+          </button>
+          <button
+            id="grantSelectedBtn"
+            onclick="openBatchGrantCreditModal()"
+            class="px-6 py-3 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition-colors shadow-sm hidden flex items-center justify-center gap-2 w-full md:w-auto shrink-0"
+            title="Grant Ad Credit to Selected Stores"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span>Grant Ad Credit (<span id="selectedCount">0</span>)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stores Table -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider w-12">
+                  <input
+                    type="checkbox"
+                    id="selectAllCheckbox"
+                    onclick="toggleAllStores(this)"
+                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                  />
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Store Name
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Owner
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Domain
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Ad Credit
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Setup Status
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Created
+                </th>
+                <th
+                  class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                >
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody
+              id="storesTableBody"
+              class="bg-white divide-y divide-gray-200"
+            >
+              <tr>
+                <td colspan="8" class="px-6 py-12 text-center text-gray-500">
+                  <div class="flex flex-col items-center">
+                    <svg
+                      class="animate-spin h-8 w-8 text-indigo-600 mb-4"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        class="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        stroke-width="4"
+                      ></circle>
+                      <path
+                        class="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                    <p>Loading stores...</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="mt-6 flex items-center justify-between"></div>
+    </div>
+
+    <script>
+      let currentPage = 1;
+      let currentSearch = '';
+      const perPage = 10;
+      let searchTimeout;
+      let selectedStoreIds = [];
+      let currentStores = [];
+
+      async function loadStores(page = 1, search = '') {
+        currentPage = page;
+        currentSearch = search;
+        const tableBody = document.getElementById("storesTableBody");
+        tableBody.innerHTML = '<tr><td colspan="8" class="px-6 py-12 text-center text-gray-500">Loading stores...</td></tr>';
+
+        try {
+          const url = `/admin/api/stores?page=${page}&per_page=${perPage}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
+          const response = await fetch(url, {
+            credentials: "include",
+          });
+          const result = await response.json();
+
+          if (result.status) {
+            currentStores = result.data || [];
+            selectedStoreIds = [];
+            updateSelectedUI();
+
+            if (currentStores.length === 0) {
+              tableBody.innerHTML =
+                '<tr><td colspan="8" class="px-6 py-12 text-center text-gray-500 font-medium">No stores found</td></tr>';
+              document.getElementById("pagination").innerHTML = "";
+              return;
+            }
+
+            tableBody.innerHTML = currentStores
+              .map(
+                (store) => `
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4">
+                                <input 
+                                    type="checkbox" 
+                                    class="store-checkbox rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" 
+                                    value="${store.id}" 
+                                    onchange="toggleStoreSelection(${store.id}, this.checked)"
+                                />
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center">
+                                    <div class="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 mr-3">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-bold text-gray-900">${escapeHtml(store.business_name || "Unnamed Store")}</div>
+                                        <div class="text-[11px] text-gray-500">${escapeHtml(store.business_type || "N/A")}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="text-sm text-gray-900">${escapeHtml(store.owner_name)}</div>
+                                <div class="text-xs text-gray-500">${escapeHtml(store.owner_email || '-')}</div>
+                            </td>
+                            <td class="px-6 py-4">
+                                ${(() => {
+                                  const hostname = window.location.hostname;
+                                  const baseDomain =
+                                    hostname.startsWith("admin") && hostname.includes(".")
+                                      ? hostname.substring(hostname.indexOf(".") + 1)
+                                      : hostname;
+                                  const storeUrl = store.store_custom_domain
+                                    ? `https://${store.store_custom_domain}`
+                                    : `http${window.location.protocol === "https:" ? "s" : ""}://${store.store_slug}.${baseDomain}`;
+                                  const displayUrl =
+                                    store.store_custom_domain ||
+                                    `${store.store_slug}.${baseDomain}`;
+                                  return `<a href="${storeUrl}" target="_blank" class="text-sm text-indigo-600 hover:underline">${escapeHtml(displayUrl)}</a>`;
+                                })()}
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center gap-1 px-3 py-1 text-xs font-bold rounded-full ${store.ad_credit > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'}">
+                                    <svg class="w-3.5 h-3.5 ${store.ad_credit > 0 ? 'text-emerald-500' : 'text-gray-400'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    ₦${parseFloat(store.ad_credit || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="px-3 py-1 text-[10px] font-bold rounded-full uppercase ${store.store_setup ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}">
+                                    ${store.store_setup ? "Complete" : "Pending"}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500">
+                                ${store.timestamp ? new Date(store.timestamp).toLocaleDateString() : 'N/A'}
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        onclick="openSingleGrantCreditModal(${store.id}, '${escapeJs(store.business_name || 'Store')}', ${store.ad_credit || 0})" 
+                                        class="p-1.5 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors" 
+                                        title="Grant Ad Credit"
+                                    >
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </button>
+                                    <a href="/admin/users/${store.owner_id}/business/" class="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-gray-100 rounded-lg transition-colors" title="View Business Details">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                        </svg>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    `,
+              )
+              .join("");
+
+            displayPagination(result.pagination);
+          }
+        } catch (error) {
+          console.error("Error loading stores:", error);
+          tableBody.innerHTML =
+            '<tr><td colspan="8" class="px-6 py-12 text-center text-red-500">Error loading stores. Please try again.</td></tr>';
+        }
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function escapeJs(str) {
+        if (!str) return '';
+        return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+      }
+
+      function toggleAllStores(masterCheckbox) {
+        const checkboxes = document.querySelectorAll(".store-checkbox");
+        checkboxes.forEach((cb) => {
+          cb.checked = masterCheckbox.checked;
+          const id = parseInt(cb.value);
+          if (masterCheckbox.checked) {
+            if (!selectedStoreIds.includes(id)) selectedStoreIds.push(id);
+          } else {
+            selectedStoreIds = [];
+          }
+        });
+        updateSelectedUI();
+      }
+
+      function toggleStoreSelection(storeId, isChecked) {
+        if (isChecked) {
+          if (!selectedStoreIds.includes(storeId)) selectedStoreIds.push(storeId);
+        } else {
+          selectedStoreIds = selectedStoreIds.filter(id => id !== storeId);
+        }
+        
+        const allCbs = document.querySelectorAll(".store-checkbox");
+        const allChecked = Array.from(allCbs).every(cb => cb.checked);
+        const masterCb = document.getElementById("selectAllCheckbox");
+        if (masterCb) masterCb.checked = allChecked && allCbs.length > 0;
+
+        updateSelectedUI();
+      }
+
+      function updateSelectedUI() {
+        const btn = document.getElementById("grantSelectedBtn");
+        const countSpan = document.getElementById("selectedCount");
+        if (countSpan) countSpan.innerText = selectedStoreIds.length;
+        if (btn) {
+          if (selectedStoreIds.length > 0) {
+            btn.classList.remove("hidden");
+          } else {
+            btn.classList.add("hidden");
+          }
+        }
+        const masterCb = document.getElementById("selectAllCheckbox");
+        if (masterCb && selectedStoreIds.length === 0) masterCb.checked = false;
+      }
+
+      function openSingleGrantCreditModal(storeId, storeName, currentCredit) {
+        promptGrantCredit([storeId], `Store: ${storeName} (Current: ₦${parseFloat(currentCredit || 0).toLocaleString(undefined, {minimumFractionDigits: 2})})`);
+      }
+
+      function openBatchGrantCreditModal() {
+        if (selectedStoreIds.length === 0) {
+          Swal.fire('No Selection', 'Please select at least one store.', 'warning');
+          return;
+        }
+        promptGrantCredit(selectedStoreIds, `${selectedStoreIds.length} Selected Store(s)`);
+      }
+
+      async function promptGrantCredit(storeIds, targetDescription) {
+        const { value: formValues } = await Swal.fire({
+          title: 'Grant Ad Credit',
+          html: `
+            <div class="text-left space-y-4 pt-2">
+              <p class="text-xs text-gray-500 font-medium pb-1 border-b border-gray-100">
+                Target: <span class="text-gray-900 font-bold">${escapeHtml(targetDescription)}</span>
+              </p>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Credit Amount</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-sm">₦</span>
+                  <input id="swal-credit-amount" type="number" min="1" step="any" placeholder="e.g. 5000" class="w-full pl-8 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none font-semibold">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Operation Mode</label>
+                <select id="swal-credit-action" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none bg-white font-medium">
+                  <option value="add">Add to existing Ad Credit</option>
+                  <option value="set">Set exact Ad Credit balance</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Admin Note (Optional)</label>
+                <input id="swal-credit-note" type="text" placeholder="e.g. Promotional campaign grant" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none">
+              </div>
+            </div>
+          `,
+          focusConfirm: false,
+          showCancelButton: true,
+          confirmButtonText: 'Grant Credit',
+          confirmButtonColor: '#059669',
+          cancelButtonColor: '#6b7280',
+          preConfirm: () => {
+            const amountVal = document.getElementById('swal-credit-amount').value;
+            const actionVal = document.getElementById('swal-credit-action').value;
+            const noteVal = document.getElementById('swal-credit-note').value;
+            
+            const amount = parseFloat(amountVal);
+            if (isNaN(amount) || amount <= 0) {
+              Swal.showValidationMessage('Please enter a valid credit amount greater than 0');
+              return false;
+            }
+            return { amount, action: actionVal, note: noteVal };
+          }
+        });
+
+        if (formValues) {
+          Swal.fire({
+            title: 'Updating Ad Credit...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+          });
+
+          try {
+            const res = await fetch('/admin/api/stores/grant-ad-credit', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              credentials: 'include',
+              body: JSON.stringify({
+                store_ids: storeIds,
+                amount: formValues.amount,
+                action: formValues.action,
+                note: formValues.note
+              })
+            });
+
+            const data = await res.json();
+            if (data.status) {
+              await Swal.fire({
+                icon: 'success',
+                title: 'Success!',
+                text: data.message || 'Ad credit updated successfully.',
+                confirmButtonColor: '#059669'
+              });
+              loadStores(currentPage, currentSearch);
+            } else {
+              Swal.fire('Error', data.message || 'Failed to grant ad credit', 'error');
+            }
+          } catch (err) {
+            Swal.fire('Error', err.message || 'Network error occurred', 'error');
+          }
+        }
+      }
+
+      function displayPagination(pagination) {
+        const paginationDiv = document.getElementById("pagination");
+        if (!paginationDiv) return;
+
+        if (!pagination || pagination.total_pages <= 1) {
+          paginationDiv.innerHTML = "";
+          return;
+        }
+
+        const pages = [];
+        const maxPages = 5;
+        let startPage = Math.max(1, pagination.current_page - Math.floor(maxPages / 2));
+        let endPage = Math.min(pagination.total_pages, startPage + maxPages - 1);
+
+        if (endPage - startPage < maxPages - 1) {
+          startPage = Math.max(1, endPage - maxPages + 1);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+          pages.push(i);
+        }
+
+        const totalItems = pagination.total_items !== undefined ? pagination.total_items : pagination.total_records;
+
+        paginationDiv.innerHTML = `
+            <div class="flex items-center space-x-2">
+                <button 
+                    onclick="loadStores(${pagination.current_page - 1}, '${currentSearch}')"
+                    ${!pagination.has_previous ? 'disabled' : ''}
+                    class="px-4 py-2 border border-gray-300 rounded-lg ${pagination.has_previous ? 'hover:bg-gray-50 text-gray-700' : 'opacity-50 cursor-not-allowed text-gray-400'}"
+                >
+                    Previous
+                </button>
+                
+                ${pages.map(page => `
+                    <button 
+                        onclick="loadStores(${page}, '${currentSearch}')"
+                        class="px-4 py-2 border rounded-lg ${page === pagination.current_page ? 'bg-indigo-600 text-white border-indigo-600' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}"
+                    >
+                        ${page}
+                    </button>
+                `).join('')}
+                
+                <button 
+                    onclick="loadStores(${pagination.current_page + 1}, '${currentSearch}')"
+                    ${!pagination.has_next ? 'disabled' : ''}
+                    class="px-4 py-2 border border-gray-300 rounded-lg ${pagination.has_next ? 'hover:bg-gray-50 text-gray-700' : 'opacity-50 cursor-not-allowed text-gray-400'}"
+                >
+                    Next
+                </button>
+            </div>
+            
+            <div class="text-sm text-gray-600">
+                Showing ${(pagination.current_page - 1) * pagination.per_page + 1} to ${Math.min(pagination.current_page * pagination.per_page, totalItems)} of ${totalItems} stores
+            </div>
+        `;
+      }
+
+      function resetSearch() {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+          searchInput.value = '';
+        }
+        loadStores(1, '');
+      }
+
+      function setupRealTimeSearch() {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+              loadStores(1, e.target.value.trim());
+            }, 500);
+          });
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        setupRealTimeSearch();
+        loadStores(1, '');
+      });
+    </script>
+  </body>
+</html>

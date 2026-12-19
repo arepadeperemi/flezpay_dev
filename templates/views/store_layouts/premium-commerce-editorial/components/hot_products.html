@@ -1,0 +1,55 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="hot_products" class="py-12 bg-white transition-all" style="{% if not sec.visible or business.hide_hot_products %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto px-4 md:px-12">
+        
+        <!-- Section Header with Primary Underline -->
+        <div class="text-center mb-8">
+            <h2 data-field="title" class="text-xl sm:text-2xl font-extrabold text-slate-800 uppercase tracking-wider inline-block relative pb-2.5">
+                {{ sec.settings.title|default:'BEST SELLERS' }}
+                <span class="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-primary"></span>
+            </h2>
+            <p data-field="subtitle" class="text-xs text-slate-400 mt-2" style="{% if not sec.settings.subtitle and not selected_author and not business.store_featured_author %}display: none;{% endif %}">
+                {% if sec.settings.subtitle %}{{ sec.settings.subtitle }}{% elif selected_author %}Spotlight curation by {{ selected_author }}{% elif business.store_featured_author %}Spotlight curation by {{ business.store_featured_author }}{% endif %}
+            </p>
+        </div>
+
+        <!-- 5 Columns Product Sliding Carousel -->
+        <div class="relative group/bestseller pce-carousel-wrapper" data-carousel-id="bestsellers">
+            <!-- Left Chevron Arrow -->
+            <button type="button" class="pce-carousel-prev hidden md:flex absolute -left-4 sm:-left-5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all opacity-0 group-hover/bestseller:opacity-100 z-20 cursor-pointer" aria-label="Previous">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Scroll Track: 5 per row on desktop, 4 on md, 3 on sm, 2 on mobile -->
+            <div class="pce-carousel-track flex gap-4 md:gap-5 overflow-x-auto scroll-smooth scrollbar-none snap-x snap-mandatory py-2 px-1" style="-webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+                {% for item in hot_items %}
+                <div class="pce-carousel-item flex-none w-[calc(50%-8px)] sm:w-[calc(33.333%-11px)] md:w-[calc(25%-12px)] lg:w-[calc(20%-16px)] snap-start h-full flex flex-col">
+                    {% include "views/components/store_item_card.html" with item=item layout=layout business=business %}
+                </div>
+                {% empty %}
+                <div class="w-full py-8 text-center text-slate-400 text-xs">
+                    {% if selected_author or business.store_featured_author %}
+                        No products currently associated with {{ selected_author|default:business.store_featured_author }}.
+                    {% else %}
+                        Featured curations being prepared.
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Right Chevron Arrow -->
+            <button type="button" class="pce-carousel-next hidden md:flex absolute -right-4 sm:-right-5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-[#ebebeb] shadow-md items-center justify-center text-slate-700 hover:text-primary hover:border-primary transition-all opacity-0 group-hover/bestseller:opacity-100 z-20 cursor-pointer" aria-label="Next">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Carousel Indicators -->
+        <div class="pce-carousel-dots flex items-center justify-center gap-2 mt-8">
+            <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-primary transition-all cursor-pointer" data-slide="0" aria-label="Slide 1"></button>
+            <button type="button" class="pce-dot w-2.5 h-2.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all cursor-pointer" data-slide="1" aria-label="Slide 2"></button>
+        </div>
+
+    </div>
+</section>

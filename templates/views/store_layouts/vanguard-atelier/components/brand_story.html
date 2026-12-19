@@ -1,0 +1,30 @@
+{% load store_url static currency_tags %}
+                <!-- Brand Story & Philosophy -->
+                <section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="brand_story" class="py-20 px-8 md:px-16 max-w-7xl mx-auto w-full border-t border-slate-200 dark:border-white/10 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                        <div class="lg:col-span-7 space-y-6">
+                            <span data-field="eyebrow" class="text-xs font-serif italic text-primary tracking-widest uppercase block">{{ sec.settings.eyebrow|default:'OUR HERITAGE' }}</span>
+                            <h2 data-field="headline" class="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white leading-tight uppercase">{{ sec.settings.headline|default:'Bespoke Excellence Since Inception' }}</h2>
+                            <p data-field="story_text" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-light leading-relaxed max-w-xl">{{ sec.settings.story_text|default:'Born from an obsessive dedication to craftsmanship and architectural aesthetics, every creation embodies timeless sophistication and unparalleled purity of material.' }}</p>
+                            <div class="border-l-2 border-primary pl-4 pt-1" style="{% if not sec.settings.show_quote %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                                <p class="text-xs italic text-slate-500 dark:text-slate-400">"— True luxury is measured by permanence, not proclamation."</p>
+                                <p data-field="quote_author" class="text-xs font-bold text-slate-900 dark:text-white mt-1">{{ sec.settings.quote_author|default:'Creative Director & Founder' }}</p>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-5 grid grid-cols-1 gap-4" style="{% if not sec.settings.show_stats %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+                            <div class="p-6  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60">
+                                <div data-field="stat_1_value" class="text-3xl sm:text-4xl font-display font-extrabold text-primary mb-1">{{ sec.settings.stat_1_value|default:'100%' }}</div>
+                                <div data-field="stat_1_label" class="text-xs font-serif uppercase text-slate-500 dark:text-slate-400">{{ sec.settings.stat_1_label|default:'Handcrafted Authenticity' }}</div>
+                            </div>
+                            <div class="p-6  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60">
+                                <div data-field="stat_2_value" class="text-3xl sm:text-4xl font-display font-extrabold text-primary mb-1">{{ sec.settings.stat_2_value|default:'48h' }}</div>
+                                <div data-field="stat_2_label" class="text-xs font-serif uppercase text-slate-500 dark:text-slate-400">{{ sec.settings.stat_2_label|default:'Express Dispatch Guarantee' }}</div>
+                            </div>
+                            <div class="p-6  border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/[0.02]/60">
+                                <div data-field="stat_3_value" class="text-3xl sm:text-4xl font-display font-extrabold text-primary mb-1">{{ sec.settings.stat_3_value|default:'15k+' }}</div>
+                                <div data-field="stat_3_label" class="text-xs font-serif uppercase text-slate-500 dark:text-slate-400">{{ sec.settings.stat_3_label|default:'Discerning Patrons Worldwide' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+

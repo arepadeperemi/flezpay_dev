@@ -1,0 +1,52 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="pillars" class="py-8 bg-white border-b border-[#e5e5e5] transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="max-w-7xl mx-auto px-4 md:px-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        
+        <!-- Pillar 1: Free Shipping -->
+        <div class="p-4 bg-white border border-[#e5e5e5] flex items-center gap-4 hover:border-primary transition-colors rounded-none">
+            <div class="w-12 h-12 flex items-center justify-center text-primary shrink-0">
+                <i data-lucide="truck" class="w-9 h-9 stroke-[1.8]"></i>
+            </div>
+            <div>
+                <h4 data-field="pillar_1_title" class="font-bold text-sm text-slate-800 leading-snug">{{ sec.settings.pillar_1_title|default:'Free Shipping Item' }}</h4>
+                <p data-field="pillar_1_desc" class="text-xs text-slate-500 mt-0.5">{{ sec.settings.pillar_1_desc|default:'Orders over $500' }}</p>
+            </div>
+        </div>
+
+        <!-- Pillar 2: Money Back Guarantee -->
+        <div class="p-4 bg-white border border-[#e5e5e5] flex items-center gap-4 hover:border-primary transition-colors rounded-none">
+            <div class="w-12 h-12 flex items-center justify-center text-primary shrink-0">
+                <i data-lucide="rotate-ccw" class="w-9 h-9 stroke-[1.8]"></i>
+            </div>
+            <div>
+                <h4 data-field="pillar_2_title" class="font-bold text-sm text-slate-800 leading-snug">{{ sec.settings.pillar_2_title|default:'Money Back Guarantee' }}</h4>
+                <p data-field="pillar_2_desc" class="text-xs text-slate-500 mt-0.5">{{ sec.settings.pillar_2_desc|default:'100% money back' }}</p>
+            </div>
+        </div>
+
+        <!-- Pillar 3: Cash On Delivery -->
+        <div class="p-4 bg-white border border-[#e5e5e5] flex items-center gap-4 hover:border-primary transition-colors rounded-none">
+            <div class="w-12 h-12 flex items-center justify-center text-primary shrink-0">
+                <i data-lucide="banknote" class="w-9 h-9 stroke-[1.8]"></i>
+            </div>
+            <div>
+                <h4 data-field="pillar_3_title" class="font-bold text-sm text-slate-800 leading-snug">{{ sec.settings.pillar_3_title|default:'Cash On Delivery' }}</h4>
+                <p data-field="pillar_3_desc" class="text-xs text-slate-500 mt-0.5">{{ sec.settings.pillar_3_desc|default:'Lorem ipsum dolor amet' }}</p>
+            </div>
+        </div>
+
+        <!-- Pillar 4: Help & Support -->
+        <div class="p-4 bg-white border border-[#e5e5e5] flex items-center gap-4 hover:border-primary transition-colors rounded-none">
+            <div class="w-12 h-12 flex items-center justify-center text-primary shrink-0">
+                <i data-lucide="life-buoy" class="w-9 h-9 stroke-[1.8]"></i>
+            </div>
+            <div>
+                <h4 data-field="pillar_4_title" class="font-bold text-sm text-slate-800 leading-snug">{{ sec.settings.pillar_4_title|default:'Help & Support' }}</h4>
+                <p data-field="pillar_4_desc" class="text-xs text-slate-500 mt-0.5">{{ sec.settings.pillar_4_desc|default:'Call us : + 0123.4567.89' }}</p>
+            </div>
+        </div>
+
+    </div>
+</section>

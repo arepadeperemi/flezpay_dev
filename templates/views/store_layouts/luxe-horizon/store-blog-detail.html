@@ -1,0 +1,340 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<!DOCTYPE html>
+<html lang="en" class="{{ business.store_theme|default:'dark' }}">
+<head>
+    <script>
+        (function() {
+            var theme = document.documentElement.className;
+            if (theme === 'system' || theme === 'visitor') {
+                var slug = '{{ business.store_slug|escapejs }}';
+                var stored = localStorage.getItem('visitor_theme_' + slug);
+                if (stored) {
+                    document.documentElement.className = stored;
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.className = 'dark';
+                } else {
+                    document.documentElement.className = 'light';
+                }
+            }
+        })();
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>{{ article.title }} | {{ business.store_name }}</title>
+    {% if business.business_image %}
+    <link rel="icon" type="image/x-icon" href="{{ business.business_image.url }}">
+    {% else %}
+    <link rel="icon" type="image/x-icon" href="{% static 'logo/favicon.ico' %}">
+    {% endif %}
+    <meta property="og:title" content="{{ article.title }} | {{ business.store_name }}">
+    <meta property="og:description" content="{{ article.summary|default:'' }}">
+    <meta property="og:type" content="article">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Proper Modern Typography: Inter, Poppins & Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '{{ business.store_accent_color|default:"#944426" }}',
+                        terracotta: '#944426',
+                        'bg-dark': '#050505',
+                        'bg-card': '#0f0f0f',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Roboto', 'sans-serif'],
+                        display: ['Poppins', 'Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body, p, span, a, button, input, select, textarea {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        h1, h2, h3, h4, h5, h6, .font-display {
+            font-family: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        html.light {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        html.dark {
+            background-color: #050505;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-bg-dark dark:text-white min-h-screen flex flex-col antialiased">
+    {% include "views/partials/promo_banner.html" %}
+
+    <!-- Top Navigation Header -->
+    
+        <!-- Horizon Luxe: Refined Luxury Navigation -->
+    {% include "views/store_layouts/luxe-horizon/components/header.html" %}
+
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 md:px-8 pt-28 md:pt-32 pb-14">
+        <!-- Breadcrumbs -->
+        <nav class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-8 font-medium">
+            <a href="{% store_url business.store_slug %}" class="hover:text-primary transition-colors">Home</a>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            <a href="{% store_url business.store_slug 'store_blog_list' %}" class="hover:text-primary transition-colors">Blog & News</a>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            <span class="text-slate-900 dark:text-white truncate max-w-[200px] sm:max-w-none">{{ article.title }}</span>
+        </nav>
+
+        <!-- Article Hero Header -->
+        <header class="space-y-4 mb-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                <span>{{ article.category }}</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold font-display text-slate-900 dark:text-white tracking-tight leading-tight">
+                {{ article.title }}
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-normal leading-relaxed">
+                {{ article.summary }}
+            </p>
+
+            <!-- Metadata Row -->
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-200 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold text-xs font-display">
+                        {{ article.author_name|default:business.store_name|slice:":1"|upper }}
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-900 dark:text-white text-xs">{{ article.author_name|default:business.store_name }}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ article.created_at|date:"M d, Y" }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-primary"></i> {{ article.read_time }}</span>
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.href); if(typeof Swal !== 'undefined') Swal.fire({title:'Link Copied!', icon:'success', timer:1500, showConfirmButton:false});" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-colors">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Share
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Article Featured Image / Canvas -->
+        {% if article.get_image_url %}
+        <div class="w-full aspect-[16/9] sm:h-80 md:h-[440px] rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 dark:border-white/10 mb-10 shadow-sm relative bg-slate-100 dark:bg-stone-900">
+            <img src="{{ article.get_image_url }}" alt="{{ article.title }}" class="w-full h-full object-cover">
+        </div>
+        {% else %}
+        <div class="w-full h-64 sm:h-80 md:h-96 rounded-2xl bg-gradient-to-br from-primary/15 via-slate-100 to-slate-200 dark:from-primary/20 dark:via-slate-900 dark:to-black border border-slate-200 dark:border-white/10 mb-10 flex items-center justify-center relative overflow-hidden shadow-inner">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"></div>
+            <div class="w-20 h-20 rounded-3xl bg-primary/20 backdrop-blur-md border border-primary/30 flex items-center justify-center shadow-xl">
+                <i data-lucide="book-open" class="w-10 h-10 text-primary"></i>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Article Body Prose -->
+        <article class="space-y-6 text-slate-700 dark:text-slate-300 leading-relaxed text-base sm:text-lg">
+            {% if article.content and '<p>' in article.content %}
+                <div class="article-html-content space-y-4 leading-relaxed">
+                    {{ article.content|safe }}
+                </div>
+            {% else %}
+                {% for para in article.content_paragraphs %}
+                    <p>{{ para }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Editorial Pull Quote -->
+            {% if article.quote %}
+            <blockquote class="my-8 pl-6 border-l-4 border-primary italic font-display text-lg sm:text-xl text-slate-900 dark:text-white bg-slate-100/70 dark:bg-white/[0.03] py-4 pr-4 rounded-r-xl">
+                "{{ article.quote }}"
+            </blockquote>
+            {% endif %}
+
+            <!-- Key Takeaways Box -->
+            {% if article.key_points %}
+            <div class="my-8 p-6 rounded-2xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 space-y-3">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-5 h-5 text-primary"></i> Key Takeaways & Standards
+                </h3>
+                <ul class="space-y-2 text-sm text-slate-600 dark:text-slate-300">
+                    {% for pt in article.key_points %}
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span>
+                        <span>{{ pt }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </article>
+
+        <!-- Related Stories Section -->
+        {% if related_articles %}
+        <section class="mt-16 pt-12 border-t border-slate-200 dark:border-white/10 space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Related Stories</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Continue reading insights and design philosophy</p>
+                </div>
+                <a href="{% store_url business.store_slug 'store_blog_list' %}" class="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+                    All Stories <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {% for rel in related_articles %}
+                <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0c0e14] p-5 flex flex-col justify-between hover:border-primary/40 hover:shadow-lg transition-all group">
+                    <div class="space-y-3">
+                        <div class="aspect-[16/9] w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 relative">
+                            <img src="{{ rel.get_image_url }}" alt="{{ rel.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <span class="font-semibold text-primary uppercase text-[10px] tracking-wider">{{ rel.category }}</span>
+                            <span>{{ rel.read_time }}</span>
+                        </div>
+                        <a href="{% store_url business.store_slug 'store_blog_detail' rel.slug %}" class="block">
+                            <h4 class="font-display font-semibold text-base text-slate-900 dark:text-white group-hover:text-primary transition-colors line-clamp-2">
+                                {{ rel.title }}
+                            </h4>
+                        </a>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                            {{ rel.summary }}
+                        </p>
+                    </div>
+                    <div class="pt-4 mt-4 border-t border-slate-100 dark:border-white/5 flex items-center justify-between">
+                        <span class="text-xs text-slate-400">{{ rel.created_at|date:"M d, Y" }}</span>
+                        <a href="{% store_url business.store_slug 'store_blog_detail' rel.slug %}" class="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                            Read Article <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Featured Products Showcase -->
+        {% if recent_items %}
+        <section class="mt-16 pt-12 border-t border-slate-200 dark:border-white/10 space-y-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">Shop the Collection</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Featured pieces from {{ business.store_name }}</p>
+                </div>
+                <a href="{% store_url business.store_slug %}" class="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+                    View Catalog <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {% for item in recent_items %}
+                <a href="{% store_url business.store_slug 'store_item_preview' item.item_id %}" class="group rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0c0e14] p-3 flex flex-col justify-between hover:border-primary/40 hover:shadow-md transition-all">
+                    <div class="aspect-square w-full rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-900 mb-2.5 relative">
+                        {% if item.first_image %}
+                            <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        {% else %}
+                            <div class="w-full h-full flex items-center justify-center text-slate-400">
+                                <i data-lucide="package" class="w-8 h-8"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-slate-900 dark:text-white truncate group-hover:text-primary transition-colors">{{ item.item_name }}</p>
+                        <p class="text-xs font-bold text-primary mt-1">
+                            {% if item.discounted_price %}
+                                {{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.discounted_price|floatformat:2 }}
+                            {% else %}
+                                {{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|default:"0.00" }}
+                            {% endif %}
+                        </p>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#050608] py-10 px-4 sm:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-slate-900 dark:text-white">{{ business.store_name }}</span>
+                <span>•</span>
+                <span>© 2026 All Rights Reserved</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="{% store_url business.store_slug %}" class="hover:text-primary transition-colors">Store Home</a>
+                <a href="{% store_url business.store_slug 'store_page' 'privacy' %}" class="hover:text-primary transition-colors">Privacy</a>
+                <a href="{% store_url business.store_slug 'store_page' 'terms' %}" class="hover:text-primary transition-colors">Terms</a>
+                <a href="{% platform_url 'help_center' %}" class="hover:text-primary transition-colors">Help</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function toggleMobileMenu() {
+            var overlay = document.getElementById('mobile-menu-overlay');
+            var drawer = document.getElementById('mobile-menu-drawer');
+            if (!overlay || !drawer) return;
+            var isHidden = overlay.classList.contains('hidden');
+            if (isHidden) {
+                overlay.classList.remove('hidden');
+                setTimeout(function() {
+                    overlay.classList.remove('opacity-0');
+                    drawer.classList.remove('-translate-x-full');
+                }, 10);
+            } else {
+                overlay.classList.add('opacity-0');
+                drawer.classList.add('-translate-x-full');
+                setTimeout(function() {
+                    overlay.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function toggleMobileCategories() {
+            var list = document.getElementById('mobile-categories-list');
+            var chevron = document.getElementById('mobile-categories-chevron');
+            if (!list || !chevron) return;
+            if (list.classList.contains('hidden')) {
+                list.classList.remove('hidden');
+                chevron.classList.add('rotate-180');
+            } else {
+                list.classList.add('hidden');
+                chevron.classList.remove('rotate-180');
+            }
+        }
+
+        function toggleVisitorTheme() {
+            var html = document.documentElement;
+            var newTheme = html.classList.contains('dark') ? 'light' : 'dark';
+            html.classList.remove('light', 'dark');
+            html.classList.add(newTheme);
+            var slug = '{{ business.store_slug|escapejs }}';
+            localStorage.setItem('visitor_theme_' + slug, newTheme);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>

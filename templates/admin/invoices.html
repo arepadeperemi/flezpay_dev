@@ -1,0 +1,700 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Invoices Management - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 9999px;
+      }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <div class="flex items-center space-x-2 text-gray-500 text-sm mb-2">
+            <a href="/admin/dashboard/" class="hover:text-indigo-600">Admin</a>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+            <span class="text-gray-900 font-medium">Invoices</span>
+          </div>
+          <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">
+            Invoices Management
+          </h1>
+          <p class="text-gray-500 text-sm mt-1">
+            Monitor merchant sales invoices, customer orders, and payment statuses across the platform.
+          </p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <button
+            onclick="loadInvoices(1)"
+            class="flex items-center space-x-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 font-semibold text-sm shadow-sm transition-all"
+            title="Refresh Invoices"
+          >
+            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Overview Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <!-- Card 1: Total Invoices -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Total Invoices</p>
+              <h3 id="stat-total-invoices" class="text-2xl font-black text-gray-900 mt-2">--</h3>
+              <p class="text-xs text-gray-500 mt-1">All generated sales invoices</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Completed Invoices -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Completed</p>
+              <h3 id="stat-completed-invoices" class="text-2xl font-black text-emerald-700 mt-2">--</h3>
+              <p class="text-xs text-gray-500 mt-1">Paid and fulfilled invoices</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Pending Invoices -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-600">Pending Payment</p>
+              <h3 id="stat-pending-invoices" class="text-2xl font-black text-amber-700 mt-2">--</h3>
+              <p class="text-xs text-gray-500 mt-1">Awaiting customer payment</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Online Store Orders -->
+        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-blue-600">Online Store Orders</p>
+              <h3 id="stat-online-orders" class="text-2xl font-black text-blue-700 mt-2">--</h3>
+              <p class="text-xs text-gray-500 mt-1">Storefront checkout orders</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters & Search Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+          <!-- Search Input -->
+          <div class="md:col-span-5 relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+              </svg>
+            </span>
+            <input
+              type="text"
+              id="invoiceSearchInput"
+              placeholder="Search by invoice ID, customer, merchant, email..."
+              class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-sm"
+              oninput="handleSearchInput()"
+            />
+          </div>
+
+          <!-- Status Filter -->
+          <div class="md:col-span-3">
+            <select
+              id="statusFilter"
+              onchange="loadInvoices(1)"
+              class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-sm text-gray-700 bg-white"
+            >
+              <option value="">All Payment Statuses</option>
+              <option value="completed">Completed (Paid)</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+
+          <!-- Channel Filter -->
+          <div class="md:col-span-2">
+            <select
+              id="channelFilter"
+              onchange="loadInvoices(1)"
+              class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-sm text-gray-700 bg-white"
+            >
+              <option value="">All Channels</option>
+              <option value="online">Online Store</option>
+              <option value="direct">Direct / POS</option>
+            </select>
+          </div>
+
+          <!-- Clear Filters -->
+          <div class="md:col-span-2 flex items-center space-x-2">
+            <button
+              onclick="resetFilters()"
+              class="w-full py-2.5 px-4 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-xl font-medium text-sm transition-colors text-center"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Invoices Table Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-6">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse min-w-[900px]">
+            <thead>
+              <tr class="bg-gray-50/75 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                <th class="px-5 py-4">Invoice ID</th>
+                <th class="px-5 py-4">Merchant</th>
+                <th class="px-5 py-4">Customer</th>
+                <th class="px-5 py-4">Amount</th>
+                <th class="px-5 py-4">Status</th>
+                <th class="px-5 py-4">Channel</th>
+                <th class="px-5 py-4">Date</th>
+                <th class="px-5 py-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="invoicesTableBody" class="divide-y divide-gray-100 text-sm">
+              <!-- Initial Loading Skeleton -->
+              <tr>
+                <td colspan="8" class="py-16 text-center">
+                  <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-indigo-600 border-t-transparent mb-3"></div>
+                  <p class="text-gray-500 font-medium">Loading invoices...</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div id="paginationContainer" class="p-4 bg-gray-50/50 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs text-gray-500">
+            Showing <span id="pageStart" class="font-bold text-gray-900">0</span> to
+            <span id="pageEnd" class="font-bold text-gray-900">0</span> of
+            <span id="totalItemsCount" class="font-bold text-gray-900">0</span> invoices
+          </div>
+          <div class="flex items-center space-x-2">
+            <button
+              id="prevPageBtn"
+              onclick="changePage(-1)"
+              disabled
+              class="px-3.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            >
+              Previous
+            </button>
+            <span id="pageIndicator" class="text-xs text-gray-700 font-medium px-2">Page 1 of 1</span>
+            <button
+              id="nextPageBtn"
+              onclick="changePage(1)"
+              disabled
+              class="px-3.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoice Detail Modal -->
+    <div
+      id="invoiceDetailModal"
+      class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      onclick="handleModalBackdropClick(event)"
+    >
+      <div class="bg-white rounded-3xl shadow-2xl border border-gray-100 max-w-2xl w-full overflow-hidden my-8 transform transition-all">
+        <!-- Modal Header -->
+        <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/60">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 id="modalInvoiceId" class="text-base font-bold text-gray-900">Invoice Details</h3>
+              <p id="modalTimestamp" class="text-xs text-gray-500">Date created</p>
+            </div>
+          </div>
+          <button
+            onclick="closeInvoiceModal()"
+            class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-colors"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div id="modalContent" class="p-6 max-h-[75vh] overflow-y-auto custom-scrollbar space-y-6">
+          <!-- Injected via JS -->
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/60 flex items-center justify-between">
+          <span id="modalStatusBadge" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full"></span>
+          <button
+            onclick="closeInvoiceModal()"
+            class="px-5 py-2 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-black transition-colors"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+      let currentPage = 1;
+      let totalPages = 1;
+      let searchTimeout = null;
+
+      function formatMoney(amount, currency = 'NGN') {
+        const parsed = parseFloat(amount) || 0;
+        return (
+          currency +
+          ' ' +
+          parsed.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })
+        );
+      }
+
+      function copyText(text, label = 'Copied') {
+        navigator.clipboard.writeText(text);
+        const Toast = Swal.mixin({
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: false,
+        });
+        Toast.fire({
+          icon: 'success',
+          title: `${label} to clipboard!`,
+        });
+      }
+
+      function handleSearchInput() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+          loadInvoices(1);
+        }, 350);
+      }
+
+      function resetFilters() {
+        document.getElementById('invoiceSearchInput').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('channelFilter').value = '';
+        loadInvoices(1);
+      }
+
+      function changePage(delta) {
+        const targetPage = currentPage + delta;
+        if (targetPage >= 1 && targetPage <= totalPages) {
+          loadInvoices(targetPage);
+        }
+      }
+
+      async function loadInvoices(page = 1) {
+        currentPage = page;
+        const tbody = document.getElementById('invoicesTableBody');
+        const search = document.getElementById('invoiceSearchInput').value.trim();
+        const status = document.getElementById('statusFilter').value;
+        const channel = document.getElementById('channelFilter').value;
+
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-16 text-center">
+              <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-indigo-600 border-t-transparent mb-3"></div>
+              <p class="text-gray-500 font-medium">Fetching invoices...</p>
+            </td>
+          </tr>
+        `;
+
+        try {
+          const params = new URLSearchParams({
+            page: currentPage,
+            per_page: 20,
+          });
+          if (search) params.append('search', search);
+          if (status) params.append('status', status);
+          if (channel) params.append('channel', channel);
+
+          const res = await fetch(`/admin/api/invoices?${params.toString()}`, {
+            credentials: 'include',
+          });
+          const result = await res.json();
+
+          if (result.status) {
+            // Update Stats Cards
+            if (result.stats) {
+              document.getElementById('stat-total-invoices').textContent = (
+                result.stats.total_invoices || 0
+              ).toLocaleString();
+              document.getElementById('stat-completed-invoices').textContent = (
+                result.stats.completed_invoices || 0
+              ).toLocaleString();
+              document.getElementById('stat-pending-invoices').textContent = (
+                result.stats.pending_invoices || 0
+              ).toLocaleString();
+              document.getElementById('stat-online-orders').textContent = (
+                result.stats.online_orders || 0
+              ).toLocaleString();
+            }
+
+            // Update Pagination Info
+            if (result.pagination) {
+              totalPages = result.pagination.total_pages || 1;
+              const totalItems = result.pagination.total_items || 0;
+              const perPage = result.pagination.per_page || 20;
+              const start = totalItems === 0 ? 0 : (currentPage - 1) * perPage + 1;
+              const end = Math.min(currentPage * perPage, totalItems);
+
+              document.getElementById('pageStart').textContent = start;
+              document.getElementById('pageEnd').textContent = end;
+              document.getElementById('totalItemsCount').textContent = totalItems.toLocaleString();
+              document.getElementById('pageIndicator').textContent = `Page ${currentPage} of ${totalPages || 1}`;
+
+              document.getElementById('prevPageBtn').disabled = !result.pagination.has_previous;
+              document.getElementById('nextPageBtn').disabled = !result.pagination.has_next;
+            }
+
+            // Render Rows
+            if (!result.data || result.data.length === 0) {
+              tbody.innerHTML = `
+                <tr>
+                  <td colspan="8" class="py-16 text-center">
+                    <div class="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-3">
+                      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                      </svg>
+                    </div>
+                    <p class="text-gray-600 font-semibold">No invoices found</p>
+                    <p class="text-gray-400 text-xs mt-1">Try adjusting your filters or search criteria.</p>
+                  </td>
+                </tr>
+              `;
+              return;
+            }
+
+            tbody.innerHTML = result.data
+              .map((inv) => {
+                const isCompleted = inv.invoice_status === 'completed';
+                const statusBadge = isCompleted
+                  ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Completed</span>`
+                  : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Pending</span>`;
+
+                const channelBadge = inv.is_online_order
+                  ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Store Order</span>`
+                  : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-700">Direct POS</span>`;
+
+                return `
+                  <tr class="hover:bg-gray-50/75 transition-colors">
+                    <td class="px-5 py-4 whitespace-nowrap">
+                      <div class="flex items-center space-x-1.5">
+                        <span class="font-mono text-xs font-bold text-indigo-700 bg-indigo-50/80 px-2 py-1 rounded-md border border-indigo-100">
+                          ${inv.invoice_id}
+                        </span>
+                        <button onclick="copyText('${inv.invoice_id}', 'Invoice ID')" class="text-gray-400 hover:text-gray-600 p-1" title="Copy Invoice ID">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4">
+                      <div class="min-w-0">
+                        <p class="font-bold text-gray-900 truncate max-w-[180px]">${inv.merchant?.business_name || 'N/A'}</p>
+                        <p class="text-xs text-gray-500 font-mono truncate max-w-[180px]">${inv.merchant?.email || inv.merchant?.user_id || ''}</p>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4">
+                      <div class="min-w-0">
+                        <p class="font-semibold text-gray-900 truncate max-w-[180px]">${inv.customer_name || 'Walk-in'}</p>
+                        <p class="text-xs text-gray-500 truncate max-w-[180px]">${inv.customer_email || inv.customer_phone || '-'}</p>
+                      </div>
+                    </td>
+                    <td class="px-5 py-4 whitespace-nowrap">
+                      <p class="font-black text-gray-900">${formatMoney(inv.total_amount, inv.currency)}</p>
+                      <p class="text-[11px] text-gray-400">${inv.items_count} item${inv.items_count !== 1 ? 's' : ''}</p>
+                    </td>
+                    <td class="px-5 py-4 whitespace-nowrap">
+                      ${statusBadge}
+                    </td>
+                    <td class="px-5 py-4 whitespace-nowrap">
+                      ${channelBadge}
+                    </td>
+                    <td class="px-5 py-4 whitespace-nowrap text-xs text-gray-500">
+                      ${inv.timestamp}
+                    </td>
+                    <td class="px-5 py-4 whitespace-nowrap text-right">
+                      <button
+                        onclick="viewInvoiceDetail('${inv.invoice_id}')"
+                        class="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-xs font-bold transition-all shadow-sm"
+                      >
+                        Details
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              })
+              .join('');
+          } else {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="8" class="py-12 text-center text-red-500 font-medium">
+                  ${result.message || 'Failed to load invoices.'}
+                </td>
+              </tr>
+            `;
+          }
+        } catch (err) {
+          console.error('Error loading invoices:', err);
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-12 text-center text-red-500 font-medium">
+                An error occurred while loading invoices.
+              </td>
+            </tr>
+          `;
+        }
+      }
+
+      async function viewInvoiceDetail(invoiceId) {
+        const modal = document.getElementById('invoiceDetailModal');
+        const modalContent = document.getElementById('modalContent');
+        const modalInvoiceId = document.getElementById('modalInvoiceId');
+        const modalTimestamp = document.getElementById('modalTimestamp');
+        const modalStatusBadge = document.getElementById('modalStatusBadge');
+
+        modalInvoiceId.textContent = `Invoice #${invoiceId}`;
+        modalTimestamp.textContent = 'Fetching details...';
+        modalContent.innerHTML = `
+          <div class="py-12 text-center">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-indigo-600 border-t-transparent mb-3"></div>
+            <p class="text-gray-500 text-sm">Loading complete invoice breakdown...</p>
+          </div>
+        `;
+        modal.classList.remove('hidden');
+
+        try {
+          const res = await fetch(`/admin/api/invoices/${invoiceId}`, {
+            credentials: 'include',
+          });
+          const result = await res.json();
+
+          if (!result.status || !result.data) {
+            modalContent.innerHTML = `
+              <div class="py-8 text-center text-red-500">
+                ${result.message || 'Could not load invoice details.'}
+              </div>
+            `;
+            return;
+          }
+
+          const inv = result.data;
+          modalTimestamp.textContent = inv.timestamp ? `Created on ${inv.timestamp}` : '';
+
+          const isCompleted = inv.invoice_status === 'completed';
+          modalStatusBadge.className = isCompleted
+            ? 'text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+          modalStatusBadge.textContent = inv.invoice_status;
+
+          // Render Line Items
+          const itemsHtml =
+            inv.items && inv.items.length > 0
+              ? inv.items
+                  .map(
+                    (it) => `
+                    <div class="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-b-0 text-sm">
+                      <div class="min-w-0 flex-1 pr-4">
+                        <p class="font-bold text-gray-900">${it.item_name}</p>
+                        <div class="flex items-center space-x-2 mt-0.5 text-xs text-gray-500">
+                          <span>Qty: ${it.item_quantity}</span>
+                          <span>&bull;</span>
+                          <span>Price: ${formatMoney(it.item_amount, inv.currency)}</span>
+                          ${it.size ? `<span>&bull;</span><span class="bg-gray-100 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold text-gray-600">Size: ${it.size}</span>` : ''}
+                          ${it.color_name ? `<span>&bull;</span><span class="bg-gray-100 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold text-gray-600">Color: ${it.color_name}</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="font-bold text-gray-900 text-sm shrink-0">
+                        ${formatMoney(it.line_total, inv.currency)}
+                      </div>
+                    </div>
+                  `
+                  )
+                  .join('')
+              : `<p class="text-xs text-gray-400 py-2">No item lines found for this invoice.</p>`;
+
+          // Delivery Section
+          let deliverySection = '';
+          if (inv.is_online_order || inv.delivery_address) {
+            deliverySection = `
+              <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200/80">
+                <div class="flex items-center justify-between mb-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500">Delivery Information</h4>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700">${inv.delivery_status || 'Pending'}</span>
+                </div>
+                <p class="text-xs font-semibold text-gray-900">${inv.delivery_address || 'Address not specified'}</p>
+                <div class="grid grid-cols-2 gap-2 mt-2 text-xs text-gray-600">
+                  <div><span class="font-medium text-gray-400">State:</span> ${inv.delivery_state || '-'}</div>
+                  <div><span class="font-medium text-gray-400">Country:</span> ${inv.delivery_country || '-'}</div>
+                  <div><span class="font-medium text-gray-400">Method:</span> ${inv.delivery_type || 'Self'}</div>
+                  <div><span class="font-medium text-gray-400">Tracking:</span> ${inv.tracking_number || 'N/A'}</div>
+                </div>
+              </div>
+            `;
+          }
+
+          // Virtual Account Section
+          let accountSection = '';
+          if (inv.designated_account_number) {
+            accountSection = `
+              <div class="bg-indigo-50/60 rounded-2xl p-4 border border-indigo-100">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-2">Designated Virtual Account</h4>
+                <div class="grid grid-cols-2 gap-2 text-xs text-gray-700">
+                  <div><span class="font-medium text-gray-500">Bank:</span> ${inv.designated_bank_name || 'Virtual Bank'}</div>
+                  <div><span class="font-medium text-gray-500">Account #:</span> <strong class="font-mono text-indigo-900">${inv.designated_account_number}</strong></div>
+                  <div class="col-span-2"><span class="font-medium text-gray-500">Account Name:</span> ${inv.designated_account_name || 'N/A'}</div>
+                </div>
+              </div>
+            `;
+          }
+
+          modalContent.innerHTML = `
+            <!-- Merchant & Customer Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200/80">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Merchant Business</p>
+                <h4 class="font-bold text-gray-900 text-sm">${inv.merchant?.business_name || 'N/A'}</h4>
+                <p class="text-xs text-gray-500 font-mono mt-0.5">${inv.merchant?.email || inv.merchant?.user_id}</p>
+                <p class="text-xs text-amber-700 font-semibold mt-1">Configured VAT: ${inv.merchant?.vat_percentage || 0}%</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-gray-50 border border-gray-200/80">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Customer Details</p>
+                <h4 class="font-bold text-gray-900 text-sm">${inv.customer_name || 'Walk-in Customer'}</h4>
+                <p class="text-xs text-gray-500 mt-0.5">${inv.customer_email || 'No email'}</p>
+                <p class="text-xs text-gray-500">${inv.customer_phone || 'No phone'}</p>
+              </div>
+            </div>
+
+            ${deliverySection}
+            ${accountSection}
+
+            <!-- Line Items -->
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Itemized Products</h4>
+              <div class="bg-gray-50/60 rounded-2xl p-4 border border-gray-100 divide-y divide-gray-100">
+                ${itemsHtml}
+              </div>
+            </div>
+
+            <!-- Financial Summary -->
+            <div class="p-4 rounded-2xl bg-gray-900 text-white flex items-center justify-between">
+              <div>
+                <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">Total Invoice Value</p>
+                <p class="text-2xl font-black mt-0.5">${formatMoney(inv.total_amount, inv.currency)}</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${isCompleted ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                  ${isCompleted ? 'Payment Received' : 'Payment Awaiting'}
+                </span>
+              </div>
+            </div>
+
+            ${inv.invoice_note ? `
+              <div class="text-xs text-gray-500 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                <strong>Note:</strong> ${inv.invoice_note}
+              </div>
+            ` : ''}
+          `;
+        } catch (err) {
+          console.error('Error in viewInvoiceDetail:', err);
+          modalContent.innerHTML = `
+            <div class="py-8 text-center text-red-500">
+              An unexpected error occurred while loading invoice details.
+            </div>
+          `;
+        }
+      }
+
+      function closeInvoiceModal() {
+        document.getElementById('invoiceDetailModal').classList.add('hidden');
+      }
+
+      function handleModalBackdropClick(e) {
+        if (e.target.id === 'invoiceDetailModal') {
+          closeInvoiceModal();
+        }
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeInvoiceModal();
+        }
+      });
+
+      // Initialize on load
+      document.addEventListener('DOMContentLoaded', () => {
+        loadInvoices(1);
+      });
+    </script>
+  </body>
+</html>

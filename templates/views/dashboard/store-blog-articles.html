@@ -1,0 +1,909 @@
+{% load static store_url %}
+<!doctype html>
+<html lang="en" class="dark">
+<script>
+  // Apply saved theme before page renders to avoid flash
+  (function() {
+    var saved = localStorage.getItem('theme');
+    if (saved === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
+    }
+  })();
+</script>
+<head>
+  <link rel="icon" href="/static/assets/image/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/static/assets/image/favicon.ico" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/static/assets/image/favicon.ico" />
+
+  <script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Store Blog & Stories | {{ business.store_name|default:"Store" }} | FlezPay Enterprise</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: "#cfff45",
+              dark: "#b8ee30",
+            },
+            bg: {
+              dark: "hsl(220, 15%, 8%)",
+              sidebar: "hsl(220, 15%, 12%)",
+              card: "hsl(220, 15%, 15%)",
+            },
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            display: ["Outfit", "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/swup@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-slate-50 dark:bg-bg-dark text-slate-900 dark:text-slate-200 font-sans antialiased text-[15px] font-light leading-[1.7] overflow-hidden">
+  <div class="flex h-screen w-full">
+    <div id="sidebar-container"></div>
+
+    <main id="swup" class="swup-transition-main flex-1 flex flex-col overflow-hidden relative">
+      <style>
+        .swup-transition-main { transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); opacity: 1; transform: translate3d(0, 0, 0); }
+        html.is-animating .swup-transition-main { opacity: 0; transform: translate3d(0, 20px, 0); }
+        .glass-card { background: white; border: 1px solid rgba(0, 0, 0, 0.05); box-shadow: none; }
+        html.dark .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: none; }
+        .dropdown-menu { display: none; }
+        .dropdown-menu.show { display: block; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+      </style>
+
+      <!-- Standard Header (identical to promotions.html reference) -->
+      <header class="h-20 border-b border-slate-200 dark:border-white/5 flex items-center justify-between px-4 lg:px-8 bg-white/50 dark:bg-bg-dark/50 backdrop-blur-md shrink-0 z-50 sticky top-0 relative">
+        <div class="flex items-center gap-4 flex-1 min-w-0">
+          <button id="sidebar-toggle" class="p-2 hover:bg-slate-100 dark:bg-white/5 rounded-lg lg:hidden text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:text-white transition-colors">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          
+          <a href="/store-settings#blog" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-full text-slate-500 dark:text-slate-400 transition-all shrink-0" title="Back to Store Settings">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </a>
+          <div class="min-w-0 flex-1 hidden sm:block">
+            <h2 class="text-xl font-display font-bold text-slate-900 dark:text-white leading-tight truncate">Store Blog & Stories</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">View and manage all stories, editorial crafts, and journals.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 shrink-0">
+            <button id="theme-toggle" class="h-10 w-10 flex items-center justify-center bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 rounded-xl text-slate-500 dark:text-slate-400 transition-all shrink-0">
+              <i data-lucide="sun" class="w-5 h-5"></i>
+            </button>
+            <div class="h-8 w-px bg-slate-200 dark:bg-white/10 shrink-0"></div>
+            <div class="h-10 w-10 rounded-xl bg-white dark:bg-bg-card border border-slate-200 dark:border-white/10 flex items-center justify-center font-bold text-primary shrink-0 overflow-hidden">
+              {% if request.user.is_authenticated and request.user.details.first.user_avatar and 'placeholder' not in request.user.details.first.user_avatar.url %}
+                <img src="{{ request.user.details.first.user_avatar.url }}" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+              {% else %}
+                {% if request.user.is_authenticated %}
+                  <img src="https://ui-avatars.com/api/?name={{ request.user.details.first.first_name|default:'J'|slice:':1'|upper }}+{{ request.user.details.first.last_name|default:'F'|slice:':1'|upper }}&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                {% else %}
+                  <img src="https://ui-avatars.com/api/?name=JF&background=16a34a&color=fff" alt="User Avatar" class="w-full h-full object-cover rounded-[inherit]" style="border-radius: inherit;" />
+                {% endif %}
+              {% endif %}
+            </div>
+        </div>
+      </header>
+
+      <!-- Main Content Area (identical max-w-4xl container to promotions.html reference) -->
+      <div class="flex-1 overflow-y-auto p-4 lg:p-8">
+        <div class="max-w-4xl mx-auto space-y-6">
+
+          <!-- Controls Bar -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-72 md:w-80">
+              <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400 pointer-events-none"></i>
+              <input
+                type="text"
+                id="article-search-input"
+                placeholder="Search stories..."
+                class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-primary/50 transition-colors"
+              />
+            </div>
+
+            <!-- Action & Filter Group -->
+            <div class="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+              <!-- Manage Categories Button -->
+              <button
+                type="button"
+                onclick="openCategoriesModal()"
+                class="flex-1 sm:flex-none px-2.5 sm:px-3.5 py-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 font-semibold rounded-xl transition-colors flex items-center justify-center gap-1.5 text-xs sm:text-sm shrink-0"
+                title="Manage Categories"
+              >
+                <i data-lucide="tags" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-slate-500 dark:text-primary"></i>
+                <span>Categories</span>
+              </button>
+
+              <!-- Category Filter Dropdown -->
+              <div class="relative flex-1 sm:w-36 md:w-40 min-w-0">
+                <select
+                  id="article-category-filter"
+                  class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl pl-3 pr-8 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-primary/50 appearance-none cursor-pointer transition-colors truncate"
+                >
+                  <option value="all" class="bg-white dark:bg-[#151922] text-slate-800 dark:text-slate-200">All Categories</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat }}" class="bg-white dark:bg-[#151922] text-slate-800 dark:text-slate-200">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+                <i data-lucide="chevron-down" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
+              </div>
+
+              <!-- Status Filter Dropdown -->
+              <div class="relative flex-1 sm:w-32 md:w-36 min-w-0">
+                <select
+                  id="article-status-filter"
+                  class="w-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl pl-3 pr-8 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium focus:outline-none focus:border-primary/50 appearance-none cursor-pointer transition-colors truncate"
+                >
+                  <option value="all" class="bg-white dark:bg-[#151922] text-slate-800 dark:text-slate-200">All Statuses</option>
+                  <option value="published" class="bg-white dark:bg-[#151922] text-slate-800 dark:text-slate-200">Published</option>
+                  <option value="draft" class="bg-white dark:bg-[#151922] text-slate-800 dark:text-slate-200">Drafts</option>
+                </select>
+                <i data-lucide="chevron-down" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"></i>
+              </div>
+
+              <!-- Open Blog Button -->
+              <a
+                id="open-blog-btn"
+                href="{% if business.store_slug %}{% store_url business.store_slug 'store_blog_list' %}{% else %}#{% endif %}"
+                target="_blank"
+                class="flex-1 sm:flex-none px-3 sm:px-3.5 py-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 font-semibold rounded-xl transition-all flex items-center justify-center gap-1.5 text-xs sm:text-sm shrink-0 whitespace-nowrap shadow-sm"
+                title="Open Public Store Blog"
+              >
+                <i data-lucide="external-link" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-sky-400"></i>
+                <span>Open Blog</span>
+              </a>
+
+              <!-- Write Article CTA Button -->
+              <a
+                href="/store-blog/create"
+                class="flex-1 sm:flex-none px-3 sm:px-5 py-2 bg-primary text-black font-bold rounded-xl hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 text-xs sm:text-sm shrink-0 whitespace-nowrap shadow-sm shadow-primary/20"
+              >
+                <i data-lucide="plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+                <span><span class="hidden sm:inline">Write Article</span><span class="sm:hidden">Write</span></span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Glass Card Table Container -->
+          <div class="glass-card rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead class="text-[10px] text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200 dark:border-white/5">
+                  <tr>
+                    <th class="px-5 py-4">Article Details</th>
+                    <th class="px-5 py-4">Category</th>
+                    <th class="px-5 py-4">Status</th>
+                    <th class="px-5 py-4">Engagement</th>
+                    <th class="px-5 py-4">Date</th>
+                    <th class="px-5 py-4 text-right"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/5" id="articles-table-body">
+                  <tr>
+                    <td colspan="6" class="py-16 text-center text-slate-400">
+                      <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent mb-2"></div>
+                      <p class="text-xs">Loading stories...</p>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination Bar (matching promotions.html) -->
+            <div id="pagination-container" class="px-6 py-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-between">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Categories Management Modal -->
+      <div
+        id="store-blog-categories-modal"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200"
+      >
+        <div
+          class="bg-white dark:bg-[#111622] border border-gray-200 dark:border-gray-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden transform transition-transform"
+          onclick="event.stopPropagation()"
+        >
+          <div class="p-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-gray-900 dark:text-white">Manage Blog Categories</h3>
+              <p class="text-xs text-gray-500 mt-0.5">Create or remove categories for stories</p>
+            </div>
+            <button
+              type="button"
+              onclick="closeCategoriesModal()"
+              class="p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-white rounded-lg transition-colors cursor-pointer"
+              title="Close"
+            >
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div>
+              <label for="modal-cat-input" class="block text-xs font-semibold text-gray-700 dark:text-slate-300 mb-1.5">New Category Name</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="text"
+                  id="modal-cat-input"
+                  placeholder="e.g. Craft Stories, Lookbook"
+                  class="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();addCategoryFromModal();}"
+                />
+                <button
+                  type="button"
+                  onclick="addCategoryFromModal()"
+                  class="px-3.5 py-2 bg-primary hover:bg-primary-dark text-black font-semibold rounded-xl text-xs flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                >
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="border-t border-gray-100 dark:border-gray-800 pt-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-gray-700 dark:text-slate-300">Existing Categories</span>
+                <span id="modal-cat-count" class="text-[11px] text-gray-400">Loading...</span>
+              </div>
+              <div id="modal-cat-list" class="max-h-56 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 pr-1 space-y-0.5">
+                <p class="text-xs text-gray-400 py-3 text-center">Loading categories...</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 bg-gray-50 dark:bg-gray-800/40 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end">
+            <button
+              type="button"
+              onclick="closeCategoriesModal()"
+              class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        (function() {
+          let currentPage = 1;
+          let totalPages = 1;
+          let searchTimeout = null;
+          let isFetching = false;
+          let lastInitTime = 0;
+          const storeSlug = "{{ business.store_slug|default:'' }}";
+          const storeCustomDomain = "{{ business.store_custom_domain|default:'' }}";
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getBlogBaseUrl() {
+      let slug = storeSlug;
+      let customDomain = storeCustomDomain;
+
+      // Fallback to localStorage user_data if template variable is blank
+      if (!slug || !customDomain) {
+        try {
+          const ud = JSON.parse(localStorage.getItem('user_data') || '{}');
+          const biz = ud.business_details?.[0] || {};
+          if (!slug && biz.store_slug) slug = biz.store_slug;
+          if (!customDomain && biz.store_custom_domain) customDomain = biz.store_custom_domain;
+        } catch (e) {}
+      }
+
+      const protocol = window.location.protocol;
+
+      // 1. If custom domain is connected, use it directly (e.g. https://mybrand.com)
+      if (customDomain) {
+        return `${protocol}//${customDomain.replace(/^https?:\/\//, '').replace(/\/$/, '')}`;
+      }
+
+      if (!slug) return '';
+
+      const host = window.location.host; // e.g. "localhost:8000" or "app.flezpay.com"
+      const hostname = window.location.hostname; // e.g. "localhost" or "app.flezpay.com"
+      const port = window.location.port ? `:${window.location.port}` : '';
+
+      // If already on the slug subdomain
+      if (hostname.startsWith(`${slug}.`)) {
+        return `${protocol}//${host}`;
+      }
+
+      // Local development (localhost or 127.0.0.1) -> [slug].localhost:PORT
+      if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        return `${protocol}//${slug}.localhost${port}`;
+      }
+
+      // Base domain from window.CONFIG if configured
+      const baseDomain = window.CONFIG?.STORE_BASE_DOMAIN ? window.CONFIG.STORE_BASE_DOMAIN.split(':')[0] : null;
+      if (baseDomain && hostname.endsWith(baseDomain)) {
+        return `${protocol}//${slug}.${baseDomain}${port}`;
+      }
+
+      // Multi-part domain (e.g. app.flezpay.com -> flezpay.com -> [slug].flezpay.com)
+      const parts = hostname.split('.');
+      if (parts.length > 2) {
+        const rootDomain = parts.slice(-2).join('.');
+        return `${protocol}//${slug}.${rootDomain}${port}`;
+      }
+
+      return `${protocol}//${slug}.${hostname}${port}`;
+    }
+
+    async function fetchBlogArticles(page = 1) {
+      if (isFetching) return;
+      isFetching = true;
+      currentPage = page;
+      const tbody = document.getElementById('articles-table-body');
+      const paginationEl = document.getElementById('pagination-container');
+      if (!tbody) return;
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="py-16 text-center text-slate-400">
+            <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent mb-2"></div>
+            <p class="text-xs">Loading stories...</p>
+          </td>
+        </tr>
+      `;
+
+      const query = document.getElementById('article-search-input')?.value?.trim() || '';
+      const category = document.getElementById('article-category-filter')?.value || 'all';
+      const status = document.getElementById('article-status-filter')?.value || 'all';
+
+      const params = new URLSearchParams({
+        page: currentPage,
+        page_size: 10
+      });
+      if (query) params.set('q', query);
+      if (category && category !== 'all') params.set('category', category);
+      if (status && status !== 'all') params.set('status', status);
+
+      try {
+        const res = await apiFetch(`/api/store-blog/articles/?${params.toString()}`);
+        const data = await res.json();
+
+        if (!data.status) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-12 text-center text-rose-500 text-xs">
+                Failed to load stories: ${escapeHtml(data.message || 'Unknown error')}
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        totalPages = data.num_pages || 1;
+
+        if (!data.articles || data.articles.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-16 text-center">
+                <div class="max-w-xs mx-auto space-y-2.5">
+                  <div class="w-10 h-10 mx-auto rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                  </div>
+                  <h4 class="text-xs font-bold text-slate-900 dark:text-white">No stories found</h4>
+                  <p class="text-[11px] text-slate-500">
+                    ${query ? 'No stories match your search filters.' : 'You haven\'t published any blog stories yet.'}
+                  </p>
+                  <a href="/store-blog/create" class="px-3.5 py-1.5 bg-primary text-black font-semibold rounded-lg text-xs inline-flex items-center gap-1.5 mt-1">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Write First Story</span>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          `;
+          if (paginationEl) {
+            paginationEl.classList.add('hidden');
+            paginationEl.innerHTML = '';
+          }
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+          return;
+        }
+
+        const blogBase = getBlogBaseUrl();
+        const openBlogBtn = document.getElementById('open-blog-btn');
+        if (openBlogBtn) {
+          if (blogBase) {
+            openBlogBtn.href = `${blogBase}/blog`;
+            openBlogBtn.classList.remove('opacity-50', 'pointer-events-none');
+          } else {
+            openBlogBtn.classList.add('opacity-50', 'pointer-events-none');
+          }
+        }
+        let rowsHtml = '';
+
+        data.articles.forEach(art => {
+          const publicUrl = blogBase ? `${blogBase}/blog/${art.slug}` : `/blog/${art.slug}`;
+          const statusBadge = art.is_published
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40">Published</span>`
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40">Draft</span>`;
+
+          const articlePlaceholder = '/static/assets/image/blog/hero_desert_dunes.jpg';
+          const thumb = `<img src="${escapeHtml(art.image_url || articlePlaceholder)}" alt="${escapeHtml(art.title)}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 dark:border-white/10 shrink-0" onerror="this.onerror=null; this.src='${articlePlaceholder}';" />`;
+
+          rowsHtml += `
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors">
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${thumb}
+                  <div class="min-w-0 flex-1">
+                    <a href="/store-blog/edit/${art.id}" class="font-bold text-slate-900 dark:text-white hover:text-primary transition-colors text-xs line-clamp-1 block">
+                      ${escapeHtml(art.title)}
+                    </a>
+                    <div class="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                      <span>${escapeHtml(art.author_name || 'Store Author')}</span>
+                      <span>•</span>
+                      <a href="${publicUrl}" target="_blank" class="hover:text-primary transition-colors flex items-center gap-0.5 truncate max-w-[140px]">
+                        <span>/blog/${escapeHtml(art.slug)}</span>
+                        <i data-lucide="external-link" class="w-2.5 h-2.5 shrink-0"></i>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200/60 dark:border-white/5">
+                  ${escapeHtml(art.category)}
+                </span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                ${statusBadge}
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                <span>${art.views_count || 0} views</span>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                <span>${escapeHtml(art.updated_at || art.created_at)}</span>
+              </td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                <div class="relative inline-block text-right dropdown-container">
+                  <button
+                    type="button"
+                    class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 rounded-lg transition-all dropdown-toggle cursor-pointer"
+                    title="Actions"
+                  >
+                    <i data-lucide="more-vertical" class="w-4 h-4 pointer-events-none"></i>
+                  </button>
+                  <div
+                    class="dropdown-menu hidden absolute right-0 top-full mt-1.5 w-40 bg-white dark:bg-[#151922] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl py-1.5 z-50 text-left"
+                  >
+                    <a
+                      href="/store-blog/edit/${art.id}"
+                      class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center gap-2 transition-colors"
+                    >
+                      <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-500 dark:text-primary"></i>
+                      <span>Edit Article</span>
+                    </a>
+                    <a
+                      href="${publicUrl}"
+                      target="_blank"
+                      class="w-full text-left px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center gap-2 transition-colors border-t border-slate-100 dark:border-white/5"
+                    >
+                      <i data-lucide="external-link" class="w-3.5 h-3.5 text-sky-500"></i>
+                      <span>Open Live Story</span>
+                    </a>
+                    <button
+                      type="button"
+                      onclick="deleteArticle(${art.id}, '${escapeHtml(art.title).replace(/'/g, "\\'")}')"
+                      class="w-full text-left px-3.5 py-2 text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 transition-colors border-t border-slate-100 dark:border-white/5 cursor-pointer"
+                    >
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      <span>Delete Article</span>
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+
+        tbody.innerHTML = rowsHtml;
+        renderPagination(data);
+        initDropdownListeners();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      } catch (err) {
+        console.error('Error loading articles:', err);
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center text-rose-500 text-xs">
+              An error occurred while loading stories.
+            </td>
+          </tr>
+        `;
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function renderPagination(data) {
+      const container = document.getElementById('pagination-container');
+      if (!container) return;
+
+      if (data.num_pages && data.num_pages > 1) {
+        container.innerHTML = `
+          <span class="text-xs text-slate-500">Page ${data.page} of ${data.num_pages} (${data.total_count} articles)</span>
+          <div class="flex gap-2">
+            <button class="px-3 py-1 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" ${!data.has_previous ? 'disabled' : ''} onclick="fetchBlogArticles(${data.page - 1})">Prev</button>
+            <button class="px-3 py-1 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" ${!data.has_next ? 'disabled' : ''} onclick="fetchBlogArticles(${data.page + 1})">Next</button>
+          </div>
+        `;
+        container.classList.remove('hidden');
+      } else {
+        container.innerHTML = `
+          <span class="text-xs text-slate-500">Showing all ${data.total_count || 0} articles</span>
+        `;
+        container.classList.remove('hidden');
+      }
+    }
+
+    function initDropdownListeners() {
+      document.querySelectorAll('#articles-table-body .dropdown-toggle').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const menu = btn.nextElementSibling;
+          if (!menu) return;
+          const isShowing = !menu.classList.contains('hidden') && menu.classList.contains('show');
+
+          document.querySelectorAll('#articles-table-body .dropdown-menu').forEach(m => {
+            m.classList.remove('show');
+            m.classList.add('hidden');
+          });
+          document.querySelectorAll('#articles-table-body tr').forEach(r => r.classList.remove('relative', 'z-40'));
+
+          if (!isShowing) {
+            menu.classList.remove('hidden');
+            menu.classList.add('show');
+            const tr = btn.closest('tr');
+            if (tr) tr.classList.add('relative', 'z-40');
+          }
+        };
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dropdown-container')) {
+        document.querySelectorAll('#articles-table-body .dropdown-menu').forEach(m => {
+          m.classList.remove('show');
+          m.classList.add('hidden');
+        });
+        document.querySelectorAll('#articles-table-body tr').forEach(r => r.classList.remove('relative', 'z-40'));
+      }
+    });
+
+    async function deleteArticle(articleId, title) {
+      document.querySelectorAll('#articles-table-body .dropdown-menu').forEach(m => {
+        m.classList.remove('show');
+        m.classList.add('hidden');
+      });
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const result = await Swal.fire({
+        title: 'Delete Story?',
+        html: `Are you sure you want to permanently delete <strong>"${escapeHtml(title)}"</strong>?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Delete',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#e11d48',
+        cancelButtonColor: '#64748b',
+        background: isDark ? '#0f172a' : '#ffffff',
+        color: isDark ? '#ffffff' : '#0f172a',
+        customClass: {
+          popup: 'rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl',
+          confirmButton: 'rounded-xl font-bold px-4 py-2.5 cursor-pointer',
+          cancelButton: 'rounded-xl font-semibold px-4 py-2.5 cursor-pointer'
+        }
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+        const res = await apiFetch(`/api/store-blog/articles/${articleId}/`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+
+        if (data.status) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: data.message || 'Article deleted successfully.',
+            showConfirmButton: false,
+            timer: 2500,
+            background: isDark ? '#1e293b' : '#ffffff',
+            color: isDark ? '#ffffff' : '#0f172a'
+          });
+          fetchBlogArticles(currentPage);
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Delete Failed',
+            text: data.message || 'Could not delete article.',
+            background: isDark ? '#0f172a' : '#ffffff',
+            color: isDark ? '#ffffff' : '#0f172a'
+          });
+        }
+      } catch (err) {
+        console.error('Delete error:', err);
+      }
+    }
+
+    // Category modal functions
+    function openCategoriesModal() {
+      const modal = document.getElementById('store-blog-categories-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      setTimeout(() => modal.classList.remove('opacity-0'), 10);
+      renderCategoryModalList();
+      setTimeout(() => {
+        document.getElementById('modal-cat-input')?.focus();
+      }, 100);
+    }
+
+    function closeCategoriesModal() {
+      const modal = document.getElementById('store-blog-categories-modal');
+      if (!modal) return;
+      modal.classList.add('opacity-0');
+      setTimeout(() => modal.classList.add('hidden'), 200);
+    }
+
+    async function renderCategoryModalList() {
+      const listEl = document.getElementById('modal-cat-list');
+      const countEl = document.getElementById('modal-cat-count');
+      if (!listEl) return;
+
+      try {
+        const res = await apiFetch('/api/store-blog/categories/');
+        const data = await res.json();
+        if (!data.status) return;
+
+        const catDataList = data.categories_data || [];
+        if (countEl) countEl.innerText = `${catDataList.length} categories`;
+
+        const filterSelect = document.getElementById('article-category-filter');
+        if (filterSelect && data.categories) {
+          const currentVal = filterSelect.value;
+          filterSelect.innerHTML = '<option value="all">All Categories</option>';
+          data.categories.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.text = c;
+            filterSelect.appendChild(opt);
+          });
+          filterSelect.value = currentVal || 'all';
+        }
+
+        if (catDataList.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">No categories found.</p>';
+          return;
+        }
+
+        listEl.innerHTML = catDataList.map(cat => {
+          const isGeneral = cat.name.toLowerCase() === 'general';
+          const deleteBtn = isGeneral
+            ? '<span class="text-[10px] text-slate-400 italic px-2">Default</span>'
+            : `<button type="button" onclick="deleteCategoryFromModal(${cat.id}, '${escapeHtml(cat.name).replace(/'/g, "\\'")}')" class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer" title="Delete Category">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+               </button>`;
+
+          return `
+            <div class="flex items-center justify-between py-2 px-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(cat.name)}</span>
+                <span class="text-[10px] text-slate-400 font-normal">(${cat.count} ${cat.count === 1 ? 'article' : 'articles'})</span>
+              </div>
+              <div class="shrink-0 flex items-center">
+                ${deleteBtn}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      } catch (err) {
+        console.error('Error rendering categories:', err);
+      }
+    }
+
+    async function addCategoryFromModal() {
+      const input = document.getElementById('modal-cat-input');
+      const val = input?.value?.trim();
+      if (!val) return;
+
+      const formData = new FormData();
+      formData.append('name', val);
+
+      try {
+        const res = await apiFetch('/api/store-blog/categories/', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.status) {
+          if (input) input.value = '';
+          await renderCategoryModalList();
+        }
+      } catch (err) {
+        console.error('Error adding category:', err);
+      }
+    }
+
+    async function deleteCategoryFromModal(catId, catName) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const result = await Swal.fire({
+        title: 'Delete Category?',
+        html: `Are you sure you want to delete category <strong>"${escapeHtml(catName)}"</strong>?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Delete',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#e11d48',
+        cancelButtonColor: '#64748b',
+        background: isDark ? '#0f172a' : '#ffffff',
+        color: isDark ? '#ffffff' : '#0f172a'
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+        const res = await apiFetch(`/api/store-blog/categories/${catId}/delete/`, {
+          method: 'POST'
+        });
+        const data = await res.json();
+        if (data.status) {
+          await renderCategoryModalList();
+          fetchBlogArticles(currentPage);
+        }
+      } catch (err) {
+        console.error('Error deleting category:', err);
+      }
+    }
+
+    async function loadCategoriesForFilter() {
+      try {
+        const res = await apiFetch('/api/store-blog/categories/');
+        const data = await res.json();
+        if (!data.status || !data.categories) return;
+
+        const filterSelect = document.getElementById('article-category-filter');
+        if (filterSelect) {
+          const currentVal = filterSelect.value;
+          filterSelect.innerHTML = '<option value="all">All Categories</option>';
+          data.categories.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.text = c;
+            filterSelect.appendChild(opt);
+          });
+          filterSelect.value = currentVal || 'all';
+        }
+      } catch (e) {
+        console.warn('Could not load categories for filter:', e);
+      }
+    }
+
+    function initBlogPage() {
+      const now = Date.now();
+      if (now - lastInitTime < 400) return;
+      lastInitTime = now;
+
+      if (typeof SidebarComponent !== 'undefined') {
+        const sidebarContainer = document.getElementById('sidebar-container');
+        if (sidebarContainer) {
+          if (!sidebarContainer.children.length) {
+            SidebarComponent.render();
+          } else {
+            SidebarComponent.initActiveLink();
+          }
+        }
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      const searchInput = document.getElementById('article-search-input');
+      if (searchInput && !searchInput.dataset.bound) {
+        searchInput.dataset.bound = 'true';
+        searchInput.addEventListener('input', (e) => {
+          clearTimeout(searchTimeout);
+          searchTimeout = setTimeout(() => {
+            fetchBlogArticles(1);
+          }, 350);
+        });
+      }
+
+      const catFilter = document.getElementById('article-category-filter');
+      if (catFilter && !catFilter.dataset.bound) {
+        catFilter.dataset.bound = 'true';
+        catFilter.addEventListener('change', () => fetchBlogArticles(1));
+      }
+
+      const statusFilter = document.getElementById('article-status-filter');
+      if (statusFilter && !statusFilter.dataset.bound) {
+        statusFilter.dataset.bound = 'true';
+        statusFilter.addEventListener('change', () => fetchBlogArticles(1));
+      }
+
+      const themeToggle = document.getElementById('theme-toggle');
+      if (themeToggle && !themeToggle.dataset.bound) {
+        themeToggle.dataset.bound = 'true';
+        themeToggle.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.contains('dark');
+          const next = isDark ? 'light' : 'dark';
+          document.documentElement.classList.toggle('dark', next === 'dark');
+          localStorage.setItem('theme', next);
+        });
+      }
+
+      const openBlogBtn = document.getElementById('open-blog-btn');
+      if (openBlogBtn) {
+        const base = getBlogBaseUrl();
+        if (base) {
+          openBlogBtn.href = `${base}/blog`;
+        }
+      }
+
+      loadCategoriesForFilter();
+      fetchBlogArticles(1);
+    }
+
+    // Expose all interactive functions to window
+    window.escapeHtml = escapeHtml;
+    window.getBlogBaseUrl = getBlogBaseUrl;
+    window.fetchBlogArticles = fetchBlogArticles;
+    window.renderPagination = renderPagination;
+    window.deleteArticle = deleteArticle;
+    window.openCategoriesModal = openCategoriesModal;
+    window.closeCategoriesModal = closeCategoriesModal;
+    window.renderCategoryModalList = renderCategoryModalList;
+    window.addCategoryFromModal = addCategoryFromModal;
+    window.deleteCategoryFromModal = deleteCategoryFromModal;
+    window.initBlogPage = initBlogPage;
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initBlogPage);
+    } else {
+      initBlogPage();
+    }
+  })();
+</script>
+</main>
+</div>
+
+{% include "partials/scripts.html" %}
+</body>
+</html>

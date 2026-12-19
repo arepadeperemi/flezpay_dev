@@ -1,0 +1,14 @@
+{% load static %}
+<div class="col-lg-3 col-sm-6 wow fadeInUp">
+    <div class="card-style-four mt-35">
+        <div class="media d-flex align-items-center justify-content-center position-relative overflow-hidden">
+            {% if member.image %}
+            <img src="{{ member.image.url }}" alt="{{ member.name }}" class="w-100 object-fit-cover" style="height: 300px;">
+            {% else %}
+            <img src="{% static 'images/media/img_09.jpg' %}" alt="{{ member.name }}" class="w-100 object-fit-cover" style="height: 300px;">
+            {% endif %}
+        </div>
+        <h4 class="fw-500 pt-20 m0">{{ member.name }}</h4>
+        <div class="fs-6">{{ member.role }}</div>
+    </div>
+</div>

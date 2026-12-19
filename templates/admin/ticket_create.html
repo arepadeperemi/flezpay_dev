@@ -1,0 +1,301 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Create Ticket - FlezPay Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen">
+    {% include 'admin/partials/sidebar.html' %}
+    
+    <div class="ml-0 md:ml-64 p-4 pt-20 md:p-8">
+      <!-- Header -->
+      <div class="flex items-center gap-4 mb-8">
+        <a href="/admin/tickets/" class="p-2 hover:bg-gray-200 rounded-lg transition-colors text-gray-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <h1 class="text-3xl font-bold text-gray-900">New Ticket</h1>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left: Ticket Builder -->
+        <div class="lg:col-span-2 space-y-6">
+          
+          <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              Ticket Details
+            </h2>
+            
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Subject *</label>
+                <input type="text" id="createSubject" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none">
+              </div>
+              
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Department *</label>
+                  <select id="createDepartment" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-white">
+                    <option value="">Select Department...</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Priority</label>
+                  <select id="createPriority" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-white">
+                    <option value="low">Low</option>
+                    <option value="mid" selected>Mid</option>
+                    <option value="high">High</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Affected Users</label>
+                <div class="relative">
+                  <div id="selectedUsersContainer" class="flex flex-wrap gap-2 mb-2 empty:hidden"></div>
+                  <input type="text" id="userSearchInput" autocomplete="off" placeholder="Search by email, name, or ID..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none">
+                  <div id="userSearchResults" class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg max-h-60 overflow-y-auto hidden shadow-lg"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+            <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+              <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+              Initial Message *
+            </h2>
+            <div id="createMessageEditor" style="height: 250px;" class="w-full bg-white rounded-b-lg border border-gray-300"></div>
+          </div>
+          
+        </div>
+
+        <!-- Right: Summary & Actions -->
+        <div class="space-y-6">
+          <div class="bg-white rounded-xl border border-gray-200 p-6 sticky top-24">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Ticket Summary</h3>
+            
+            <div class="space-y-4 mb-6">
+              <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                <span class="text-gray-500 text-sm">Status</span>
+                <span class="font-medium text-gray-900">Pending</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-gray-100">
+                <span class="text-gray-500 text-sm">Assigned Admin</span>
+                <span class="font-medium text-gray-900">Unassigned</span>
+              </div>
+            </div>
+            
+            <button id="createTicketBtn" onclick="submitCreateTicket()" class="w-full py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors flex justify-center items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+              <span>Create Ticket</span>
+            </button>
+            <p class="text-xs text-gray-500 text-center mt-3">An email notification will be sent immediately upon creation.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let quill;
+      let selectedCreateUsers = [];
+      let userSearchTimeout = null;
+
+      document.addEventListener('DOMContentLoaded', () => {
+        quill = new Quill('#createMessageEditor', {
+          theme: 'snow',
+          placeholder: 'Type your message here...',
+          modules: {
+            toolbar: [
+              ['bold', 'italic', 'underline', 'strike'],
+              ['blockquote', 'code-block'],
+              [{ 'header': 1 }, { 'header': 2 }],
+              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+              [{ 'script': 'sub'}, { 'script': 'super' }],
+              [{ 'indent': '-1'}, { 'indent': '+1' }],
+              [{ 'direction': 'rtl' }],
+              [{ 'size': ['small', false, 'large', 'huge'] }],
+              [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+              [{ 'color': [] }, { 'background': [] }],
+              [{ 'font': [] }],
+              [{ 'align': [] }],
+              ['clean'],
+              ['link']
+            ]
+          }
+        });
+        
+        loadDepartments();
+      });
+
+      async function loadDepartments() {
+        try {
+          const response = await fetch('/admin/api/departments', { credentials: 'include' });
+          const data = await response.json();
+          if (data.status) {
+            const select = document.getElementById('createDepartment');
+            select.innerHTML = '<option value="">Select Department...</option>';
+            data.departments.forEach(dept => {
+              const option = document.createElement('option');
+              option.value = dept.id;
+              option.textContent = dept.name;
+              select.appendChild(option);
+            });
+          }
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      document.getElementById('userSearchInput').addEventListener('input', (e) => {
+        clearTimeout(userSearchTimeout);
+        const query = e.target.value.trim();
+        const resultsContainer = document.getElementById('userSearchResults');
+        
+        if (query.length < 2) {
+          resultsContainer.classList.add('hidden');
+          return;
+        }
+        
+        userSearchTimeout = setTimeout(async () => {
+          try {
+            const response = await fetch(`/admin/api/users/search?q=${encodeURIComponent(query)}`, { credentials: 'include' });
+            const data = await response.json();
+            if (data.status) {
+              resultsContainer.innerHTML = '';
+              if (data.users.length === 0) {
+                resultsContainer.innerHTML = '<div class="p-3 text-sm text-gray-500">No users found</div>';
+              } else {
+                data.users.forEach(user => {
+                  const div = document.createElement('div');
+                  div.className = 'p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0';
+                  div.innerHTML = `
+                    <div class="font-medium text-sm text-gray-900">${user.full_name}</div>
+                    <div class="text-xs text-gray-500">${user.email} &bull; ${user.user_id}</div>
+                  `;
+                  div.onclick = () => selectCreateUser(user);
+                  resultsContainer.appendChild(div);
+                });
+              }
+              resultsContainer.classList.remove('hidden');
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        }, 300);
+      });
+      
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#userSearchResults') && !e.target.closest('#userSearchInput')) {
+          document.getElementById('userSearchResults').classList.add('hidden');
+        }
+      });
+
+      function selectCreateUser(user) {
+        if (!selectedCreateUsers.find(u => u.user_id === user.user_id)) {
+          selectedCreateUsers.push(user);
+          renderSelectedCreateUsers();
+        }
+        document.getElementById('userSearchInput').value = '';
+        document.getElementById('userSearchResults').classList.add('hidden');
+      }
+
+      function removeCreateUser(userId) {
+        selectedCreateUsers = selectedCreateUsers.filter(u => u.user_id !== userId);
+        renderSelectedCreateUsers();
+      }
+
+      function renderSelectedCreateUsers() {
+        const container = document.getElementById('selectedUsersContainer');
+        container.innerHTML = '';
+        selectedCreateUsers.forEach(user => {
+          const badge = document.createElement('div');
+          badge.className = 'inline-flex items-center px-2.5 py-1 rounded-md text-sm bg-indigo-50 text-indigo-700 border border-indigo-200';
+          badge.innerHTML = `
+            <span class="mr-1">${user.email || user.user_id}</span>
+            <button type="button" onclick="removeCreateUser('${user.user_id}')" class="text-indigo-500 hover:text-indigo-800 focus:outline-none">
+              &times;
+            </button>
+          `;
+          container.appendChild(badge);
+        });
+      }
+      
+      async function submitCreateTicket() {
+        const subject = document.getElementById('createSubject').value;
+        const department_id = document.getElementById('createDepartment').value;
+        const priority = document.getElementById('createPriority').value;
+        const message = quill.root.innerHTML;
+        const btn = document.getElementById('createTicketBtn');
+        
+        if (!subject || !department_id || quill.getText().trim().length === 0) {
+          Swal.fire('Error', 'Please fill all required fields', 'error');
+          return;
+        }
+        
+        const originalText = btn.textContent;
+        btn.textContent = 'Creating...';
+        btn.disabled = true;
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+        
+        const affected_users = selectedCreateUsers.map(u => u.user_id);
+        
+        const payload = {
+          subject,
+          department_id,
+          priority,
+          message,
+          affected_users
+        };
+        
+        try {
+          const response = await fetch('/admin/api/tickets', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCSRFToken()
+            },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+          });
+          
+          const data = await response.json();
+          if (data.status) {
+            Swal.fire({
+              title: 'Success',
+              text: 'Ticket created successfully',
+              icon: 'success',
+              confirmButtonText: 'View Ticket'
+            }).then(() => {
+              window.location.href = `/admin/tickets/${data.ticket_number}/`;
+            });
+          } else {
+            Swal.fire('Error', data.message || 'Failed to create ticket', 'error');
+          }
+        } catch (error) {
+          console.error(error);
+          Swal.fire('Error', 'An unexpected error occurred', 'error');
+        } finally {
+          btn.innerHTML = `
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            <span>Create Ticket</span>
+          `;
+          btn.disabled = false;
+          btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        }
+      }
+    </script>
+  </body>
+</html>

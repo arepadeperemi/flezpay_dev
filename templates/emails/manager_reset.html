@@ -1,0 +1,51 @@
+{% extends "emails/base_email.html" %} {% block title %}Password and PIN Reset -
+Flezpay{% endblock %} {% block content %}
+<h1 class="h1">Password and PIN Reset</h1>
+<p class="body-text">
+  Hello {% if name %}{{ name }}{% else %}there{% endif %},
+</p>
+<p class="body-text">
+  Your Flezpay manager account password and PIN have been reset. Use the
+  temporary credentials below to sign in:
+</p>
+
+<div class="info-card">
+  <p
+    style="
+      margin-top: 0;
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
+      color: #10b981;
+      letter-spacing: 0.5px;
+    "
+  >
+    New Sign-in Details
+  </p>
+  <p>Temporary Password: <strong>{{ temporary_password }}</strong></p>
+  <p style="margin-bottom: 0">
+    Temporary PIN: <strong>{{ temporary_pin }}</strong>
+  </p>
+</div>
+
+<a href="https://flezpay.com/login" target="_blank" class="btn-primary"
+  >Log In to Flezpay</a
+>
+
+<p class="body-text" style="font-size: 13px; color: #6b7280">
+  <strong>Security tip:</strong> For your security, please update your password
+  and PIN immediately after logging in.
+</p>
+
+<p class="body-text" style="margin-bottom: 0">
+  Thanks,<br /><strong>The Flezpay Team</strong>
+</p>
+{% endblock %} {% block footer_note %}
+<p style="margin: 0 0 12px 0">
+  You're receiving this email because your Flezpay manager account credentials
+  were reset. If you didn't request this, please contact
+  <a href="mailto:info@flezpay.com" style="color: #10b981">info@flezpay.com</a>
+  immediately.
+</p>
+{% endblock %} {% block year %}{% if current_year %}{{ current_year }}{% else
+%}2026{% endif %}{% endblock %}

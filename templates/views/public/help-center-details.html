@@ -1,0 +1,65 @@
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}{{ article.title }} | FlezPay Help Center{% endblock %}
+
+{% block content %}
+<div class="inner-banner-two light-bg text-center pt-200 md-pt-150 pb-85 lg-pb-50 position-relative">
+    <div class="container position-relative">
+        <div class="row">
+            <div class="col-xl-8 col-lg-9 m-auto">
+                <ul class="style-none d-inline-flex justify-content-center pager">
+                    <li><a href="/">Home</a></li>
+                    <li>/</li>
+                    <li><a href="{% url 'help_center' %}">Help Center</a></li>
+                    <li>/</li>
+                    <li>Article</li>
+                </ul>
+                <h1 class="hero-heading">{{ article.title }}</h1>
+                <div class="d-inline-flex align-items-center gap-3 text-muted mt-3">
+                    {% if article.category %}
+                    <span class="badge bg-white text-dark border px-3 py-2 rounded-pill"><i class="bi bi-folder me-1"></i> {{ article.category }}</span>
+                    {% endif %}
+                    <span class="badge bg-white text-dark border px-3 py-2 rounded-pill"><i class="bi bi-clock me-1"></i> {{ article.timestamp|date:"M d, Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="pt-80 pb-120 bg-white">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="mb-4">
+                    <a href="{% url 'help_center' %}" class="btn-three icon-link">
+                        <i class="bi bi-arrow-left me-2"></i> Back to Help Center
+                    </a>
+                </div>
+
+                {% if embed_url %}
+                <div class="ratio ratio-16x9 mb-5 rounded-4 overflow-hidden shadow">
+                    <iframe src="{{ embed_url }}" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                </div>
+                {% endif %}
+
+                <div class="article-content text-muted lh-lg fs-5">
+                    {{ article.content|safe }}
+                </div>
+
+                <div class="mt-5 pt-4 border-top">
+                    <h5 class="fw-bold mb-3">Was this article helpful?</h5>
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-outline-success rounded-pill px-4" onclick="this.classList.add('active'); this.innerText='Thank you!';">
+                            <i class="bi bi-hand-thumbs-up me-1"></i> Yes
+                        </button>
+                        <button class="btn btn-outline-secondary rounded-pill px-4" onclick="this.classList.add('active'); this.innerText='Thanks for the feedback';">
+                            <i class="bi bi-hand-thumbs-down me-1"></i> No
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

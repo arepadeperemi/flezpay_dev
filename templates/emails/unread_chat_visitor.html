@@ -1,0 +1,28 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}New Message from {{ store_name }} - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  New Message from {{ store_name }}
+</h1>
+<p class="body-text">Hello {% if visitor_name %}<strong>{{ visitor_name }}</strong>{% else %}there{% endif %},</p>
+<p class="body-text">The support agent at <strong>{{ store_name }}</strong> has replied to your message:</p>
+
+<div style="background-color: #f9fafb; border: 1px solid #eaecf0; border-radius: 10px; padding: 20px; margin: 24px 0; font-style: italic; color: #344054; font-size: 15px;">
+  "{{ message_text }}"
+</div>
+
+{% if timestamp %}
+<p class="body-text" style="font-size: 13px; color: #6b7280;">Sent on {{ timestamp }}</p>
+{% endif %}
+
+<a href="{{ store_link }}" class="btn-primary">View and Reply</a>
+
+<p class="body-text" style="margin-bottom: 0;">Best regards,<br><strong>The {{ store_name }} Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">This is an automated notification from your chat with {{ store_name }}.</p>
+{% endblock %}

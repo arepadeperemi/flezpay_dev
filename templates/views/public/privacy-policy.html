@@ -1,0 +1,103 @@
+{% extends "public_base.html" %}
+{% load static %}
+
+{% block title %}Privacy Policy | FlezPay{% endblock %}
+
+{% block extra_head %}
+<style>
+    .main-page-wrapper {
+        overflow: visible !important;
+        overflow-x: clip !important;
+    }
+    .policy-toc-card {
+        position: -webkit-sticky !important;
+        position: sticky !important;
+        top: 110px !important;
+        z-index: 10 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inner-banner-two light-bg text-center pt-200 md-pt-150 pb-85 lg-pb-50 position-relative">
+    <div class="container position-relative">
+        <div class="row">
+            <div class="col-xl-8 col-lg-9 m-auto">
+                <ul class="style-none d-inline-flex justify-content-center pager">
+                    <li><a href="/">Home</a></li>
+                    <li>/</li>
+                    <li>Privacy Policy</li>
+                </ul>
+                <h1 class="hero-heading">Privacy Policy</h1>
+                <p class="text-lg">How FlezPay protects, collects, and manages your personal and business data.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="pt-80 pb-120 bg-white">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4 mb-40">
+                <div class="p-4 rounded-4 bg-light border policy-toc-card">
+                    <h5 class="fw-bold mb-3">Table of Contents</h5>
+                    <ul class="style-none footer-nav-link" style="line-height: 2;">
+                        <li><a href="#collection" class="text-dark">1. Data Collection & Usage</a></li>
+                        <li><a href="#usage" class="text-dark">2. How We Use Your Information</a></li>
+                        <li><a href="#sharing" class="text-dark">3. Information Sharing & Disclosure</a></li>
+                        <li><a href="#security" class="text-dark">4. Data Security & Protection</a></li>
+                        <li><a href="#retention" class="text-dark">5. Data Retention Policy</a></li>
+                        <li><a href="#rights" class="text-dark">6. User Rights & Control</a></li>
+                        <li><a href="#changes" class="text-dark">7. Changes to the Policy</a></li>
+                    </ul>
+                    <p class="text-muted mt-3 mb-0 small">Last updated: 15/12/2025</p>
+                </div>
+            </div>
+            <div class="col-lg-8">
+                <div class="ps-lg-4">
+                    <section id="collection" class="mb-5">
+                        <h3 class="fw-bold mb-3">1. Data Collection & Usage</h3>
+                        <p class="text-muted">FlezPay collects, processes, and stores user data solely for service delivery, identity verification, account security, and financial regulatory compliance purposes.</p>
+                    </section>
+
+                    <section id="usage" class="mb-5">
+                        <h3 class="fw-bold mb-3">2. How We Use Your Information</h3>
+                        <p class="text-muted mb-3">By accessing or using FlezPay, you agree to abide by these terms and all applicable laws and regulations governing financial transactions.</p>
+                        <ul class="text-muted ps-4">
+                            <li class="mb-2">To provide, maintain, and continuously enhance our retail and financial services.</li>
+                            <li class="mb-2">To verify user identity and prevent fraud or unauthorized transactions.</li>
+                            <li class="mb-2">To comply with all relevant anti-money laundering (AML) and know-your-customer (KYC) regulatory mandates.</li>
+                            <li class="mb-2">To communicate critical service updates, alerts, and customer support resolutions.</li>
+                        </ul>
+                    </section>
+
+                    <section id="sharing" class="mb-5">
+                        <h3 class="fw-bold mb-3">3. Information Sharing & Disclosure</h3>
+                        <p class="text-muted">FlezPay does not sell, rent, or trade personal data with unauthorized third parties. Information is only shared with accredited financial payment processors and regulatory bodies when mandated by law.</p>
+                    </section>
+
+                    <section id="security" class="mb-5">
+                        <h3 class="fw-bold mb-3">4. Data Security & Protection Measures</h3>
+                        <p class="text-muted">FlezPay employs military-grade TLS/SSL encryption, automated security monitoring, and role-based access control to ensure your data is always guarded against unauthorized interception.</p>
+                    </section>
+
+                    <section id="retention" class="mb-5">
+                        <h3 class="fw-bold mb-3">5. Data Retention Policy</h3>
+                        <p class="text-muted">User data is securely retained only for the duration necessary to satisfy ongoing service provision and statutory audit requirements.</p>
+                    </section>
+
+                    <section id="rights" class="mb-5">
+                        <h3 class="fw-bold mb-3">6. User Rights & Control</h3>
+                        <p class="text-muted">You have the right to request access to, correction of, or deletion of your personal account data at any time through our support portal or privacy officer.</p>
+                    </section>
+
+                    <section id="changes" class="mb-5">
+                        <h3 class="fw-bold mb-3">7. Changes to the Privacy Policy</h3>
+                        <p class="text-muted">FlezPay reserves the right to update this policy periodically. We will alert users to substantive changes via in-app notification or email.</p>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

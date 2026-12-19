@@ -1,0 +1,81 @@
+{% load static %}
+<!-- Theme Main Menu -->
+<header class="theme-main-menu menu-overlay {% if header_style %}{{ header_style }}{% else %}menu-style-one white-vr{% endif %} sticky-menu">
+    <div class="inner-content position-relative">
+        <div class="top-header">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="logo order-lg-0">
+                    <a href="/" class="d-flex align-items-center">
+                        <img src="/static/assets/image/logo.webp" alt="FlezPay" style="height: 38px; width: auto;">
+                    </a>
+                </div>
+                <div class="right-widget ms-auto ms-lg-0 me-3 me-lg-0 order-lg-3">
+                    <ul class="d-flex align-items-center style-none">
+                        <li class="d-none d-md-block me-3"><a href="/login" class="btn-one header-login-btn tran3s" style="background: transparent; border: 1px solid {% if header_style and 'menu-style-two' in header_style %}rgba(25,53,45,0.4); color: #19352d;{% else %}rgba(255,255,255,0.4); color: #fff;{% endif %}">Login</a></li>
+                        <li class="d-none d-md-block"><a href="/signup" class="btn-one tran3s">Get Started</a></li>
+                    </ul>
+                </div>
+                <nav class="navbar navbar-expand-lg p0 order-lg-2">
+                    <button class="navbar-toggler d-block d-lg-none" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false"
+                        aria-label="Toggle navigation">
+                        <span></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="navbarNav">
+                        <ul class="navbar-nav align-items-lg-center">
+                            <li class="d-block d-lg-none">
+                                <div class="logo"><a href="/" class="d-block"><img src="/static/assets/image/logo.webp" alt="FlezPay" style="height: 38px; width: auto;"></a></div>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/" role="button">Home</a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside" aria-expanded="false">Features
+                                </a>
+                                <ul class="dropdown-menu">
+                                    <li><a href="/public/features" class="dropdown-item"><span>All Features</span></a></li>
+                                    <li><a href="/public/pos-system" class="dropdown-item"><span>Point of Sale (POS)</span></a></li>
+                                    <li><a href="/public/online-store" class="dropdown-item"><span>Online Store</span></a></li>
+                                    <li><a href="/public/payroll" class="dropdown-item"><span>Payroll & Wages</span></a></li>
+                                    <li><a href="/public/ai-manager" class="dropdown-item"><span>AI Business Manager</span></a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/public/pricing" role="button">Pricing</a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside" aria-expanded="false">Company
+                                </a>
+                                <ul class="dropdown-menu">
+                                    <li><a href="/public/about-us" class="dropdown-item"><span>About Us</span></a></li>
+                                    <li><a href="/public/careers" class="dropdown-item"><span>Careers</span></a></li>
+                                    <li><a href="/public/testimonial" class="dropdown-item"><span>Testimonials</span></a></li>
+                                    <li><a href="/help-center" class="dropdown-item"><span>Help Center</span></a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/blog" role="button">Blog</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/public/contact" role="button">Contact Us</a>
+                            </li>
+                            <li class="d-md-none ps-2 pe-2">
+                                <a href="/login" class="btn-one header-login-btn w-100 mt-15 mb-2 tran3s text-center" style="background: transparent; border: 1px solid {% if header_style and 'menu-style-two' in header_style %}rgba(25,53,45,0.4); color: #19352d;{% else %}rgba(255,255,255,0.4); color: #fff;{% endif %}">Login</a>
+                                <a href="/signup" class="btn-one w-100 tran3s text-center">Get Started</a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+        </div>
+    </div>
+    <style>
+        .theme-main-menu .header-login-btn:hover {
+            background-color: #29594b !important;
+            color: #ffffff !important;
+            border-color: #29594b !important;
+        }
+    </style>
+</header>

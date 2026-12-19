@@ -1,0 +1,1641 @@
+{% load store_url %} {% load static %} {% load currency_tags %}
+<!doctype html>
+<html lang="en" class="{{ business.store_theme|default:'dark' }}">
+  <head>
+    <script>
+      (function () {
+        var theme = document.documentElement.className;
+        if (theme === "system" || theme === "visitor") {
+          var slug = "{{ business.store_slug|escapejs }}";
+          var stored = localStorage.getItem("visitor_theme_" + slug);
+          if (stored) {
+            document.documentElement.className = stored;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            document.documentElement.className = "dark";
+          } else {
+            document.documentElement.className = "light";
+          }
+        }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Checkout | {{ business.store_name }}</title>
+    {% if business.business_image %}
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="{{ business.business_image.url }}"
+    />
+    <meta property="og:image" content="{{ business.business_image.url }}" />
+    <meta name="twitter:image" content="{{ business.business_image.url }}" />
+    {% else %}
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="{% static 'logo/favicon.ico' %}"
+    />
+    {% endif %}
+    <meta property="og:title" content="Checkout | {{ business.store_name }}" />
+    <meta
+      property="og:description"
+      content="{{ business.store_description|default:'' }}"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Checkout | {{ business.store_name }}" />
+    <meta
+      name="twitter:description"
+      content="{{ business.store_description|default:'' }}"
+    />
+    <!-- Global Variables -->
+    <script>
+      window.STORE_IS_OPEN = {{ is_store_open|yesno:"true,false" }};
+      window.STORE_CURRENCY_SYMBOL =
+        "{{ business.user.details.first.currency|currency_symbol|default:'₦' }}";
+      window.STORE_CURRENCY_CODE =
+        "{{ business.user.details.first.currency|default:'NGN' }}";
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Roboto:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: '{{ business.store_accent_color|default:"#10b981" }}',
+              "bg-dark": "#050505",
+              "bg-card": "#0f0f0f",
+            },
+            fontFamily: {
+              sans: ["Inter", "Roboto", "Plus Jakarta Sans", "sans-serif"],
+              display: ["Poppins", "Outfit", "sans-serif"],
+              inter: ["Inter", "sans-serif"],
+              poppins: ["Poppins", "sans-serif"],
+              roboto: ["Roboto", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          background-color: #050505;
+          color: #e2e8f0;
+          overflow-x: hidden;
+      }
+      .glass-card {
+          background: rgba(15, 15, 15, 0.7);
+          backdrop-filter: blur(20px);
+          border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      /* Light Theme Overrides */
+      html.light body, html.light .bg-bg-dark { background-color: #f8fafc !important; color: #1e293b !important; }
+      html.light .bg-bg-dark\/80 { background-color: rgba(248, 250, 252, 0.8) !important; }
+      html.light .bg-bg-dark\/70 { background-color: rgba(248, 250, 252, 0.7) !important; }
+      html.light .bg-bg-dark\/50 { background-color: rgba(248, 250, 252, 0.5) !important; }
+      html.light .from-bg-dark\/90 { --tw-gradient-from: rgba(248, 250, 252, 0.9) !important; --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(248, 250, 252, 0)) !important; }
+      html.light .bg-bg-card { background-color: #ffffff !important; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05) !important; border-color: rgba(0,0,0,0.05) !important; }
+      html.light .glass-card { background: rgba(255, 255, 255, 0.7) !important; border-color: rgba(0, 0, 0, 0.05) !important; }
+      html.light .text-white:not(.always-white) { color: #0f172a !important; }
+      html.light .always-white { color: #ffffff !important; }
+      html.light .text-white\/80 { color: rgba(15, 23, 42, 0.8) !important; }
+      html.light .text-white\/60 { color: rgba(15, 23, 42, 0.6) !important; }
+      html.light .text-slate-200 { color: #1e293b !important; }
+      html.light .text-slate-300 { color: #334155 !important; }
+      html.light .text-slate-400 { color: #475569 !important; }
+      html.light .text-slate-500 { color: #64748b !important; }
+      html.light .border-white\/5:not(:hover), html.light .border-white\/10:not(:hover) { border-color: rgba(0, 0, 0, 0.08) !important; }
+      html.light nav, html.light header { background-color: rgba(255, 255, 255, 0.8) !important; border-bottom-color: rgba(0, 0, 0, 0.08) !important; }
+      html.light .bg-white\/5:not(:hover) { background-color: rgba(0, 0, 0, 0.03) !important; }
+      html.light .bg-white\/10:not(:hover) { background-color: rgba(0, 0, 0, 0.06) !important; }
+      html.light .group:has(:checked) {
+          border-color: {{ business.store_accent_color|default:"#10b981" }} !important;
+          background-color: {{ business.store_accent_color|default:"#10b981" }}0D !important;
+      }
+      html.light .group:has(:checked) .group-has-\[:checked\]\:text-primary { color: {{ business.store_accent_color|default:"#10b981" }} !important; }
+      html.light .group:has(:checked) .group-has-\[:checked\]\:border-primary { border-color: {{ business.store_accent_color|default:"#10b981" }} !important; }
+      html.light input, html.light select, html.light textarea {
+          background-color: #ffffff !important;
+          color: #0f172a !important;
+          border: 1px solid rgba(0, 0, 0, 0.1) !important;
+      }
+      html.light input:focus, html.light select:focus, html.light textarea:focus {
+          border-color: {{ business.store_accent_color|default:"#10b981" }} !important;
+          box-shadow: 0 0 0 4px {{ business.store_accent_color|default:"#10b981" }}20 !important;
+      }
+      .aura-glow {
+          position: fixed;
+          width: 800px;
+          height: 800px;
+          background: radial-gradient(circle, {{ business.store_accent_color|default:"#10b981" }}20 0%, transparent 70%);
+          border-radius: 50%;
+          z-index: -1;
+          filter: blur(100px);
+      }
+
+      #arc-payment-option {
+          height: 76px;
+          background: #050505 url('{% static "assets/image/arc.png" %}') center no-repeat !important;
+          background-size: 120% 100% !important;
+          transition: border-color 0.3s, box-shadow 0.3s, transform 0.2s;
+      }
+      #arc-payment-option:hover {
+          border-color: rgba(16, 185, 129, 0.4) !important;
+          transform: translateY(-1px);
+      }
+      #arc-payment-option:active {
+          transform: translateY(0px);
+      }
+      #arc-payment-option:has(input:checked) {
+          border-color: {{ business.store_accent_color|default:"#10b981" }} !important;
+          box-shadow: 0 0 20px {{ business.store_accent_color|default:"#10b981" }}40 !important;
+      }
+
+      /* Curated Premium Layout Tokens: Horizon Luxe */
+      .luxe-horizon-glow {
+        box-shadow: 0 0 30px rgba(245, 158, 11, 0.12);
+      }
+      html.light .luxe-horizon-card {
+        background-color: #ffffff !important;
+        border-color: rgba(245, 158, 11, 0.25) !important;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+      }
+      html.light .luxe-horizon-text {
+        color: #1c1917 !important;
+      }
+      html.light .luxe-horizon-subtext {
+        color: #78716c !important;
+      }
+
+      /* Curated Premium Layout Tokens: Atelier Vanguard */
+      .vanguard-grid-pattern {
+        background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      html.light .vanguard-grid-pattern {
+        background-image: linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+                          linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      html.light .vanguard-card {
+        background-color: #ffffff !important;
+        border-color: #e2e8f0 !important;
+      }
+      html.dark .stellar-icon, html:not(.light) .stellar-icon { filter: invert(1); }
+    </style>
+    {% if business.developer_mode_enabled and business.store_head_scripts %} {{
+    business.store_head_scripts|safe }} {% endif %}
+  </head>
+  <body class="font-sans antialiased selection:bg-primary selection:text-black">
+    {% include "views/partials/promo_banner.html" %}
+    <div class="aura-glow top-[-400px] left-[-200px]"></div>
+    <div class="aura-glow bottom-[-400px] right-[-200px]"></div>
+
+    <!-- Navbar -->
+    {% if layout == 'luxe-horizon' %}
+    <!-- Horizon Luxe: Refined Luxury Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+      <!-- Main Navbar -->
+      <nav
+        class="h-20 relative flex items-center justify-between px-4 md:px-16 border-b border-amber-500/20 bg-white/95 dark:bg-stone-950/95 backdrop-blur-2xl shadow-sm dark:shadow-xl transition-colors duration-300"
+      >
+        <!-- Left: Mobile Toggle + Desktop Logo -->
+        <div class="flex items-center gap-4 shrink-0 z-10">
+          <button
+            type="button"
+            onclick="toggleMobileMenu()"
+            class="md:hidden relative w-10 h-10 flex items-center justify-center rounded-xl border border-amber-500/30 text-amber-600 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 transition-all"
+          >
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <a
+            href="{% store_url business.store_slug %}"
+            class="hidden md:flex items-center gap-3 group"
+          >
+            {% if business.business_image %}
+            <img
+              src="{{ business.business_image.url }}"
+              alt="{{ business.store_name }}"
+              class="h-10 md:h-12 w-auto max-w-[140px] md:max-w-[170px] object-contain"
+            />
+            {% else %}
+            <div
+              class="h-10 w-10 md:h-11 md:w-11 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-bold text-amber-600 dark:text-amber-300 font-display text-base md:text-lg"
+            >
+              {{ business.store_name|slice:":1"|upper }}
+            </div>
+            <span
+              class="font-display text-lg md:text-xl font-bold tracking-tight text-stone-900 dark:text-amber-100 group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors"
+            >
+              {{ business.store_name }}
+            </span>
+            {% endif %}
+          </a>
+        </div>
+
+        <!-- Center: Navigation Links with Categories Dropdown (Desktop) -->
+        <div
+          class="hidden md:flex items-center gap-8 text-sm font-medium text-stone-700 dark:text-amber-100/90"
+        >
+          <a
+            href="{% store_url business.store_slug %}"
+            class="hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-1"
+            >Home</a
+          >
+          <!-- Categories Dropdown -->
+          <div class="relative group">
+            <button
+              type="button"
+              class="flex items-center gap-1.5 hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-2 focus:outline-none"
+            >
+              <span>Categories</span>
+              <i
+                data-lucide="chevron-down"
+                class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180 text-amber-500 dark:text-amber-400"
+              ></i>
+            </button>
+            <div
+              class="absolute left-0 top-full pt-2 w-60 hidden group-hover:block z-50"
+            >
+              <div
+                class="rounded-2xl border border-slate-200 dark:border-amber-500/25 bg-white dark:bg-stone-950/95 backdrop-blur-2xl p-2 shadow-2xl space-y-1"
+              >
+                <a
+                  href="{% store_url business.store_slug %}?category=all"
+                  class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium text-stone-700 dark:text-amber-100/90 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-500/10 transition-colors"
+                >
+                  <span class="flex items-center gap-2">
+                    <i
+                      data-lucide="layout-grid"
+                      class="w-3.5 h-3.5 text-amber-500 dark:text-amber-400"
+                    ></i>
+                    <span>All Categories</span>
+                  </span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold"
+                    >{{ all_items|length }}</span
+                  >
+                </a>
+                {% regroup all_items|dictsort:"item_category" by item_category
+                as nav_categories_lh %} {% for cat in nav_categories_lh %} {% if
+                cat.grouper %}
+                <a
+                  href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}"
+                  class="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-stone-700 dark:text-amber-100/90 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-amber-500/10 transition-colors"
+                >
+                  <span class="truncate">{{ cat.grouper|title }}</span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold"
+                    >{{ cat.list|length }}</span
+                  >
+                </a>
+                {% endif %} {% endfor %}
+              </div>
+            </div>
+          </div>
+          <a
+            href="{% store_url business.store_slug 'store_blog_list' %}"
+            class="hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-1"
+            >Blog & News</a
+          >
+          <a
+            href="{% platform_url 'help_center' %}"
+            class="hover:text-amber-600 dark:hover:text-amber-300 transition-colors py-1"
+            >Support</a
+          >
+        </div>
+
+        <!-- Right: Capsule Actions with Secure Checkout Pill -->
+        <div class="flex items-center gap-2 md:gap-3 shrink-0">
+          {% if business.store_theme == 'visitor' %}
+          <button
+            onclick="toggleVisitorTheme()"
+            title="Toggle Theme"
+            class="relative w-10 h-10 flex items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 transition-all"
+          >
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          {% endif %}
+          <span
+            class="h-10 px-4 flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-semibold text-xs"
+          >
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Secure Checkout</span>
+          </span>
+        </div>
+      </nav>
+    </header>
+
+    {% elif layout == 'vanguard-atelier' %}
+    <!-- Atelier Vanguard: Floating Navigation -->
+    <header
+      class="fixed top-3 inset-x-3 sm:inset-x-6 md:inset-x-12 z-50 transition-all duration-300"
+    >
+      <nav
+        class="h-16 relative rounded-2xl bg-white/90 dark:bg-[#07090e]/95 backdrop-blur-2xl border border-slate-200/80 dark:border-white/20 shadow-lg shadow-black/5 dark:shadow-2xl flex items-center justify-between px-4 md:px-7 transition-colors duration-300"
+      >
+        <!-- Left: Mobile Toggle + Desktop Logo -->
+        <div class="flex items-center gap-3 shrink-0 z-10">
+          <button
+            type="button"
+            onclick="toggleMobileMenu()"
+            class="md:hidden w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/15 text-slate-800 dark:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+          >
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </button>
+          <a
+            href="{% store_url business.store_slug %}"
+            class="hidden md:flex items-center gap-3 group"
+          >
+            {% if business.business_image %}
+            <img
+              src="{{ business.business_image.url }}"
+              alt="{{ business.store_name }}"
+              class="h-9 w-auto max-w-[130px] object-contain"
+            />
+            {% else %}
+            <div
+              class="h-8 w-8 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center font-bold text-primary text-sm font-display"
+            >
+              {{ business.store_name|slice:":1"|upper }}
+            </div>
+            <span
+              class="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors"
+            >
+              {{ business.store_name }}
+            </span>
+            {% endif %}
+          </a>
+        </div>
+
+        <!-- Center: Navigation Links with Categories Dropdown (Desktop) -->
+        <div
+          class="hidden md:flex items-center gap-1.5 p-1 rounded-xl bg-slate-100/80 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-xs"
+        >
+          <a
+            href="{% store_url business.store_slug %}"
+            class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium"
+          >
+            Home
+          </a>
+          <!-- Categories Dropdown -->
+          <div class="relative group">
+            <button
+              type="button"
+              class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium flex items-center gap-1.5 focus:outline-none"
+            >
+              <span>Categories</span>
+              <i
+                data-lucide="chevron-down"
+                class="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180 text-primary"
+              ></i>
+            </button>
+            <div
+              class="absolute left-0 top-full pt-2 w-60 hidden group-hover:block z-50"
+            >
+              <div
+                class="rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-[#07090e] backdrop-blur-2xl p-2 shadow-2xl space-y-1"
+              >
+                <a
+                  href="{% store_url business.store_slug %}?category=all"
+                  class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-primary hover:bg-primary/5 dark:hover:bg-white/10 transition-colors"
+                >
+                  <span class="flex items-center gap-2">
+                    <i
+                      data-lucide="layout-grid"
+                      class="w-3.5 h-3.5 text-primary"
+                    ></i>
+                    <span>All Categories</span>
+                  </span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold"
+                    >{{ all_items|length }}</span
+                  >
+                </a>
+                {% regroup all_items|dictsort:"item_category" by item_category
+                as nav_categories_va %} {% for cat in nav_categories_va %} {% if
+                cat.grouper %}
+                <a
+                  href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}"
+                  class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-primary hover:bg-primary/5 dark:hover:bg-white/10 transition-colors"
+                >
+                  <span class="truncate">{{ cat.grouper|title }}</span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-semibold"
+                    >{{ cat.list|length }}</span
+                  >
+                </a>
+                {% endif %} {% endfor %}
+              </div>
+            </div>
+          </div>
+          <a
+            href="{% store_url business.store_slug 'store_blog_list' %}"
+            class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium"
+          >
+            Blog & News
+          </a>
+          <a
+            href="{% platform_url 'help_center' %}"
+            class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors font-medium"
+          >
+            Support
+          </a>
+        </div>
+
+        <!-- Right: Action Capsules with Secure Checkout Pill -->
+        <div class="flex items-center gap-2 shrink-0">
+          {% if business.store_theme == 'visitor' %}
+          <button
+            onclick="toggleVisitorTheme()"
+            title="Toggle Theme"
+            class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-white transition-all"
+          >
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+          {% endif %}
+          <div
+            class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-emerald-600 dark:text-emerald-400 font-medium text-xs"
+          >
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Secure Checkout</span>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    {% else %}
+    <!-- Standard Navigation -->
+    <nav
+      class="fixed top-0 left-0 right-0 z-50 h-24 flex items-center justify-between px-4 md:px-16 border-b border-white/5 bg-bg-dark/80 backdrop-blur-xl"
+    >
+      <div class="flex items-center gap-2 md:gap-4 shrink-0 z-10">
+        <button
+          type="button"
+          onclick="toggleMobileMenu()"
+          class="md:hidden relative w-10 h-10 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+        >
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <a href="{% store_url business.store_slug %}" class="hidden md:block">
+          {% if business.business_image %}
+          <img
+            src="{{ business.business_image.url }}"
+            alt="{{ business.store_name }}"
+            class="h-10 md:h-12 w-auto max-w-[100px] md:max-w-[160px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert"
+          />
+          {% else %}
+          <div
+            class="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-base md:text-lg"
+          >
+            {{ business.store_name|slice:":1"|upper }}
+          </div>
+          {% endif %}
+        </a>
+      </div>
+      <div
+        class="md:hidden absolute left-1/2 -translate-x-1/2 flex items-center justify-center pointer-events-auto max-w-[45vw]"
+      >
+        <a
+          href="{% store_url business.store_slug %}"
+          class="flex items-center justify-center"
+        >
+          {% if business.business_image %}
+          <img
+            src="{{ business.business_image.url }}"
+            alt="{{ business.store_name }}"
+            class="h-9 w-auto max-w-[130px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert"
+          />
+          {% else %}
+          <span
+            class="text-base font-display font-bold tracking-tight text-slate-900 dark:text-white line-clamp-1 truncate text-center"
+            >{{ business.store_name }}</span
+          >
+          {% endif %}
+        </a>
+      </div>
+      <div class="hidden md:flex items-center gap-10">
+        <a
+          href="{% store_url business.store_slug %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >Home</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >New Arrivals</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'best-sellers' %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >Best Sellers</a
+        >
+        <a
+          href="{% platform_url 'help_center' %}"
+          class="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >Support</a
+        >
+      </div>
+      <div class="flex items-center gap-2 md:gap-4 shrink-0 z-10">
+        {% if business.store_theme == 'visitor' %}
+        <button
+          onclick="toggleVisitorTheme()"
+          title="Toggle Theme"
+          class="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-[16px] border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all shrink-0"
+        >
+          <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+          <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+        </button>
+        {% endif %}
+        <span
+          class="h-10 px-4 flex items-center gap-2 rounded-xl bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200 font-semibold text-xs"
+        >
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Secure Checkout</span>
+        </span>
+      </div>
+    </nav>
+    {% endif %}
+
+    <!-- Mobile Menu Drawer -->
+    <div
+      id="mobile-menu-overlay"
+      onclick="toggleMobileMenu()"
+      class="fixed inset-0 bg-black/60 z-[60] hidden backdrop-blur-sm transition-opacity opacity-0"
+    ></div>
+    <div
+      id="mobile-menu-drawer"
+      class="fixed top-0 left-0 h-full w-[280px] bg-bg-card dark:bg-bg-dark border-r border-slate-200 dark:border-white/5 z-[70] transform -translate-x-full transition-transform duration-300 flex flex-col p-6 shadow-2xl"
+    >
+      <div class="flex items-center justify-between mb-8">
+        <a href="{% store_url business.store_slug %}">
+          {% if business.business_image %}
+          <img
+            src="{{ business.business_image.url }}"
+            alt="{{ business.store_name }}"
+            class="h-8 w-auto max-w-[120px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert"
+          />
+          {% else %}
+          <div
+            class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary shrink-0 text-sm"
+          >
+            {{ business.store_name|slice:":1"|upper }}
+          </div>
+          {% endif %}
+        </a>
+        <button
+          onclick="toggleMobileMenu()"
+          class="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl transition-colors"
+        >
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex flex-col gap-4 overflow-y-auto">
+        <a
+          href="{% store_url business.store_slug %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Home</a
+        >
+
+        <!-- Mobile Categories Dropdown / Accordion -->
+        <div class="border-y border-slate-200 dark:border-white/10 py-3">
+          <button
+            type="button"
+            onclick="toggleMobileCategories()"
+            class="w-full flex items-center justify-between text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >
+            <span class="flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-4 h-4 text-primary"></i>
+              <span>Categories</span>
+            </span>
+            <i
+              id="mobile-categories-chevron"
+              data-lucide="chevron-down"
+              class="w-4 h-4 transition-transform duration-200"
+            ></i>
+          </button>
+          <div
+            id="mobile-categories-list"
+            class="hidden flex-col gap-1 pt-3 pl-2"
+          >
+            <a
+              href="{% store_url business.store_slug %}?category=all"
+              onclick="toggleMobileMenu()"
+              class="flex items-center justify-between py-2 px-2.5 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+            >
+              <span>All Categories</span>
+              <span
+                class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold"
+                >{{ all_items|length }}</span
+              >
+            </a>
+            {% regroup all_items|dictsort:"item_category" by item_category as
+            mobile_nav_categories %} {% for cat in mobile_nav_categories %} {%
+            if cat.grouper %}
+            <a
+              href="{% store_url business.store_slug %}?category={{ cat.grouper|lower }}"
+              onclick="toggleMobileMenu()"
+              class="flex items-center justify-between py-2 px-2.5 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+            >
+              <span class="truncate">{{ cat.grouper|title }}</span>
+              <span
+                class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 font-semibold"
+                >{{ cat.list|length }}</span
+              >
+            </a>
+            {% endif %} {% endfor %}
+          </div>
+        </div>
+
+        <a
+          href="{% store_url business.store_slug 'store_blog_list' %}"
+          onclick="toggleMobileMenu()"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Blog & News</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'new-arrivals' %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >New Arrivals</a
+        >
+        <a
+          href="{% store_url business.store_slug 'store_page' 'best-sellers' %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Best Sellers</a
+        >
+        <a
+          href="{% platform_url 'help_center' %}"
+          class="text-base font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+          >Support</a
+        >
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main
+      class="{% if layout == 'luxe-horizon' %}pt-28 md:pt-32{% elif layout == 'vanguard-atelier' %}pt-24 md:pt-28{% else %}pt-32{% endif %} pb-24 px-8 md:px-16 max-w-7xl mx-auto min-h-screen"
+    >
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+        <!-- Checkout Form (Left side) -->
+        <div class="lg:col-span-7 space-y-12">
+          <div>
+            <h1 class="text-4xl font-display font-extrabold text-white mb-2">
+              Checkout
+            </h1>
+            <p class="text-slate-400 font-light">
+              Complete your order securely.
+            </p>
+          </div>
+
+          <!-- Contact & Delivery -->
+          <section class="glass-card p-8 rounded-3xl">
+            <h2
+              class="text-xl font-bold text-white mb-6 flex items-center gap-3"
+            >
+              <i data-lucide="user" class="w-5 h-5 text-primary"></i> Delivery
+              Details
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              <div class="space-y-2">
+                <label
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >Full Name</label
+                >
+                <input
+                  type="text"
+                  id="checkout-name"
+                  placeholder="John Doe"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                />
+              </div>
+              <div class="space-y-2">
+                <label
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >Email Address</label
+                >
+                <input
+                  type="email"
+                  id="checkout-email"
+                  placeholder="john@example.com"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                />
+              </div>
+              <div class="space-y-2">
+                <label
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >Phone Number</label
+                >
+                <input
+                  type="tel"
+                  id="checkout-phone"
+                  placeholder="+1 234 567 8900"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                />
+              </div>
+              <div class="space-y-2 relative">
+                <label
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >Country</label
+                >
+                <select
+                  id="checkout-country"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all appearance-none"
+                >
+                  <option
+                    class="text-black bg-white dark:bg-bg-dark dark:text-white"
+                    value=""
+                  >
+                    Select Country
+                  </option>
+                  {% for country in allowed_countries %}
+                  <option
+                    class="text-black bg-white dark:bg-bg-dark dark:text-white"
+                    value="{{ country.code }}"
+                  >
+                    {{ country.name }}
+                  </option>
+                  {% endfor %}
+                </select>
+                <div
+                  class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 top-6 text-slate-400"
+                >
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >State / Province</label
+                >
+                <input
+                  type="text"
+                  id="checkout-state"
+                  placeholder="e.g. California"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                />
+                <select
+                  id="checkout-state-select"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all appearance-none hidden"
+                >
+                  <option
+                    class="text-black bg-white dark:bg-bg-dark dark:text-white"
+                    value=""
+                  >
+                    Select State
+                  </option>
+                </select>
+              </div>
+              <div id="checkout-lga-container" class="space-y-2 hidden">
+                <label
+                  id="checkout-lga-label"
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >LGA / Subcounty</label
+                >
+                <select
+                  id="checkout-lga-select"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all appearance-none"
+                  disabled
+                >
+                  <option
+                    class="text-black bg-white dark:bg-bg-dark dark:text-white"
+                    value=""
+                  >
+                    Select LGA
+                  </option>
+                </select>
+              </div>
+              <div class="space-y-2">
+                <label
+                  id="checkout-zip-label"
+                  class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                  >Postal / Zip Code</label
+                >
+                <input
+                  type="text"
+                  id="checkout-zip"
+                  placeholder="e.g. 90210"
+                  class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label
+                class="text-xs font-bold text-slate-400 uppercase tracking-widest"
+                >Delivery Address</label
+              >
+              <textarea
+                id="checkout-address"
+                rows="3"
+                placeholder="Street address, apartment, suite..."
+                class="w-full bg-bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"
+              ></textarea>
+            </div>
+          </section>
+
+          <!-- Payment Method -->
+          <section class="glass-card p-8 rounded-3xl">
+            <h2
+              class="text-xl font-bold text-white mb-6 flex items-center gap-3"
+            >
+              <i data-lucide="credit-card" class="w-5 h-5 text-primary"></i>
+              Payment Method
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {% if business.store_delivery_pay_instantly %} {% if
+              business.store_delivery_type == 'self' or system_card_enabled %}
+              <label
+                class="relative flex cursor-pointer rounded-2xl border border-white/10 bg-bg-dark/50 p-4 focus:outline-none group hover:border-primary transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+              >
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="card"
+                  class="sr-only"
+                  checked
+                />
+                <div class="flex w-full items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white group-has-[:checked]:text-primary transition-colors"
+                    >
+                      <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold text-white">
+                        Card & Bank Transfer
+                      </p>
+                      <p class="text-xs text-slate-400 mt-0.5">
+                        Secure Fiat Payment
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    class="w-5 h-5 rounded-full border-2 border-white/20 group-has-[:checked]:border-[6px] group-has-[:checked]:border-primary transition-all"
+                  ></div>
+                </div>
+              </label>
+              {% endif %} {% endif %}               {% if system_arc_enabled %}
+              {% include "views/partials/store_crypto_option.html" %}
+              {% endif %} {% if business.store_delivery_pay_on_delivery %}
+              <label
+                class="relative flex rounded-2xl border border-white/10 bg-bg-dark/50 p-4 focus:outline-none group transition-colors {% if not system_pod_enabled %}cursor-not-allowed opacity-50 grayscale{% else %}cursor-pointer hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary/5{% endif %}"
+              >
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="pod"
+                  class="sr-only"
+                  {%
+                  if
+                  not
+                  system_pod_enabled
+                  %}disabled{%
+                  else
+                  %}{%
+                  if
+                  not
+                  business.store_delivery_pay_instantly
+                  or
+                  business.store_delivery_type=""
+                  ="system"
+                  and
+                  not
+                  system_card_enabled
+                  %}checked{%
+                  endif
+                  %}{%
+                  endif
+                  %}
+                />
+                <div class="flex w-full items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white group-has-[:checked]:text-primary transition-colors"
+                    >
+                      <i data-lucide="truck" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <p class="text-sm font-bold text-white">
+                        Pay on Delivery
+                      </p>
+                      <p class="text-xs text-slate-400 mt-0.5">
+                        {% if not system_pod_enabled %}Not available in your
+                        region{% else %}Pay when you receive it{% endif %}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    class="w-5 h-5 rounded-full border-2 border-white/20 group-has-[:checked]:border-[6px] group-has-[:checked]:border-primary transition-all"
+                  ></div>
+                </div>
+              </label>
+              {% endif %}
+            </div>
+          </section>
+        </div>
+
+        <!-- Order Summary (Right side) -->
+        <div class="lg:col-span-5 relative">
+          <div class="sticky top-32 glass-card p-8 rounded-3xl">
+            <h2
+              class="text-xl font-bold text-white mb-6 flex items-center gap-3"
+            >
+              <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i>
+              Order Summary
+            </h2>
+
+            <div
+              id="checkout-items"
+              class="space-y-4 mb-8 max-h-[300px] overflow-y-auto pr-2 hide-scrollbar"
+            >
+              <!-- Items injected by JS -->
+            </div>
+
+            <div class="space-y-4 border-t border-white/5 pt-6 text-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-400 shrink-0">Subtotal</span>
+                <span
+                  class="font-bold text-white min-w-0 text-right"
+                  id="summary-subtotal"
+                  >{{
+                  business.user.details.first.currency|currency_symbol|default:'₦'
+                  }}0.00</span
+                >
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-400 shrink-0"
+                  >Tax ({{ business.vat_percentage|default:0 }}%)</span
+                >
+                <span
+                  class="font-bold text-white min-w-0 text-right"
+                  id="summary-tax"
+                  >{{
+                  business.user.details.first.currency|currency_symbol|default:'₦'
+                  }}0.00</span
+                >
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-400 shrink-0">Delivery</span>
+                <span
+                  class="font-bold text-white min-w-0 text-right"
+                  id="summary-delivery"
+                  >{{
+                  business.user.details.first.currency|currency_symbol|default:'₦'
+                  }}10.00</span
+                >
+              </div>
+              {% if promo_active %}
+              <div
+                class="flex items-center justify-between gap-2"
+                id="summary-promo-row"
+              >
+                <span class="text-primary shrink-0"
+                  >Promo ({{ promo_percentage }}% off)</span
+                >
+                <span
+                  class="font-bold text-primary min-w-0 text-right"
+                  id="summary-discount"
+                  >-{{
+                  business.user.details.first.currency|currency_symbol|default:'₦'
+                  }}0.00</span
+                >
+              </div>
+              {% endif %}
+
+              <div
+                class="border-t border-white/5 mt-4 pt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+              >
+                <span class="text-base font-bold text-white shrink-0"
+                  >Grand Total</span
+                >
+                <span
+                  class="text-2xl sm:text-3xl font-display font-extrabold text-white min-w-0 text-right break-all"
+                  id="summary-total"
+                  >{{
+                  business.user.details.first.currency|currency_symbol|default:'₦'
+                  }}0.00</span
+                >
+              </div>
+            </div>
+            <div class="mt-8 flex items-start gap-3">
+              <div class="flex items-center h-5">
+                <input
+                  id="refund-policy-check"
+                  type="checkbox"
+                  class="w-4 h-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary focus:ring-offset-bg-dark transition-colors accent-primary cursor-pointer"
+                />
+              </div>
+              <div class="text-sm">
+                <label
+                  for="refund-policy-check"
+                  class="font-medium text-slate-300 cursor-pointer"
+                  >I understand and accept the</label
+                >
+                <a
+                  href="{% url 'store_page' business.store_slug 'returns' %}"
+                  target="_blank"
+                  class="text-primary hover:text-white transition-colors underline decoration-primary/30 underline-offset-2"
+                  >Shipping & Returns Policy</a
+                >
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onclick="processCheckout()"
+              class="w-full mt-6 py-5 bg-primary text-bg-dark rounded-2xl font-extrabold shadow-xl shadow-primary/20 hover:scale-[1.01] active:scale-[0.99] transition-all text-lg flex items-center justify-center gap-2"
+            >
+              <i data-lucide="lock" class="w-5 h-5" id="pay-btn-icon"></i>
+              <span id="pay-btn-text">Pay</span>
+              <span id="pay-btn-amount"
+                >{{
+                business.user.details.first.currency|currency_symbol|default:'₦'
+                }}0.00</span
+              >
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    {{ business.store_pickup_locations|json_script:"store-locations-data" }}
+    <script>
+      function toggleMobileMenu() {
+          const overlay = document.getElementById('mobile-menu-overlay');
+          const drawer = document.getElementById('mobile-menu-drawer');
+          if (overlay.classList.contains('hidden')) {
+              overlay.classList.remove('hidden');
+              setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+              drawer.classList.remove('-translate-x-full');
+          } else {
+              overlay.classList.add('opacity-0');
+              drawer.classList.add('-translate-x-full');
+              setTimeout(() => overlay.classList.add('hidden'), 300);
+          }
+      }
+
+      function toggleMobileCategories() {
+          const list = document.getElementById('mobile-categories-list');
+          const chevron = document.getElementById('mobile-categories-chevron');
+          if (list) {
+              const isHidden = list.classList.contains('hidden');
+              if (isHidden) {
+                  list.classList.remove('hidden');
+                  list.classList.add('flex');
+                  if (chevron) chevron.classList.add('rotate-180');
+              } else {
+                  list.classList.add('hidden');
+                  list.classList.remove('flex');
+                  if (chevron) chevron.classList.remove('rotate-180');
+              }
+          }
+      }
+      lucide.createIcons();
+
+      function toggleVisitorTheme() {
+          var html = document.documentElement;
+          var slug = '{{ business.store_slug|escapejs }}';
+          if (html.classList.contains('dark')) {
+              html.classList.remove('dark');
+              html.classList.add('light');
+              localStorage.setItem('visitor_theme_' + slug, 'light');
+          } else {
+              html.classList.remove('light');
+              html.classList.add('dark');
+              localStorage.setItem('visitor_theme_' + slug, 'dark');
+          }
+      }
+
+      const storeSlug = '{{ business.store_slug|escapejs }}';
+      const cartKey = `flezpay_cart_${storeSlug}`;
+
+      function getCart() {
+          try { return JSON.parse(localStorage.getItem(cartKey)) || []; } catch { return []; }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+          renderCheckoutSummary();
+          initLocationLogic();
+      });
+
+      let deliveryAmount = 0;
+      let isCalculatingDelivery = false;
+
+      async function initLocationLogic() {
+          const countrySelect = document.getElementById('checkout-country');
+          const stateInput = document.getElementById('checkout-state');
+          const stateSelect = document.getElementById('checkout-state-select');
+          const zipInput = document.getElementById('checkout-zip');
+          const lgaSelect = document.getElementById('checkout-lga-select');
+          const zipLabel = document.getElementById('checkout-zip-label');
+
+          const isSystemDelivery = '{{ business.store_delivery_type|default:"self" }}' === 'system';
+
+          async function handleCountryChange() {
+              const country = countrySelect.value;
+              const lgaContainer = document.getElementById('checkout-lga-container');
+              const lgaLabel = document.getElementById('checkout-lga-label');
+
+              if ((country === 'NG' || country === 'KE') && isSystemDelivery) {
+                  stateInput.classList.add('hidden');
+                  stateSelect.classList.remove('hidden');
+                  lgaContainer.classList.remove('hidden');
+                  lgaLabel.innerText = country === 'KE' ? "Subcounty" : "LGA";
+                  await loadStates(country);
+              } else {
+                  stateInput.classList.remove('hidden');
+                  stateSelect.classList.add('hidden');
+                  lgaContainer.classList.add('hidden');
+              }
+              renderCheckoutSummary();
+          }
+
+          async function loadStates(countryCode) {
+              if (stateSelect.options.length > 1) return;
+              try {
+                  stateSelect.innerHTML = '<option value="">Loading...</option>';
+                  const storeSlug = '{{ business.store_slug|escapejs }}';
+                  const res = await fetch(`/api/delivery/states?storeSlug=${storeSlug}&country=${countryCode}`);
+                  const data = await res.json();
+                  if (data && data.status && data.data) {
+                      stateSelect.innerHTML = '<option class="text-black bg-white dark:bg-bg-dark dark:text-white" value="">Select State</option>';
+                      data.data.forEach(st => {
+                          const opt = document.createElement("option");
+                          opt.value = st.id;
+                          opt.textContent = st.name;
+                          opt.className = "text-black bg-white dark:bg-bg-dark dark:text-white";
+                          stateSelect.appendChild(opt);
+                      });
+                  }
+              } catch(e) { console.error("Error loading states", e); }
+          }
+
+          async function loadLgas(stateId) {
+              lgaSelect.innerHTML = '<option class="text-black bg-white dark:bg-bg-dark dark:text-white" value="">Select LGA</option>';
+              lgaSelect.disabled = true;
+              if (!stateId) return;
+              try {
+                  const storeSlug = '{{ business.store_slug|escapejs }}';
+                  const countryCode = countrySelect.value;
+                  const res = await fetch(`/api/delivery/lgas?state_id=${stateId}&storeSlug=${storeSlug}&country=${countryCode}`);
+                  const data = await res.json();
+                  if (data && data.status && data.data) {
+                      data.data.forEach(lga => {
+                          const opt = document.createElement("option");
+                          opt.value = lga.id;
+                          opt.textContent = lga.name;
+                          opt.className = "text-black bg-white dark:bg-bg-dark dark:text-white";
+                          lgaSelect.appendChild(opt);
+                      });
+                      lgaSelect.disabled = false;
+                  }
+              } catch(e) { console.error("Error loading LGAs", e); }
+          }
+
+          countrySelect.addEventListener('change', handleCountryChange);
+          stateSelect.addEventListener('change', async (e) => {
+              await loadLgas(e.target.value);
+              renderCheckoutSummary();
+          });
+          lgaSelect.addEventListener('change', () => {
+              renderCheckoutSummary();
+          });
+
+          // Initial check
+          handleCountryChange();
+      }
+
+      async function renderCheckoutSummary() {
+          const cart = getCart();
+          const container = document.getElementById('checkout-items');
+
+          if (cart.length === 0) {
+              container.innerHTML = `<p class="text-slate-500 text-sm text-center py-4">Your cart is empty.</p>`;
+              return;
+          }
+
+          let subtotal = 0;
+          let originalSubtotal = 0;
+          container.innerHTML = '';
+
+          const promoActive = {% if promo_active %}true{% else %}false{% endif %};
+          const promoPercentage = {% if promo_active %}{{ promo_percentage }}{% else %}0{% endif %};
+
+          cart.forEach(item => {
+              let activePrice = item.price;
+              let isDiscounted = false;
+
+              if (promoActive && promoPercentage > 0) {
+                  activePrice = item.price * (1 - promoPercentage / 100);
+                  isDiscounted = true;
+              }
+
+              originalSubtotal += item.price * item.quantity;
+              subtotal += activePrice * item.quantity;
+              container.innerHTML += `
+                  <div class="flex flex-wrap gap-x-4 gap-y-2 items-start overflow-hidden">
+                      <div class="w-16 h-16 bg-white/5 rounded-xl overflow-hidden shrink-0 relative">
+                          ${item.image ? `<img src="${item.image}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="image" class="w-5 h-5 text-slate-700"></i></div>`}
+                          <div class="absolute -top-1 -right-1 w-5 h-5 bg-primary text-bg-dark rounded-full flex items-center justify-center text-[10px] font-bold border-2 border-bg-dark">${item.quantity}</div>
+                      </div>
+                      <div class="flex-1 min-w-0" style="min-width:120px">
+                          <h4 class="text-sm font-bold text-white">${item.name}</h4>
+                          ${isDiscounted
+                              ? `<p class="text-xs text-slate-400 mt-1"><span class="line-through mr-1">${window.STORE_CURRENCY_SYMBOL}${item.price.toFixed(2)}</span> <span class="text-primary font-bold">${window.STORE_CURRENCY_SYMBOL}${activePrice.toFixed(2)}</span> each</p>`
+                              : `<p class="text-xs text-slate-400 mt-1">${window.STORE_CURRENCY_SYMBOL}${item.price.toFixed(2)} each</p>`
+                          }
+                          <p class="text-sm font-bold text-white mt-1 sm:hidden">${window.STORE_CURRENCY_SYMBOL}${(activePrice * item.quantity).toFixed(2)}</p>
+                      </div>
+                      <div class="hidden sm:block font-bold text-white shrink-0 text-right ml-auto">
+                          ${window.STORE_CURRENCY_SYMBOL}${(activePrice * item.quantity).toFixed(2)}
+                      </div>
+                  </div>
+              `;
+          });
+
+          const taxRate = parseFloat('{{ business.vat_percentage|default:"0" }}') / 100;
+          const tax = subtotal * taxRate;
+
+          const digitalItemIds = {{ digital_item_ids_json|default:"[]"|safe }};
+          const isItemDigital = (item) => {
+              if (item.is_digital === true || item.is_digital === 'true') return true;
+              const baseId = String(item.original_id || item.id || '').split('_')[0];
+              if (Array.isArray(digitalItemIds)) {
+                  return digitalItemIds.includes(String(item.id)) || digitalItemIds.includes(String(item.original_id)) || digitalItemIds.includes(baseId);
+              }
+              return false;
+          };
+          const isAllDigital = cart.length > 0 && cart.every(item => isItemDigital(item));
+
+          const deliveryType = '{{ business.store_delivery_type|default:"self" }}';
+          const deliveryBaseFee = parseFloat('{{ business.store_delivery_base_fee|default:"0" }}');
+          const deliveryFeePerWeight = parseFloat('{{ business.store_delivery_fee_per_weight|default:"0" }}');
+          const totalWeight = cart.reduce((total, item) => total + (isItemDigital(item) ? 0 : ((item.weight || 0) * item.quantity)), 0);
+
+          let delivery = 0;
+          const countrySelect = document.getElementById('checkout-country');
+          const stateSelect = document.getElementById('checkout-state-select');
+          const lgaSelect = document.getElementById('checkout-lga-select');
+
+          if (isAllDigital) {
+              deliveryAmount = 0;
+              delivery = 0;
+          } else if (deliveryType === 'self') {
+              delivery = deliveryBaseFee + (totalWeight * deliveryFeePerWeight);
+              deliveryAmount = delivery;
+          } else if (deliveryType === 'system' && (countrySelect.value === 'NG' || countrySelect.value === 'KE')) {
+              if (stateSelect.value && lgaSelect.value) {
+                  if (!isCalculatingDelivery) {
+                      isCalculatingDelivery = true;
+                      document.getElementById('summary-delivery').innerHTML = '<span class="animate-pulse">Calculating...</span>';
+                      try {
+                          let parsedLocs = {};
+                          const locsElem = document.getElementById('store-locations-data');
+                          if (locsElem) {
+                              try {
+                                  parsedLocs = JSON.parse(locsElem.textContent);
+                                  if (typeof parsedLocs === 'string') parsedLocs = JSON.parse(parsedLocs);
+                              } catch(e) {
+                                  try { parsedLocs = JSON.parse(locsElem.textContent.replace(/'/g, '"')); } catch(e2) {}
+                              }
+                          }
+                          const cCode = countrySelect.value;
+                          const currentLoc = parsedLocs[cCode] || {};
+
+                          const payload = {
+                              fromState: currentLoc.state || '{{ business.store_pickup_state|default:"" }}',
+                              fromLga: currentLoc.lga || '{{ business.store_pickup_lga|default:"" }}',
+                              toState: stateSelect.value,
+                              toLga: lgaSelect.value,
+                              weight: Math.max(1.0, totalWeight),
+                              currency: '{{ currency_code|default:"NGN" }}',
+                              storeSlug: '{{ business.store_slug|escapejs }}',
+                              country: countrySelect.value
+                          };
+                          if (payload.fromState && payload.fromLga && payload.toState && payload.toLga) {
+                              const res = await fetch("/api/delivery/calculate", {
+                                  method: "POST",
+                                  headers: {"Content-Type": "application/json"},
+                                  body: JSON.stringify(payload)
+                              });
+                              const data = await res.json();
+                              if (data && data.status && data.data) {
+                                  deliveryAmount = parseFloat(data.data.totalAmount || 0);
+                                  delivery = deliveryAmount;
+                              }
+                          }
+                      } catch(e) {
+                          console.error("Calculation failed", e);
+                      } finally {
+                          isCalculatingDelivery = false;
+                      }
+                  } else {
+                      delivery = deliveryAmount; // Use last calculated
+                  }
+              } else {
+                  deliveryAmount = 0;
+                  delivery = 0;
+              }
+          } else {
+              deliveryAmount = 0;
+              delivery = 0;
+          }
+
+          const grandTotal = subtotal + tax + delivery;
+          const discountAmount = originalSubtotal - subtotal;
+
+          // Format a number as e.g. 2,000,000.00
+          const fmtMoney = (n) => n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+          document.getElementById('summary-subtotal').innerText = `${window.STORE_CURRENCY_SYMBOL}${fmtMoney(subtotal)}`;
+          document.getElementById('summary-tax').innerText = `${window.STORE_CURRENCY_SYMBOL}${fmtMoney(tax)}`;
+          if (isAllDigital) {
+              document.getElementById('summary-delivery').innerText = 'Free (Digital)';
+          } else {
+              document.getElementById('summary-delivery').innerText = `${window.STORE_CURRENCY_SYMBOL}${fmtMoney(delivery)}`;
+          }
+
+          const podRadio = document.querySelector('input[name="payment_method"][value="pod"]');
+          if (podRadio) {
+              const podLabel = podRadio.closest('label');
+              if (isAllDigital) {
+                  podRadio.disabled = true;
+                  if (podLabel) podLabel.style.display = 'none';
+                  if (podRadio.checked) {
+                      const instantRadio = document.querySelector('input[name="payment_method"][value="card"]') || document.querySelector('input[name="payment_method"]:not([value="pod"])');
+                      if (instantRadio) {
+                          instantRadio.checked = true;
+                          updatePaymentButton();
+                      }
+                  }
+              } else {
+                  {% if system_pod_enabled and business.store_delivery_pay_on_delivery %}
+                  podRadio.disabled = false;
+                  if (podLabel) podLabel.style.display = '';
+                  {% endif %}
+              }
+          }
+          document.getElementById('summary-total').innerText = `${window.STORE_CURRENCY_SYMBOL}${fmtMoney(grandTotal)}`;
+          document.getElementById('pay-btn-amount').innerText = `${window.STORE_CURRENCY_SYMBOL}${fmtMoney(grandTotal)}`;
+          const discountEl = document.getElementById('summary-discount');
+          if (discountEl && discountAmount > 0) {
+              discountEl.innerText = `-${window.STORE_CURRENCY_SYMBOL}${fmtMoney(discountAmount)}`;
+          }
+
+          updatePaymentButton();
+          if (window.lucide) lucide.createIcons();
+      }
+
+      function updatePaymentButton() {
+          const method = document.querySelector('input[name="payment_method"]:checked')?.value;
+          const icon = document.getElementById('pay-btn-icon');
+          const text = document.getElementById('pay-btn-text');
+          const amount = document.getElementById('pay-btn-amount');
+          if (method === 'pod') {
+              if (icon) icon.setAttribute('data-lucide', 'truck');
+              if (text) text.innerText = 'Complete Checkout';
+              if (amount) amount.style.display = 'none';
+          } else {
+              if (icon) icon.setAttribute('data-lucide', 'lock');
+              if (text) text.innerText = 'Pay';
+              if (amount) amount.style.display = 'inline';
+          }
+          if (window.lucide) lucide.createIcons();
+      }
+
+      // Add listener for payment method changes to update button text
+      document.addEventListener('DOMContentLoaded', () => {
+          document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+              radio.addEventListener('change', updatePaymentButton);
+          });
+          updatePaymentButton();
+      });
+
+      async function processCheckout() {
+          const cart = getCart();
+          if (cart.length === 0) {
+              Swal.fire({
+                  title: 'Empty Bag',
+                  text: 'Add some items before checking out.',
+                  icon: 'warning',
+                  background: '#0f0f0f',
+                  color: '#fff'
+              });
+              return;
+          }
+
+          const policyCheck = document.getElementById('refund-policy-check');
+          if (!policyCheck.checked) {
+              Swal.fire({
+                  title: 'Action Required',
+                  text: 'Please confirm that you understand the refund policy before proceeding.',
+                  icon: 'warning',
+                  background: '#0f0f0f',
+                  color: '#fff',
+                  confirmButtonColor: '#10b981'
+              });
+              return;
+          }
+
+          const name = document.getElementById('checkout-name').value;
+          const email = document.getElementById('checkout-email').value;
+          const phone = document.getElementById('checkout-phone').value;
+          const country = document.getElementById('checkout-country').value;
+          const stateSelect = document.getElementById('checkout-state-select');
+          const state = stateSelect.classList.contains('hidden') ? document.getElementById('checkout-state').value : stateSelect.options[stateSelect.selectedIndex]?.text || '';
+          const state_id = stateSelect.classList.contains('hidden') ? '' : stateSelect.value;
+
+          const lgaSelect = document.getElementById('checkout-lga-select');
+          const lgaContainer = document.getElementById('checkout-lga-container');
+          const zip = document.getElementById('checkout-zip').value;
+          const lga = lgaContainer.classList.contains('hidden') ? '' : lgaSelect.options[lgaSelect.selectedIndex]?.text || '';
+          const lga_id = lgaContainer.classList.contains('hidden') ? '' : lgaSelect.value;
+          const digitalItemIds = {{ digital_item_ids_json|default:"[]"|safe }};
+          const isItemDigital = (item) => {
+              if (item.is_digital === true || item.is_digital === 'true') return true;
+              const baseId = String(item.original_id || item.id || '').split('_')[0];
+              if (Array.isArray(digitalItemIds)) {
+                  return digitalItemIds.includes(String(item.id)) || digitalItemIds.includes(String(item.original_id)) || digitalItemIds.includes(baseId);
+              }
+              return false;
+          };
+          const isCheckoutAllDigital = cart.length > 0 && cart.every(item => isItemDigital(item));
+          let address = document.getElementById('checkout-address').value;
+          if (!address && isCheckoutAllDigital) {
+              address = 'Digital Delivery';
+          }
+
+          if (window.STORE_IS_OPEN === false) {
+              Swal.fire({
+                  title: 'Store Closed',
+                  text: 'We are currently closed. Orders cannot be placed at this time. Please check our operating hours and try again later.',
+                  icon: 'info',
+                  background: '#0f0f0f',
+                  color: '#fff',
+                  confirmButtonColor: '{{ business.store_accent_color|default:"#10b981" }}'
+              });
+              return;
+          }
+
+          if (!name || !email || !address) {
+              Swal.fire({
+                  title: 'Required Fields',
+                  text: 'Please fill in your Name, Email, and Delivery Address.',
+                  icon: 'warning',
+                  background: '#0f0f0f',
+                  color: '#fff'
+              });
+              return;
+          }
+
+          // Calculate tax and delivery based on the same formula
+          const promoActive = {% if promo_active %}true{% else %}false{% endif %};
+          const promoPercentage = {% if promo_active %}{{ promo_percentage }}{% else %}0{% endif %};
+
+          const subtotal = cart.reduce((total, item) => {
+              let activePrice = item.price;
+              if (promoActive && promoPercentage > 0) {
+                  activePrice = item.price * (1 - promoPercentage / 100);
+              }
+              return total + (activePrice * item.quantity);
+          }, 0);
+          const taxRate = parseFloat('{{ business.vat_percentage|default:"0" }}') / 100;
+          const tax_amount = subtotal * taxRate;
+
+          const delivery_amount = deliveryAmount || 0;
+          const grandTotal = subtotal + tax_amount + delivery_amount;
+
+          const paymentMethodInput = document.querySelector('input[name="payment_method"]:checked');
+          const payment_method = paymentMethodInput ? paymentMethodInput.value : 'card';
+
+                    // Crypto / Arc USDC — delegate to crypto handler
+          if (payment_method === 'crypto' || payment_method === 'arc_usdc') {
+              if (typeof _handleCryptoCheckout === 'function') {
+                  return _handleCryptoCheckout();
+              }
+              if (typeof _handleArcCheckout === 'function') {
+                  return _handleArcCheckout();
+              }
+              return;
+          }
+
+          const payload = {
+              store_slug: '{{ business.store_slug }}',
+              cart: cart,
+              payment_method: payment_method,
+              delivery: {
+                  name, email, phone, country, state, state_id, postal_code: zip, lga, lga_id, address,
+                  tax_amount, delivery_amount
+              }
+          };
+
+          const btn = document.querySelector('button[onclick="processCheckout()"]');
+          const originalContent = btn.innerHTML;
+          btn.innerHTML = '<i class="lucide-loader w-5 h-5 animate-spin"></i> Processing...';
+          btn.disabled = true;
+
+          try {
+              const response = await fetch('/api/user/store/checkout', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                  body: JSON.stringify(payload)
+              });
+              const result = await response.json();
+
+              if (result.status) {
+                  if (payment_method === 'card' && '{{ store_currency }}' === 'NGN' && '{{ paystack_public_key }}') {
+                      const handler = PaystackPop.setup({
+                          key: '{{ paystack_public_key }}',
+                          email: email,
+                          amount: Math.round(grandTotal * 100),
+                          currency: 'NGN',
+                          ref: result.invoice_id,
+                          callback: function(response) {
+                              fetch('/api/user/store/verify_payment', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                                  body: JSON.stringify({ invoice_id: result.invoice_id, reference: response.reference })
+                              })
+                              .then(res => res.json())
+                              .then(verifyResult => {
+                                  if (verifyResult.status) {
+                                      Swal.fire({
+                                          title: 'Payment Successful!',
+                                          text: 'Your order has been placed and paid successfully.',
+                                          icon: 'success',
+                                          background: '#0f0f0f',
+                                          color: '#fff'
+                                      }).then(() => {
+                                          localStorage.removeItem(cartKey); // Clear cart
+                                          window.location.href = "{% store_url business.store_slug %}";
+                                      });
+                                  } else {
+                                      Swal.fire({ title: 'Verification Failed', text: verifyResult.message, icon: 'error', background: '#0f0f0f', color: '#fff' });
+                                      btn.innerHTML = originalContent;
+                                      btn.disabled = false;
+                                  }
+                              }).catch(() => {
+                                  Swal.fire({ title: 'Error', text: 'Error verifying payment', icon: 'error', background: '#0f0f0f', color: '#fff' });
+                                  btn.innerHTML = originalContent;
+                                  btn.disabled = false;
+                              });
+                          },
+                          onClose: function() {
+                              Swal.fire({ title: 'Cancelled', text: 'Payment was cancelled. You can try again.', icon: 'info', background: '#0f0f0f', color: '#fff' });
+                              btn.innerHTML = originalContent;
+                              btn.disabled = false;
+                          }
+                      });
+                      handler.openIframe();
+                  } else {
+                      Swal.fire({
+                          title: 'Order Placed!',
+                          text: 'Your order has been placed successfully.',
+                          icon: 'success',
+                          background: '#0f0f0f',
+                          color: '#fff'
+                      }).then(() => {
+                          localStorage.removeItem(cartKey); // Clear cart
+                          window.location.href = "{% store_url business.store_slug %}";
+                      });
+                  }
+              } else {
+                  Swal.fire({ title: 'Error', text: result.message, icon: 'error', background: '#0f0f0f', color: '#fff' });
+                  btn.innerHTML = originalContent;
+                  btn.disabled = false;
+              }
+          } catch (err) {
+              Swal.fire({ title: 'Error', text: 'Something went wrong processing your order.', icon: 'error', background: '#0f0f0f', color: '#fff' });
+              btn.innerHTML = originalContent;
+              btn.disabled = false;
+          }
+      }
+    </script>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+
+    {% include "views/partials/store_crypto_checkout.html" %}
+
+    {% include "views/partials/store_chat_widgets.html" %}
+  </body>
+</html>

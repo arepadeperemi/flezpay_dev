@@ -1,0 +1,223 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>{% block title %}Flezpay{% endblock %}</title>
+  <style type="text/css">
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #f9fafb;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      color: #344054;
+    }
+
+    .email-wrapper {
+      width: 100%;
+      background-color: #f9fafb;
+      padding: 40px 16px;
+    }
+
+    .email-container {
+      max-width: 560px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 40px 32px;
+      box-sizing: border-box;
+    }
+
+    .logo-container {
+      margin-bottom: 20px;
+    }
+
+    .logo-img {
+      height: 38px;
+      max-height: 40px;
+      width: auto;
+      display: block;
+      border: 0;
+      outline: none;
+      text-decoration: none;
+      margin: -5px;
+    }
+
+    .logo-divider {
+      border: 0;
+      border-top: 1px solid #eaecf0;
+      margin: 20px 0 28px 0;
+    }
+
+    .h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #101828;
+      margin: 0 0 12px 0;
+    }
+
+    .body-text {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #344054;
+      margin: 0 0 24px 0;
+    }
+
+    .info-card {
+      background-color: #f9fafb;
+      border: 1px solid #eaecf0;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 24px 0;
+      font-size: 14px;
+    }
+
+    .info-card p {
+      margin: 6px 0;
+      color: #475467;
+    }
+
+    .info-card strong {
+      color: #101828;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      background-color: #10b981;
+      color: #ffffff !important;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      text-decoration: none;
+      margin-top: 8px;
+      margin-bottom: 24px;
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      background-color: #ffffff;
+      color: #344054 !important;
+      border: 1px solid #d0d5dd;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      text-decoration: none;
+      margin-bottom: 8px;
+    }
+
+    .footer {
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid #f2f4f7;
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.5;
+    }
+
+    .footer-links a {
+      color: #10b981;
+      text-decoration: none;
+      margin-right: 12px;
+      font-weight: 500;
+    }
+
+    .social-icon {
+      width: 20px;
+      height: 20px;
+      display: inline-block;
+      vertical-align: middle;
+      border: 0;
+      filter: grayscale(100%);
+      opacity: 0.6;
+    }
+
+    /* Pinput Box Styles */
+    .pinput-table {
+      margin: 24px 0;
+    }
+
+    .pinput-box {
+      width: 48px;
+      height: 56px;
+      line-height: 56px;
+      border: 1.5px solid #10b981;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 700;
+      color: #10b981;
+      background: #ffffff;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="email-wrapper">
+    <div class="email-container">
+      <div class="logo-container">
+        <a href="https://flezpay.com" target="_blank" style="text-decoration: none; display: inline-block; border: 0; outline: none;">
+          <img src="https://flezpay.com/static/assets/image/logo.png" alt="FlezPay" height="38" border="0" class="logo-img" style="height: 38px; max-height: 40px; width: auto; display: block; border: 0; outline: none; text-decoration: none; margin: -5px;">
+        </a>
+      </div>
+      <hr class="logo-divider">
+
+      {% block content %}
+      {% endblock %}
+
+      <div class="footer">
+        {% block footer_note %}
+        <p style="margin: 0 0 12px 0;">
+          This email was sent to <strong>{% if user_email %}{{ user_email }}{% elif email %}{{ email }}{% else %}you{% endif %}</strong>.
+          If you'd rather not receive this kind of email, you can <a href="https://flezpay.com/unsubscribe"
+            style="color: #10b981;">unsubscribe</a> or <a href="https://flezpay.com/settings"
+            style="color: #10b981;">manage your email preferences</a>.
+        </p>
+        {% endblock %}
+
+        <p style="margin: 0 0 20px 0;">© {% block year %}2026{% endblock %} Flezpay. All rights reserved.</p>
+
+        <!-- Social Links & Brand Footer Bar -->
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0"
+          style="width: 100%; padding-top: 16px; border-top: 1px solid #f2f4f7;">
+          <tr>
+            <td align="left" style="vertical-align: middle;">
+              <a href="https://flezpay.com" target="_blank" style="text-decoration: none; display: inline-block; border: 0; outline: none;">
+                <img src="https://flezpay.com/static/assets/image/logo.png" alt="FlezPay" height="24" border="0" style="height: 24px; max-height: 26px; width: auto; display: block; border: 0; outline: none; text-decoration: none;">
+              </a>
+            </td>
+            <td align="right" style="vertical-align: middle;">
+              <a href="{% if site.twitter_url %}{{ site.twitter_url }}{% else %}https://x.com/flezpay{% endif %}"
+                target="_blank" style="margin-left: 10px; display: inline-block; text-decoration: none;">
+                <img src="https://img.icons8.com/ios-filled/50/9ca3af/twitterx.png" width="20" height="20" alt="Twitter"
+                  class="social-icon">
+              </a>
+              <a href="{% if site.facebook_url %}{{ site.facebook_url }}{% else %}https://facebook.com/flezpay{% endif %}"
+                target="_blank" style="margin-left: 10px; display: inline-block; text-decoration: none;">
+                <img src="https://img.icons8.com/ios-filled/50/9ca3af/facebook-new.png" width="20" height="20"
+                  alt="Facebook" class="social-icon">
+              </a>
+              <a href="{% if site.instagram_url %}{{ site.instagram_url }}{% else %}https://instagram.com/flezpay{% endif %}"
+                target="_blank" style="margin-left: 10px; display: inline-block; text-decoration: none;">
+                <img src="https://img.icons8.com/ios-filled/50/9ca3af/instagram-new.png" width="20" height="20"
+                  alt="Instagram" class="social-icon">
+              </a>
+              <a href="{% if site.linkedin_url %}{{ site.linkedin_url }}{% else %}https://linkedin.com/company/flez-pay{% endif %}"
+                target="_blank" style="margin-left: 10px; display: inline-block; text-decoration: none;">
+                <img src="https://img.icons8.com/ios-filled/50/9ca3af/linkedin.png" width="20" height="20"
+                  alt="LinkedIn" class="social-icon">
+              </a>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

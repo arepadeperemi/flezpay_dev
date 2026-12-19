@@ -1,0 +1,14 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Message from {{ business_name }}{% endblock %}
+
+{% block content %}
+<h1 class="h1">Message from {{ business_name }}</h1>
+<div class="body-text">
+  {{ message|safe }}
+</div>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">This is an automated message sent from Flezpay on behalf of {{ business_name }}.</p>
+{% endblock %}

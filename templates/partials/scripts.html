@@ -1,0 +1,266 @@
+{% load static %}
+<style>
+  .swup-transition-main {
+    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  html.is-animating .swup-transition-main {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  .dropdown-menu { display: none; }
+  .dropdown-menu.show { display: block; }
+
+  /* ==========================================================================
+     Light Theme & White Parent Contrast Accessibility System
+     Ensures WCAG AAA (7:1+) contrast for text & icons on white/light surfaces
+     while preserving the #cfff45 lime accent in dark mode & on dark surfaces.
+     ========================================================================== */
+
+  /* 1. Global Light Theme Overrides */
+  html.light .text-primary,
+  html.light [class*="text-[#cfff45]"] {
+    color: #29594b !important;
+  }
+
+  html.light svg.text-primary,
+  html.light i.text-primary,
+  html.light [data-lucide].text-primary,
+  html.light .text-primary svg,
+  html.light .text-primary i,
+  html.light .text-primary [data-lucide],
+  html.light svg[stroke="#cfff45"],
+  html.light [stroke="#cfff45"] {
+    color: #29594b !important;
+    stroke: #29594b !important;
+  }
+
+  html.light .hover\:text-primary:hover,
+  html.light a.text-primary:hover,
+  html.light button.text-primary:hover,
+  html.light .group:hover .group-hover\:text-primary {
+    color: #19352d !important;
+  }
+
+  html.light .border-primary,
+  html.light .border-t-primary,
+  html.light .border-b-primary,
+  html.light .border-r-primary,
+  html.light .border-l-primary {
+    border-color: #29594b !important;
+  }
+
+  html.light .focus\:border-primary:focus {
+    border-color: #29594b !important;
+  }
+
+  html.light .shadow-primary\/20,
+  html.light .shadow-primary\/10 {
+    box-shadow: 0 4px 14px 0 rgba(41, 89, 75, 0.15) !important;
+  }
+
+  /* 2. White & Light Parent Element Contrast Protection (Context-Aware) */
+  .bg-white .text-primary,
+  .bg-white [class*="text-[#cfff45]"],
+  [class*="bg-white"] .text-primary,
+  [class*="bg-white"] [class*="text-[#cfff45]"],
+  .bg-slate-50 .text-primary,
+  .bg-gray-50 .text-primary {
+    color: #29594b !important;
+  }
+
+  .bg-white svg.text-primary,
+  .bg-white i.text-primary,
+  .bg-white [data-lucide].text-primary,
+  .bg-white .text-primary svg,
+  .bg-white .text-primary i,
+  .bg-white .text-primary [data-lucide],
+  [class*="bg-white"] svg.text-primary,
+  [class*="bg-white"] i.text-primary,
+  [class*="bg-white"] [data-lucide].text-primary,
+  [class*="bg-white"] .text-primary svg,
+  [class*="bg-white"] .text-primary i,
+  .bg-white svg[stroke="#cfff45"],
+  .bg-white [stroke="#cfff45"],
+  [class*="bg-white"] svg[stroke="#cfff45"],
+  [class*="bg-white"] [stroke="#cfff45"] {
+    color: #29594b !important;
+    stroke: #29594b !important;
+  }
+
+  .bg-white .border-primary,
+  [class*="bg-white"] .border-primary {
+    border-color: #29594b !important;
+  }
+
+  .bg-white .hover\:text-primary:hover,
+  [class*="bg-white"] .hover\:text-primary:hover {
+    color: #19352d !important;
+  }
+
+  /* Dark mode protection for cards */
+  html.dark [class*="dark:bg"] .text-primary,
+  html.dark [class*="dark:bg"] [class*="text-[#cfff45]"] {
+    color: #cfff45 !important;
+  }
+  html.dark [class*="dark:bg"] svg.text-primary,
+  html.dark [class*="dark:bg"] [data-lucide].text-primary {
+    color: #cfff45 !important;
+    stroke: #cfff45 !important;
+  }
+
+  /* 3. Sidebar Active Item - Signature brand lime background */
+  .sidebar-link.active,
+  html.light .sidebar-link.active,
+  html.dark .sidebar-link.active,
+  #sidebar .sidebar-link.active {
+    background-color: #cfff45 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+    border: none !important;
+    box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.2) !important;
+  }
+
+  .sidebar-link.active i,
+  .sidebar-link.active svg,
+  .sidebar-link.active span,
+  html.light .sidebar-link.active i,
+  html.light .sidebar-link.active svg,
+  html.light .sidebar-link.active span,
+  html.dark .sidebar-link.active i,
+  html.dark .sidebar-link.active svg,
+  html.dark .sidebar-link.active span,
+  #sidebar .sidebar-link.active i,
+  #sidebar .sidebar-link.active svg,
+  #sidebar .sidebar-link.active span {
+    color: #000000 !important;
+    stroke: #000000 !important;
+  }
+
+  /* 4. Active Tabs & Component Indicators */
+  html.light .tab-link.active,
+  html.light .tab-link.active .tab-active-icon,
+  html.light .tab-link.active .tab-lead-icon,
+  html.light .sd-tab.active,
+  html.light .org-tab-btn.active,
+  html.light .img-tab-btn.active {
+    color: #29594b !important;
+    border-color: #29594b !important;
+  }
+  html.light .settings-tab.active {
+    border-left-color: #29594b !important;
+    border-bottom-color: #29594b !important;
+    background-color: rgba(41, 89, 75, 0.08) !important;
+  }
+  html.light .ai-typing-cursor::after {
+    color: #29594b !important;
+  }
+  html.light #select-all-products:checked,
+  html.light .product-select:checked {
+    border-color: #29594b !important;
+    background-color: #29594b !important;
+  }
+
+  /* 5. Gauge / Metric SVG Circles */
+  html.light #gauge-progress-circle,
+  html.light #tc-credit-gauge-arc {
+    stroke: #29594b !important;
+  }
+
+  /* 6. Switch Toggle Component - Unified High-Definition Thick Border */
+  .switch {
+    position: relative;
+    display: inline-flex;
+    height: 1.25rem;
+    width: 2.25rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    align-items: center;
+    border-radius: 9999px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.08);
+    box-sizing: border-box;
+    outline: none;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html.light .switch,
+  .light .switch {
+    border-color: #94a3b8;
+    background-color: #cbd5e1;
+  }
+
+  .switch[aria-checked="true"] {
+    background-color: #cfff45 !important;
+    border-color: #a3e635 !important;
+  }
+
+  html.light .switch[aria-checked="true"],
+  .light .switch[aria-checked="true"] {
+    background-color: #cfff45 !important;
+    border-color: #47d816ff !important;
+  }
+
+  .switch-thumb,
+  .switch span:not(.sr-only) {
+    pointer-events: none;
+    display: block;
+    height: 0.875rem !important;
+    width: 0.875rem !important;
+    border-radius: 9999px;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translateX(0.0625rem);
+  }
+
+  .switch[aria-checked="true"] .switch-thumb,
+  .switch[aria-checked="true"] span:not(.sr-only) {
+    transform: translateX(1.0625rem) !important;
+  }
+</style>
+<!-- Dependencies -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet" />
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
+<!-- Global Variables -->
+<script>
+  window.STORE_CURRENCY_SYMBOL = "{{ user_currency_symbol|default:'₦' }}";
+  window.STORE_CURRENCY_CODE = "{{ user_currency|default:'NGN' }}";
+  window.HAS_SEEN_TUTORIAL = {% if request.user.is_authenticated and request.user.admin_settings.tutorial_seen %}true{% else %}false{% endif %};
+  window.USER_AVATAR_URL = "{% if request.user.is_authenticated and request.user.details.first.user_avatar and 'placeholder' not in request.user.details.first.user_avatar.url %}{{ request.user.details.first.user_avatar.url }}{% else %}{% endif %}";
+  window.USER_INITIALS = "{% if request.user.is_authenticated %}{{ request.user.details.first.first_name|default:'J'|slice:':1'|upper }}{{ request.user.details.first.last_name|default:'F'|slice:':1'|upper }}{% else %}JF{% endif %}";
+</script>
+
+<!-- Global Core Scripts -->
+<script src="{% static 'js/auth-utils.js' %}?v=5"></script>
+<script src="{% static 'js/header.js' %}?v=1.5"></script>
+<script src="{% static 'js/notifications.js' %}?v=1.1"></script>
+<script src="{% static 'js/sidebar.js' %}?v=2.5"></script>
+<script src="{% static 'js/ai_manager.js' %}?v=3.2"></script>
+
+<!-- Page Specific Scripts (Loaded upfront for SPA speed) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="{% static 'js/payroll.js' %}?v=3"></script>
+<script src="{% static 'js/managers.js' %}"></script>
+<script src="{% static 'js/settings.js' %}?v=2.4"></script>
+<script src="{% static 'js/store-settings.js' %}?v=2.2"></script>
+<script src="{% static 'js/ai-creator.js' %}?v=1.4"></script>
+<script src="{% static 'js/domain-management.js' %}?v=1.7"></script>
+<script src="{% static 'js/livechat.js' %}?v=1.2"></script>
+<script src="{% static 'js/pos.js' %}?v=2.1"></script>
+<script src="{% static 'js/profile.js' %}?v=1.2"></script>
+<script src="{% static 'js/verification.js' %}?v=3.8"></script>
+<script src="{% static 'js/tax-credit-service.js' %}?v=1.0"></script>
+<script src="{% static 'js/tax-credit.js' %}?v=1.0"></script>
+
+<!-- Main Router (Last to ensure all functions are defined) -->
+<script src="{% static 'js/dashboard.js' %}?v=6.0"></script>
+
+<!-- Store Promo Modal -->
+{% include "partials/store_promo_modal.html" %}

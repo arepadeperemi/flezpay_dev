@@ -1,0 +1,228 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Verification</title>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      width: 700px;
+      max-width: 100%;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+    h2 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 20px;
+    }
+    input[type="text"] {
+      padding: 12px;
+      width: 70%;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      margin-right: 10px;
+      font-size: 14px;
+    }
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s ease;
+    }
+    button.search {
+      background: #007bff;
+      color: white;
+    }
+    button.search:hover { background: #0056b3; }
+    button.verify {
+      background: #28a745;
+      color: white;
+      margin-right: 10px;
+    }
+    button.verify:hover { background: #1e7e34; }
+    button.decline {
+      background: #dc3545;
+      color: white;
+    }
+    button.decline:hover { background: #a71d2a; }
+    #verification-details {
+      margin-top: 30px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+    }
+    ul { list-style-type: none; padding: 0; }
+    li { margin-bottom: 14px; }
+    img, video {
+      margin-top: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      max-width: 100%;
+    }
+    #action-buttons {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .badge.green { background: #28a745; color: white; }
+    .badge.red { background: #dc3545; color: white; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>User Verification Lookup</h2>
+    <div style="text-align:center;">
+      <input type="text" id="email" placeholder="Enter user email" />
+      <button class="search" onclick="fetchDetails()">Search</button>
+    </div>
+    <div id="verification-details"></div>
+    <div id="action-buttons" style="display:none;">
+      <button class="verify" onclick="verifyUser()">Verify</button>
+      <button class="decline" onclick="declineUser()">Decline</button>
+    </div>
+  </div>
+
+  <script>
+    // ======== ACCESS PROMPT (Base64 Encrypted Password) =========
+    const encodedKey = "MDkwMjQ3OTI5Nzk nQCc="; // base64 of 09024792979'@'
+    const correctKey = atob(encodedKey).replace(/\s/g, "");
+
+    async function askAccess() {
+      let { value: password } = await Swal.fire({
+        title: "Restricted Access",
+        input: "password",
+        inputLabel: "Enter access key",
+        inputPlaceholder: "Enter key...",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        confirmButtonText: "Enter"
+      });
+
+      if (password !== correctKey) {
+        Swal.fire({ icon: "error", title: "Access Denied", text: "Invalid key!" })
+          .then(() => askAccess());
+      }
+    }
+    askAccess();
+
+    // ======== PAGE LOGIC =========
+    let currentEmail = null;
+
+    async function fetchDetails() {
+      const email = document.getElementById("email").value.trim();
+      if (!email) {
+        Swal.fire("Error", "Please enter an email.", "error");
+        return;
+      }
+      currentEmail = email;
+
+      const resp = await fetch("/api/details/verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await resp.json();
+      const container = document.getElementById("verification-details");
+      container.innerHTML = "";
+
+      if (data.status && data.data) {
+        const details = data.data;
+        let html = "<h3>Verification Details</h3><ul>";
+        for (const [key, value] of Object.entries(details)) {
+          if (value) {
+            if (typeof value === "string" && (value.endsWith(".jpg") || value.endsWith(".png") || value.endsWith(".jpeg"))) {
+              html += `<li><strong>${key}:</strong><br><img src="${value}" width="250"/></li>`;
+            } else if (typeof value === "string" && value.endsWith(".mp4")) {
+              html += `<li><strong>${key}:</strong><br><video width="320" height="240" controls>
+                          <source src="${value}" type="video/mp4">
+                        </video></li>`;
+            } else {
+              html += `<li><strong>${key}:</strong> ${value}</li>`;
+            }
+          }
+        }
+
+        // Add status badge
+        if (details.verification_status === "1") {
+          html += `<li><strong>Status:</strong> <span class="badge green">Verified</span></li>`;
+        } else {
+          html += `<li><strong>Status:</strong> <span class="badge red">Not Verified</span></li>`;
+        }
+
+        html += "</ul>";
+        container.innerHTML = html;
+
+        document.getElementById("action-buttons").style.display = "block";
+      } else {
+        container.innerHTML = "<p>No verification details found.</p>";
+        document.getElementById("action-buttons").style.display = "none";
+      }
+    }
+
+    async function verifyUser() {
+      if (!currentEmail) return;
+      const resp = await fetch("/api/details/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: currentEmail }),
+      });
+      const data = await resp.json();
+      Swal.fire("Verification", data.message, data.status ? "success" : "error");
+      fetchDetails();
+    }
+
+    async function declineUser() {
+      if (!currentEmail) return;
+
+      const result = await Swal.fire({
+        title: "Are you sure?",
+        text: "This will delete the verification details permanently.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#d33",
+        cancelButtonColor: "#3085d6",
+        confirmButtonText: "Yes, decline it!"
+      });
+
+      if (result.isConfirmed) {
+        const resp = await fetch("/api/verification/decline", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: currentEmail }),
+        });
+        const data = await resp.json();
+        Swal.fire("Declined", data.message, "success");
+        fetchDetails();
+      }
+    }
+  </script>
+</body>
+</html>

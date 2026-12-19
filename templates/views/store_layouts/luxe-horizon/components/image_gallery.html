@@ -1,0 +1,68 @@
+{% load store_url %}
+{% load static %}
+{% load currency_tags %}
+<section id="{{ sec.id }}" data-section-id="{{ sec.id }}" data-section-type="image_gallery" class="py-16 md:py-20 px-8 md:px-16 max-w-7xl mx-auto w-full border-t border-amber-500/10 dark:border-amber-500/15 transition-all" style="{% if not sec.visible %}display: none !important;{% endif %} {% if sec.settings.bg_color %}background-color: {{ sec.settings.bg_color }} !important;{% endif %}">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div>
+            <h2 data-field="title" class="text-2xl sm:text-3xl font-display font-extrabold text-stone-900 dark:text-white uppercase tracking-tight">
+                {{ sec.settings.title|default:'Lookbook Archive // 2026' }}
+            </h2>
+            {% if instagram_gallery.configured and instagram_gallery.profile %}
+            <p data-field="subtitle" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1 font-serif italic">
+                <a href="{{ instagram_gallery.profile.url }}" target="_blank" rel="noopener noreferrer" class="hover:text-amber-500 transition-colors">@{{ instagram_gallery.profile.username }} on Instagram</a>
+            </p>
+            {% else %}
+            <p data-field="subtitle" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1 font-serif italic">
+                {{ sec.settings.subtitle|default:'Field photography captured on location' }}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {% if instagram_gallery and instagram_gallery.posts %}
+            {% for post in instagram_gallery.posts|slice:":4" %}
+            <a href="{{ post.permalink|default:business.store_social_instagram|default:'https://instagram.com' }}" target="_blank" rel="noopener noreferrer" class="instagram-gallery-item aspect-[4/5] rounded-xl overflow-hidden bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 relative group block">
+                <img src="{{ post.imageUrl }}" alt="{{ post.caption|default:'Instagram post' }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" onerror="this.closest('.instagram-gallery-item')?.remove();">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end">
+                    <div class="flex items-center gap-1.5 text-amber-400 mb-1">
+                        <i data-lucide="instagram" class="w-4 h-4"></i>
+                        <span class="text-[10px] tracking-widest uppercase font-mono">Instagram</span>
+                    </div>
+                    {% if post.caption %}
+                    <p class="text-[11px] text-stone-200 line-clamp-2 leading-tight">{{ post.caption }}</p>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            {% for item in hero_carousel_items|slice:":4" %}
+            <div class="aspect-[4/5] rounded-xl overflow-hidden bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 relative group">
+                {% if item.first_image and item.first_image.image %}
+                <img src="{{ item.first_image.image.url }}" alt="{{ item.item_name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                {% else %}
+                <div class="w-full h-full flex items-center justify-center bg-stone-50 dark:bg-stone-950">
+                    <i data-lucide="image" class="w-8 h-8 text-stone-600"></i>
+                </div>
+                {% endif %}
+                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-4 flex flex-col justify-end">
+                    <span class="text-[11px] font-bold text-stone-900 dark:text-white uppercase">{{ item.item_name }}</span>
+                    <span class="text-[10px] text-amber-400">{{ business.user.details.first.currency|currency_symbol|default:'₦' }}{{ item.item_amount|floatformat:2 }}</span>
+                </div>
+            </div>
+            {% empty %}
+            <div class="aspect-[4/5] rounded-xl bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 flex items-center justify-center p-4 text-center">
+                <span class="text-xs text-stone-500 dark:text-stone-400 font-serif italic">LOOKBOOK FRAME 01</span>
+            </div>
+            <div class="aspect-[4/5] rounded-xl bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 flex items-center justify-center p-4 text-center">
+                <span class="text-xs text-stone-500 dark:text-stone-400 font-serif italic">LOOKBOOK FRAME 02</span>
+            </div>
+            <div class="aspect-[4/5] rounded-xl bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 flex items-center justify-center p-4 text-center">
+                <span class="text-xs text-stone-500 dark:text-stone-400 font-serif italic">LOOKBOOK FRAME 03</span>
+            </div>
+            <div class="aspect-[4/5] rounded-xl bg-white dark:bg-stone-900 border border-amber-500/10 dark:border-amber-500/20 flex items-center justify-center p-4 text-center">
+                <span class="text-xs text-stone-500 dark:text-stone-400 font-serif italic">LOOKBOOK FRAME 04</span>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</section>

@@ -1,0 +1,83 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}New Online Order - {{ invoice.invoice_id }}{% endblock %}
+
+{% block content %}
+<h1 class="h1">New Order Paid!</h1>
+<p class="body-text">Hi there,</p>
+<p class="body-text">You have received a new online order (<strong>#{{ invoice.invoice_id }}</strong>) that has been successfully paid. Please review the details below and prepare for fulfillment.</p>
+
+<div style="margin: 32px 0;">
+  <h3 style="font-size: 16px; font-weight: 600; color: #101828; margin-bottom: 16px;">Order Summary</h3>
+  
+  <table style="width: 100%; border-collapse: collapse;">
+    <thead>
+      <tr>
+        <th style="padding: 12px 8px; text-align: left; font-size: 13px; color: #667085; border-bottom: 1px dotted #d0d5dd; font-weight: 500;">Item</th>
+        <th style="padding: 12px 8px; text-align: right; font-size: 13px; color: #667085; border-bottom: 1px dotted #d0d5dd; font-weight: 500;">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in invoice_items %}
+      <tr>
+        <td style="padding: 16px 8px; border-bottom: 1px dotted #eaecf0; vertical-align: middle;">
+          <table style="border: none; padding: 0; margin: 0; width: 100%;">
+            <tr>
+              <td>
+                <div style="font-size: 14px; font-weight: 600; color: #344054;">
+                  {{ item.item_name }}
+                  {% if item.color_name or item.size %}
+                  <span style="display: inline-block; background-color: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; border-radius: 4px; padding: 2px 8px; font-size: 12px; font-weight: 600; margin-left: 6px;">
+                    {% if item.color_name %}{{ item.color_name }}{% endif %}{% if item.color_name and item.size %} - {% endif %}{% if item.size %}{{ item.size }}{% endif %}
+                  </span>
+                  {% endif %}
+                </div>
+                <div style="font-size: 13px; color: #667085; margin-top: 4px;">
+                  Qty: {{ item.item_quantity }}
+                  {% if item.color_name %} &bull; Color: {{ item.color_name }}{% endif %}
+                  {% if item.size %} &bull; {% if item.color_name %}Size{% else %}Option{% endif %}: {{ item.size }}{% endif %}
+                </div>
+              </td>
+            </tr>
+          </table>
+        </td>
+        <td style="padding: 16px 8px; border-bottom: 1px dotted #eaecf0; text-align: right; font-size: 14px; font-weight: 500; color: #344054; vertical-align: middle;">
+          {{ currency }}{{ item.item_amount|floatformat:2 }}
+        </td>
+      </tr>
+      {% endfor %}
+      
+      <!-- Grand Total -->
+      <tr>
+        <td style="padding: 16px 8px; text-align: right; font-size: 15px; font-weight: 600; color: #101828; border-top: 1px solid #eaecf0;">Total Paid:</td>
+        <td style="padding: 16px 8px; text-align: right; font-size: 16px; font-weight: 700; color: #10b981; border-top: 1px solid #eaecf0;">{{ currency }}{{ amount|floatformat:2 }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="info-card" style="margin-top: 32px; background: #f9fafb; padding: 16px; border-radius: 8px; border: 1px solid #eaecf0;">
+  <h4 style="margin: 0 0 12px 0; font-size: 15px; color: #101828;">Customer Details</h4>
+  <p style="margin: 0 0 4px 0; color: #344054; font-weight: 500;">{{ invoice.customer_name|default:"N/A" }}</p>
+  <p style="margin: 0 0 4px 0; color: #667085;">{{ invoice.customer_email|default:"N/A" }}</p>
+  <p style="margin: 0 0 4px 0; color: #667085;">{{ invoice.customer_phone|default:"N/A" }}</p>
+</div>
+
+<div class="info-card" style="margin-top: 16px; background: #f9fafb; padding: 16px; border-radius: 8px; border: 1px solid #eaecf0;">
+  <h4 style="margin: 0 0 12px 0; font-size: 15px; color: #101828;">Delivery Address</h4>
+  <p style="margin: 0 0 4px 0; color: #667085;">{{ invoice.delivery_address|default:"N/A" }}</p>
+  {% if invoice.delivery_lga %}
+  <p style="margin: 0 0 4px 0; color: #667085;">{{ invoice.delivery_lga }}</p>
+  {% endif %}
+  <p style="margin: 0; color: #667085;">{{ invoice.delivery_state|default:"" }} {{ invoice.delivery_postal_code|default:"" }}</p>
+  <p style="margin: 4px 0 0 0; color: #667085;">{{ invoice.delivery_country|default:"" }}</p>
+</div>
+
+<div style="margin-top: 32px;">
+    <a href="{{ flezpay_domain|default:'https://flezpay.com' }}/online-orders/{{ invoice.invoice_id }}" class="button" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">View Order in Dashboard</a>
+</div>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">You are receiving this email because a customer made a successful payment for an online order on your store.</p>
+{% endblock %}

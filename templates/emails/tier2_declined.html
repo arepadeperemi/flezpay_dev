@@ -1,0 +1,69 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Tier 2 Verification Update - Action Required - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#ef4444"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class="lucide-icon"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
+  </svg>
+  Tier 2 Verification Update
+</h1>
+
+<p class="body-text">
+  Hello {% if user_name %}<strong>{{ user_name }}</strong>{% else %}there{% endif %},
+</p>
+
+<p class="body-text">
+  Thank you for your submission. Our compliance team reviewed your <strong>Tier 2 Corporate Business Verification</strong>, and we were unable to verify your company details with the registry.
+</p>
+
+<div class="info-card" style="background-color: #fef2f2; border-color: #fecaca">
+  <p style="margin-top: 0; color: #991b1b">
+    Verification Level: <strong style="color: #7f1d1d">Tier 2 (Corporate KYB)</strong>
+  </p>
+  <p style="margin-top: 6px; color: #991b1b">
+    Status: <strong style="color: #7f1d1d">Declined / Action Required</strong>
+  </p>
+  {% if reason %}
+  <p style="margin-top: 6px; color: #991b1b">
+    Reason: <strong style="color: #7f1d1d">{{ reason }}</strong>
+  </p>
+  {% endif %}
+  {% if verification_date %}
+  <p style="margin-bottom: 0; margin-top: 6px; color: #991b1b">
+    Review Date: <strong style="color: #7f1d1d">{{ verification_date }}</strong>
+  </p>
+  {% endif %}
+</div>
+
+<p class="body-text">
+  Note that your Tier 1 limits remain active, but to unlock unlimited platform withdrawals, please check your company registration documents, CAC number, and tax identification details, then resubmit via the link below.
+</p>
+
+<a href="https://flezpay.com/verification" class="btn-primary">Resubmit Tier 2 Verification</a>
+
+<p class="body-text" style="margin-bottom: 0">
+  Warm regards,<br /><strong>The Flezpay Compliance Team</strong>
+</p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0">
+  Need help with business verification? Contact us at
+  <a href="mailto:verification@flezpay.com" style="color: #10b981">verification@flezpay.com</a>.
+</p>
+{% endblock %}

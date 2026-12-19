@@ -1,0 +1,53 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Low Stock Alert - Flezpay{% endblock %}
+
+{% block content %}
+<h1 class="h1">
+  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide-icon"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+  Low Stock Alert
+</h1>
+<p class="body-text">Inventory update for <strong>{{ store_name }}</strong></p>
+
+<p class="body-text">The following items are running critically low on stock. Please restock them soon to avoid losing sales.</p>
+
+<div style="margin-top: 24px;">
+  <div style="border: 1px solid #eaecf0; border-radius: 8px; overflow: hidden; margin: 16px 0;">
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="background-color: #fef2f2;">
+          <th style="padding: 12px 16px; text-align: left; font-size: 13px; color: #b91c1c; text-transform: uppercase; border-bottom: 1px solid #eaecf0;">Item Name</th>
+          <th style="padding: 12px 16px; text-align: left; font-size: 13px; color: #b91c1c; text-transform: uppercase; border-bottom: 1px solid #eaecf0;">Remaining</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in low_stock_items %}
+        <tr>
+          <td style="padding: 12px 16px; font-size: 14px; color: #344054; border-bottom: 1px solid #eaecf0; vertical-align: middle;">
+            {% if item.image_url %}
+            <img src="{{ item.image_url }}" alt="{{ item.name }}" width="36" height="36" style="border-radius: 6px; object-fit: cover; background-color: #f9fafb; vertical-align: middle; margin-right: 12px; border: 1px solid #eaecf0; display: inline-block;">
+            {% else %}
+            <div style="width: 36px; height: 36px; border-radius: 6px; background-color: #f9fafb; border: 1px solid #eaecf0; vertical-align: middle; margin-right: 12px; display: inline-block; text-align: center; line-height: 36px; color: #98a2b3; font-size: 9px; font-weight: 500;">No image</div>
+            {% endif %}
+            <span style="font-weight: 600; vertical-align: middle; display: inline-block;">{{ item.name }}</span>
+          </td>
+          <td style="padding: 12px 16px; font-size: 14px; border-bottom: 1px solid #eaecf0; vertical-align: middle;">
+            <span style="background-color: #fef2f2; color: #dc2626; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;">{{ item.quantity }} in stock</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style="text-align: center; margin: 32px 0;">
+  <a href="https://flezpay.com/products" style="display: inline-block; padding: 12px 24px; background-color: #10b981; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 15px;">Go to Inventory</a>
+</div>
+
+<p class="body-text" style="margin-top: 24px; margin-bottom: 0;">Best regards,<br><strong>The Flezpay Team</strong></p>
+{% endblock %}
+
+{% block footer_note %}
+<p style="margin: 0 0 12px 0;">You are receiving this because you enabled Low Stock Alerts in your privacy settings.</p>
+{% endblock %}

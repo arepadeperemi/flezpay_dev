@@ -1,0 +1,357 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypto Checkout Routes - FlezPay Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900">
+  {% include 'admin/partials/sidebar.html' %}
+  <main class="ml-0 px-4 pb-10 pt-20 md:ml-64 md:px-8 md:pt-8">
+    <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold md:text-3xl">Crypto Checkout Routes</h1>
+        <p class="mt-2 max-w-3xl text-sm text-gray-600">Add and enable the asset/network routes offered at v1 checkout. Each enabled route needs a matching active sweep wallet.</p>
+      </div>
+      <button id="new-route" class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Add route</button>
+    </header>
+
+    <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+      <strong>USDC uses Circle Wallets.</strong> Select a USDC network from the catalogue; protocol, decimals, and chain settings are assigned automatically. No RPC or token contract is needed for a USDC route.
+    </div>
+
+    <section id="editor" class="mb-8 hidden rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="editor-title" class="text-lg font-bold">Add checkout route</h2>
+          <p class="mt-1 text-sm text-gray-500">Route changes affect what customers can select. Asset and network are locked after payment history exists.</p>
+        </div>
+        <button id="close-editor" class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">Close</button>
+      </div>
+      <form id="route-form" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <input type="hidden" id="route-id" />
+        <label class="text-sm font-medium">Asset
+          <select id="asset" required class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2"></select>
+        </label>
+        <label class="text-sm font-medium">Network
+          <select id="network" required class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2"></select>
+        </label>
+        <label id="protocol-field" class="text-sm font-medium">Protocol
+          <select id="protocol" class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2"></select>
+        </label>
+        <label id="price-field" class="text-sm font-medium">Price ID
+          <input id="price-id" autocomplete="off" placeholder="e.g. bitcoin, tether" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label id="chain-id-field" class="text-sm font-medium">Chain ID
+          <input id="chain-id" inputmode="numeric" placeholder="Optional for non-EVM routes" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label id="decimals-field" class="text-sm font-medium">Token decimals
+          <input id="decimals" type="number" min="0" max="36" value="8" required class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label id="rpc-field" class="text-sm font-medium">RPC URL
+          <input id="rpc-url" type="url" placeholder="https://..." class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label id="contract-field" class="text-sm font-medium">Token contract
+          <input id="token-contract" autocomplete="off" placeholder="Required for ERC-20/TRC-20" class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label class="text-sm font-medium">Explorer URL
+          <input id="explorer-url" type="url" placeholder="https://..." class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label class="text-sm font-medium">Finality blocks
+          <input id="finality" type="number" min="1" value="6" required class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label id="start-block-field" class="text-sm font-medium">Start block
+          <input id="start-block" type="number" min="0" value="0" required class="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+        </label>
+        <label id="testnet-field" class="flex items-center gap-2 self-end pb-2 text-sm font-medium">
+          <input id="is-testnet" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-indigo-600" /> Testnet route
+        </label>
+        <label class="flex items-center gap-2 self-end pb-2 text-sm font-semibold">
+          <input id="enabled" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-indigo-600" /> Enable for checkout
+        </label>
+        <div class="flex items-end gap-3 md:col-span-2 xl:col-span-3">
+          <button id="save-route" type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Save route</button>
+          <span id="sweep-hint" class="pb-2 text-xs text-gray-500">An active matching sweep wallet is required before enabling.</span>
+        </div>
+      </form>
+    </section>
+
+    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="flex flex-col gap-3 border-b border-gray-200 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="font-semibold">Configured routes</h2>
+          <p class="text-sm text-gray-500">Only enabled, valid routes with a matching sweep wallet appear in checkout.</p>
+        </div>
+        <button id="refresh-routes" class="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">Refresh</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+          <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+            <tr><th class="px-4 py-3">Asset / network</th><th class="px-4 py-3">Protocol</th><th class="px-4 py-3">Environment</th><th class="px-4 py-3">Sweep wallet</th><th class="px-4 py-3">Checkout</th><th class="px-4 py-3">Updated</th><th class="px-4 py-3">Action</th></tr>
+          </thead>
+          <tbody id="routes-body" class="divide-y divide-gray-100">
+            <tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Loading routes…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const routeState = { assets: [], routes: [], protocols: [] };
+    const byId = (id) => document.getElementById(id);
+    const toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3200, timerProgressBar: true });
+
+    function getCookie(name) {
+      const prefix = `${name}=`;
+      const value = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix));
+      return value ? decodeURIComponent(value.slice(prefix.length)) : '';
+    }
+
+    async function apiFetch(url, options = {}) {
+      const response = await fetch(url, {
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.method && options.method.toUpperCase() !== 'GET' ? { 'X-CSRFToken': getCookie('csrftoken') } : {}),
+          ...(options.headers || {}),
+        },
+        ...options,
+      });
+      const result = await response.json();
+      if (!response.ok || !result.status) throw new Error(result.message || 'Request failed.');
+      return result;
+    }
+
+    function fillAssetOptions(selected = '') {
+      const select = byId('asset');
+      select.replaceChildren();
+      for (const item of routeState.assets) {
+        const option = new Option(`${item.asset_id} · ${item.name}`, item.asset_id);
+        select.add(option);
+      }
+      if (selected) select.value = selected;
+      fillNetworkOptions();
+    }
+
+    function fillNetworkOptions(selected = '') {
+      const asset = routeState.assets.find((item) => item.asset_id === byId('asset').value);
+      const select = byId('network');
+      select.replaceChildren();
+      for (const chain of asset?.chains || []) select.add(new Option(`${chain.name} · ${chain.network}`, chain.network));
+      if (selected) select.value = selected;
+      updateProtocolFields();
+    }
+
+    function updateProtocolFields() {
+      const isUsdc = byId('asset').value === 'USDC';
+      const selectedAsset = routeState.assets.find((item) => item.asset_id === byId('asset').value);
+      const selectedChain = selectedAsset?.chains.find((item) => item.network === byId('network').value);
+      const protocol = byId('protocol');
+      protocol.replaceChildren();
+      for (const item of routeState.protocols) {
+        if (item.value === 'circle_wallet' && !isUsdc) continue;
+        protocol.add(new Option(item.label, item.value));
+      }
+      if (isUsdc) {
+        protocol.value = 'circle_wallet';
+        protocol.disabled = true;
+        byId('protocol-field').classList.add('opacity-60');
+        byId('price-id').value = 'usd-coin';
+        byId('price-id').readOnly = true;
+        byId('decimals').value = '6';
+        byId('decimals').readOnly = true;
+        byId('chain-id').value = '';
+        byId('chain-id').readOnly = true;
+        ['rpc-field', 'contract-field', 'testnet-field', 'start-block-field'].forEach((id) => byId(id).classList.add('hidden'));
+        byId('sweep-hint').textContent = selectedChain?.sweep_configured
+          ? selectedChain.sweep_status
+          : (selectedChain?.sweep_status || 'No matching active USDC sweep wallet found. Add or activate the USDC sweep wallet for this exact network before enabling.');
+      } else {
+        protocol.disabled = false;
+        byId('protocol-field').classList.remove('opacity-60');
+        byId('price-id').readOnly = false;
+        byId('decimals').readOnly = false;
+        byId('chain-id').readOnly = false;
+        ['rpc-field', 'contract-field', 'testnet-field', 'start-block-field'].forEach((id) => byId(id).classList.remove('hidden'));
+        byId('sweep-hint').textContent = 'A matching active sweep wallet is required before enabling.';
+      }
+    }
+
+    function appendCell(row, text, className = 'px-4 py-3') {
+      const cell = document.createElement('td');
+      cell.className = className;
+      cell.textContent = text;
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function renderRoutes() {
+      const body = byId('routes-body');
+      body.replaceChildren();
+      if (!routeState.routes.length) {
+        const row = document.createElement('tr');
+        const cell = appendCell(row, 'No checkout routes configured.', 'px-4 py-8 text-center text-gray-500');
+        cell.colSpan = 7;
+        body.appendChild(row);
+        return;
+      }
+      for (const route of routeState.routes) {
+        const row = document.createElement('tr');
+        const assetCell = appendCell(row, `${route.asset} · ${route.network}`, 'px-4 py-3 font-semibold');
+        const sub = document.createElement('div');
+        sub.className = 'mt-1 text-xs font-normal text-gray-500';
+        sub.textContent = route.price_id || '';
+        assetCell.appendChild(sub);
+        appendCell(row, route.protocol.replaceAll('_', ' '), 'px-4 py-3 capitalize text-gray-600');
+        appendCell(row, route.is_testnet ? 'Testnet' : 'Mainnet', 'px-4 py-3 text-gray-600');
+        const sweep = appendCell(row, route.sweep_configured ? 'Configured' : 'Missing / invalid', 'px-4 py-3');
+        sweep.classList.add(route.sweep_configured ? 'text-emerald-700' : 'text-amber-700');
+        const state = appendCell(row, route.enabled ? 'Enabled' : 'Disabled', 'px-4 py-3');
+        if (route.enabled) state.classList.add('font-semibold', 'text-emerald-700');
+        else state.classList.add('text-gray-500');
+        appendCell(row, route.updated_at ? new Date(route.updated_at).toLocaleString() : '—', 'px-4 py-3 whitespace-nowrap text-xs text-gray-500');
+        const actionCell = appendCell(row, '', 'px-4 py-3');
+        actionCell.classList.add('whitespace-nowrap');
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-3';
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'font-semibold text-indigo-700 hover:text-indigo-900';
+        edit.textContent = 'Edit';
+        edit.addEventListener('click', () => editRoute(route));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'font-semibold text-red-700 hover:text-red-900';
+        remove.textContent = 'Delete';
+        remove.addEventListener('click', () => deleteRoute(route));
+        actions.append(edit, remove);
+        actionCell.appendChild(actions);
+        body.appendChild(row);
+      }
+    }
+
+    async function deleteRoute(route) {
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: `Delete ${route.asset}/${route.network}?`,
+        text: route.has_payments || route.has_transfers
+          ? 'This route has payment or transfer history and cannot be deleted. Disable it instead.'
+          : 'This removes the route from checkout configuration. The separate sweep wallet is not deleted.',
+        showCancelButton: true,
+        confirmButtonText: route.has_payments || route.has_transfers ? 'Close' : 'Delete route',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#b91c1c',
+      });
+      if (!result.isConfirmed || route.has_payments || route.has_transfers) return;
+      try {
+        await apiFetch(`/admin/api/crypto-payment-v1-routes/${route.id}/update`, { method: 'DELETE' });
+        await loadRoutes();
+        toast.fire({ icon: 'success', title: 'Checkout route deleted' });
+      } catch (error) {
+        toast.fire({ icon: 'error', title: error.message });
+      }
+    }
+
+    async function loadRoutes() {
+      byId('routes-body').innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">Loading routes…</td></tr>';
+      try {
+        const response = await apiFetch('/admin/api/crypto-payment-v1-routes');
+        routeState.assets = response.data.assets || [];
+        routeState.routes = response.data.routes || [];
+        routeState.protocols = response.data.protocols || [];
+        renderRoutes();
+      } catch (error) {
+        byId('routes-body').replaceChildren();
+        const row = document.createElement('tr');
+        const cell = appendCell(row, error.message, 'px-4 py-8 text-center text-red-700');
+        cell.colSpan = 7;
+        byId('routes-body').appendChild(row);
+      }
+    }
+
+    function openEditor(route = null) {
+      byId('route-form').reset();
+      byId('route-id').value = route?.id || '';
+      byId('editor-title').textContent = route ? `Edit ${route.asset}/${route.network}` : 'Add checkout route';
+      fillAssetOptions(route?.asset || '');
+      fillNetworkOptions(route?.network || '');
+      if (route) {
+        byId('protocol').value = route.protocol;
+        byId('price-id').value = route.price_id;
+        byId('chain-id').value = route.chain_id ?? '';
+        byId('decimals').value = route.token_decimals;
+        byId('rpc-url').value = route.rpc_url;
+        byId('token-contract').value = route.token_contract;
+        byId('explorer-url').value = route.explorer_url;
+        byId('finality').value = route.finality_blocks;
+        byId('start-block').value = route.start_block;
+        byId('is-testnet').checked = route.is_testnet;
+        byId('enabled').checked = route.enabled;
+        byId('asset').disabled = route.has_payments;
+        byId('network').disabled = route.has_payments;
+        byId('sweep-hint').textContent = route.sweep_configured ? 'An active matching sweep wallet is configured.' : 'An active matching sweep wallet is required before enabling.';
+      } else {
+        byId('asset').disabled = false;
+        byId('network').disabled = false;
+        byId('protocol').value = 'erc20';
+        byId('finality').value = 6;
+        byId('start-block').value = 0;
+        byId('enabled').checked = false;
+        byId('sweep-hint').textContent = 'An active matching sweep wallet is required before enabling.';
+      }
+      updateProtocolFields();
+      byId('editor').classList.remove('hidden');
+      byId('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function editRoute(route) { openEditor(route); }
+
+    byId('new-route').addEventListener('click', () => openEditor());
+    byId('close-editor').addEventListener('click', () => byId('editor').classList.add('hidden'));
+    byId('refresh-routes').addEventListener('click', loadRoutes);
+    byId('asset').addEventListener('change', () => fillNetworkOptions());
+    byId('network').addEventListener('change', updateProtocolFields);
+    byId('route-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const routeId = byId('route-id').value;
+      const payload = {
+        asset: byId('asset').value,
+        network: byId('network').value,
+        protocol: byId('protocol').value,
+        price_id: byId('price-id').value.trim(),
+        chain_id: byId('chain-id').value.trim(),
+        token_decimals: byId('decimals').value,
+        token_contract: byId('token-contract').value.trim(),
+        rpc_url: byId('rpc-url').value.trim(),
+        explorer_url: byId('explorer-url').value.trim(),
+        finality_blocks: byId('finality').value,
+        start_block: byId('start-block').value,
+        is_testnet: byId('is-testnet').checked,
+        enabled: byId('enabled').checked,
+      };
+      const button = byId('save-route');
+      button.disabled = true;
+      button.textContent = 'Saving…';
+      try {
+        const endpoint = routeId ? `/admin/api/crypto-payment-v1-routes/${routeId}/update` : '/admin/api/crypto-payment-v1-routes/create';
+        await apiFetch(endpoint, { method: routeId ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+        byId('editor').classList.add('hidden');
+        await loadRoutes();
+        toast.fire({ icon: 'success', title: 'Checkout route saved' });
+      } catch (error) {
+        toast.fire({ icon: 'error', title: error.message });
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Save route';
+      }
+    });
+
+    loadRoutes();
+  </script>
+</body>
+</html>
